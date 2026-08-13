@@ -27,7 +27,9 @@ export function Hand({ cards, playable, trump, width, dealKey, myTurn, onPlay }:
       role="group"
       aria-label="Votre main"
     >
-      <AnimatePresence initial={false}>
+      {/* Pas de `initial={false}` : la toute première donne doit se distribuer
+          comme les suivantes, y compris après une reconnexion. */}
+      <AnimatePresence>
         {ordered.map((card, index) => {
           const { angle, lift, offset } = fanTransform(index, ordered.length, width);
           const isPlayable = playableSet.has(card);

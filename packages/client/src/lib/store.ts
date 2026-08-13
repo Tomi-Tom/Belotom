@@ -10,7 +10,16 @@
 
 import { create } from 'zustand';
 
-import type { CompletedTrick, GameEvent, GameView, RoomView, Seat, SyncPayload } from '@belotom/engine';
+import {
+  SUIT_LABELS,
+  SUIT_SYMBOLS,
+  type CompletedTrick,
+  type GameEvent,
+  type GameView,
+  type RoomView,
+  type Seat,
+  type SyncPayload,
+} from '@belotom/engine';
 
 import { loadDeckTheme, saveDeckTheme, type DeckTheme } from './identity.js';
 
@@ -175,6 +184,27 @@ function describe(events: readonly GameEvent[], room: RoomView): Announcement[] 
   const out: Announcement[] = [];
   for (const event of events) {
     switch (event.type) {
+      case 'contract':
+        out.push({
+          id: nextId(),
+          // Avec le valet forcé, personne n'a choisi : il faut le dire, sinon
+          // le joueur croit à un bug.
+          text: event.forced ? 'Valet forcé !' : `${nameOf(room, event.taker)} prend`,
+          detail: event.forced
+            ? `${nameOf(room, event.taker)} prend à ${SUIT_LABELS[event.trump]} ${SUIT_SYMBOLS[event.trump]}`
+            : `atout ${SUIT_LABELS[event.trump]} ${SUIT_SYMBOLS[event.trump]}`,
+          seat: event.taker,
+          tone: 'gold',
+        });
+        break;
+      case 'bidding-round-2':
+        out.push({
+          id: nextId(),
+          text: 'Second tour',
+          detail: 'chacun peut choisir une autre couleur',
+          tone: 'neutral',
+        });
+        break;
       case 'belote':
         out.push({
           id: nextId(),
