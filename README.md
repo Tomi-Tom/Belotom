@@ -36,11 +36,7 @@ npm install
 npm run dev          # serveur sur :3001 + client sur :5173
 ```
 
-Puis ouvrir http://localhost:5173. Pour tester à quatre en local, ouvrir quatre onglets (ou fenêtres privées) et rejoindre le même code de table — ou lancer trois robots :
-
-```bash
-npm run bots -w @belotom/server -- ABCD   # ABCD = le code affiché dans le lobby
-```
+Puis ouvrir http://localhost:5173. Pour jouer à moins de quatre, le salon propose **« + Robot »** sur chaque place libre : les robots sont tenus par le serveur, ils ne voient que leur propre main et jouent tout seuls.
 
 ## En ligne
 
@@ -72,7 +68,7 @@ Dans les deux cas, les parties vivent en mémoire : un redéploiement ou un red�
 | `npm run typecheck` | vérification TypeScript des trois paquets |
 | `npm run build` | build de production du client |
 | `npm run cards` | régénère les assets de cartes depuis `playing_cards/` (nécessite Pillow + numpy) |
-| `npm run bots -w @belotom/server -- CODE` | remplit une table de trois robots, pour jouer seul depuis un navigateur |
+| `npm run bots -w @belotom/server -- CODE` | connecte des robots depuis l'extérieur, pour éprouver le chemin réseau |
 | `npm run smoke -w @belotom/server` | fait jouer quatre clients Socket.IO jusqu'à la victoire |
 
 Les deux derniers scripts visent le serveur local par défaut ; `BOTS_URL` / `SMOKE_URL` et `BOTS_PATH` / `SMOKE_PATH` les pointent ailleurs :

@@ -70,6 +70,12 @@ export async function joinRoom(code: string, name: string): Promise<string | und
 export const chooseSeat = (seat: Seat | null) =>
   run(() => request<'room:seat', null>('room:seat', { seat }));
 
+export const addBot = (seat: Seat) =>
+  run(() => request<'room:add-bot', null>('room:add-bot', { seat }));
+
+export const removeBot = (seat: Seat) =>
+  run(() => request<'room:remove-bot', null>('room:remove-bot', { seat }));
+
 export const updateOptions = (options: GameOptions) =>
   run(() => request<'room:options', null>('room:options', { options }));
 

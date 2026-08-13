@@ -38,6 +38,7 @@ Tout le reste est figé. En particulier, le choix des équipes se fait par les s
 | Persistance | **Aucune** : tout est en mémoire | Les parties sont courtes et se jouent d'une traite. Une base de données serait de l'infrastructure sans usage. Conséquence assumée : un redémarrage du serveur ferme les tables en cours. |
 | Hébergement | **Vercel**, canal temps réel sous `/api/socket` | La plateforme gère désormais les WebSockets ; le même dépôt tourne aussi sur un port classique (`npm start`), ce qui couvre le réseau local. Voir les limites ci-dessous. |
 | Absence déclarée | La table s'arrête, **trois minutes au plus** | Sans cela, s'éloigner deux minutes revenait à se faire jouer ses cartes. Seul l'absent peut reprendre ; la limite protège les trois autres. |
+| Robots | Places libres complétables depuis le salon, **tenus par le serveur** | Il est rare d'être exactement quatre. Le robot ne décide qu'à partir de la vue d'un joueur assis à sa place : il ne peut pas voir les mains adverses, donc pas tricher. Il ne remplace pas un joueur en cours de partie — c'est la pause qui couvre les absences. |
 | Tables vides | Recyclées au bout de **15 minutes** sans aucun joueur connecté | Évite l'accumulation en mémoire tout en laissant le temps de revenir. |
 | Entrées réseau | Validées à la frontière : pseudo, code, siège, couleur, carte, options | Le moteur suppose un domaine clos. Une couleur d'atout inventée ou un siège hors bornes le faisaient sortir de ce domaine et figeaient la table ; on refuse donc avant d'entrer. |
 | Rafales | Cinq tables par socket et par minute, 500 tables au total, messages plafonnés à 16 Ko | Garde-fous simples contre l'épuisement mémoire, sans infrastructure supplémentaire. |
@@ -67,7 +68,6 @@ Le jour où ces limites gênent, la réponse n'est pas une base de données mais
 
 ## Ce qui n'est volontairement pas fait
 
-- **Aucun bot en jeu réel.** `npm run bots -w @belotom/server -- CODE` existe pour tester à un seul navigateur, mais remplacer un joueur absent par une IA n'a pas été demandé et changerait la nature du jeu.
 - **Pas de chat.** Hors périmètre.
 - **Pas de classement ni de comptes.** Le jeu est conçu pour une table entre amis, avec un code partagé.
 - **Pas de variante « la vache », ni sans-atout ni tout-atout.** Ce sont d'autres jeux.

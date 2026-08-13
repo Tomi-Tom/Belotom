@@ -81,6 +81,11 @@ export function SeatPanel({
           BELOTE
         </span>
       )}
+      {player?.isBot && (
+        <span className="text-[11px] font-semibold" style={{ color: 'var(--text-lo)' }}>
+          robot
+        </span>
+      )}
       {player?.connected === false && (
         <span className="text-[11px] font-semibold" style={{ color: 'var(--color-danger)' }}>
           absent

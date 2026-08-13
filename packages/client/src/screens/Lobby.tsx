@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 
 import { type PlayerInfo, type RoomView, type Seat } from '@belotom/engine';
 
-import { chooseSeat, leaveRoom, startGame, updateOptions } from '../lib/actions.js';
+import { addBot, chooseSeat, leaveRoom, removeBot, startGame, updateOptions } from '../lib/actions.js';
 import { useStore } from '../lib/store.js';
 import { OptionsEditor } from './Home.js';
 
@@ -140,17 +140,31 @@ function SeatRow({
 }) {
   if (!player) {
     return (
-      <button
-        type="button"
-        onClick={() => void chooseSeat(seat)}
-        className="flex items-center gap-3 rounded-2xl border border-dashed px-3 py-2.5 text-left text-sm transition hover:brightness-125"
-        style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-lo)' }}
-      >
-        <span className="grid size-9 place-items-center rounded-full text-xs" style={{ background: 'var(--color-surface-2)' }}>
-          +
-        </span>
-        S’asseoir ici
-      </button>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => void chooseSeat(seat)}
+          className="flex flex-1 items-center gap-3 rounded-2xl border border-dashed px-3 py-2.5 text-left text-sm transition hover:brightness-125"
+          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-lo)' }}
+        >
+          <span
+            className="grid size-9 place-items-center rounded-full text-xs"
+            style={{ background: 'var(--color-surface-2)' }}
+          >
+            +
+          </span>
+          S’asseoir ici
+        </button>
+        <button
+          type="button"
+          onClick={() => void addBot(seat)}
+          className="rounded-2xl px-3 py-2.5 text-xs font-semibold transition hover:brightness-125"
+          style={{ background: 'var(--color-surface-2)', color: 'var(--text-mid)' }}
+          title="Compléter la table avec un robot"
+        >
+          + Robot
+        </button>
+      </div>
     );
   }
 
@@ -169,6 +183,22 @@ function SeatRow({
         {player.name}
         {isMe && <span style={{ color: 'var(--text-lo)' }}> (vous)</span>}
       </span>
+      {player.isBot && (
+        <>
+          <span className="text-[10px] font-bold" style={{ color: 'var(--text-lo)' }}>
+            ROBOT
+          </span>
+          <button
+            type="button"
+            onClick={() => void removeBot(seat)}
+            className="grid size-6 place-items-center rounded-full text-xs transition hover:brightness-150"
+            style={{ background: 'var(--color-surface-3)', color: 'var(--text-mid)' }}
+            title="Retirer ce robot"
+          >
+            ×<span className="sr-only">Retirer le robot</span>
+          </button>
+        </>
+      )}
       {player.isHost && (
         <span className="text-[10px] font-bold" style={{ color: 'var(--gold)' }}>
           HÔTE

@@ -95,6 +95,20 @@ export function createBelotomServer(): HttpServer {
       });
     });
 
+    socket.on('room:add-bot', (payload, ack) => {
+      handle(ack, () => {
+        manager.addBot(socket.id, payload.seat);
+        return null;
+      });
+    });
+
+    socket.on('room:remove-bot', (payload, ack) => {
+      handle(ack, () => {
+        manager.removeBot(socket.id, payload.seat);
+        return null;
+      });
+    });
+
     socket.on('room:options', (payload, ack) => {
       handle(ack, () => {
         manager.setOptions(socket.id, payload.options);

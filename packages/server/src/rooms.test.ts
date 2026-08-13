@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SyncPayload } from '@belotom/engine';
 
@@ -164,6 +164,67 @@ describe('absence', () => {
     const { manager } = seatedGame();
     manager.setAway('s1', true);
     expect(() => manager.setAway('s2', true)).toThrow(/déjà en pause/);
+  });
+});
+
+describe('robots', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('complète la table avec des robots et laisse la partie démarrer', () => {
+    const { manager, last } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    manager.addBot('s0', 1);
+    manager.addBot('s0', 2);
+    manager.addBot('s0', 3);
+
+    const players = last.get('s0')!.room.players;
+    expect(players.filter((player) => player.isBot)).toHaveLength(3);
+    // Un robot ne doit jamais passer pour un joueur déconnecté.
+    expect(players.every((player) => player.connected)).toBe(true);
+    expect(host.code).toHaveLength(4);
+
+    manager.startGame('s0');
+    expect(last.get('s0')!.room.status).toBe('playing');
+  });
+
+  it('refuse un robot sur une place occupée ou en cours de partie', () => {
+    const { manager } = makeManager();
+    manager.createRoom('s0', 'Tom', OPTIONS);
+    expect(() => manager.addBot('s0', 0)).toThrow(/déjà prise/);
+    manager.addBot('s0', 1);
+    manager.addBot('s0', 2);
+    manager.addBot('s0', 3);
+    manager.startGame('s0');
+    expect(() => manager.addBot('s0', 1)).toThrow(/en cours/);
+  });
+
+  it('retire un robot du salon', () => {
+    const { manager, last } = makeManager();
+    manager.createRoom('s0', 'Tom', OPTIONS);
+    manager.addBot('s0', 1);
+    manager.removeBot('s0', 1);
+    expect(last.get('s0')!.room.players).toHaveLength(1);
+    expect(() => manager.removeBot('s0', 1)).toThrow(/Aucun robot/);
+  });
+
+  it('fait jouer les robots tout seuls jusqu’à ce que ce soit au tour du joueur', () => {
+    vi.useFakeTimers();
+    const { manager, last } = makeManager();
+    manager.createRoom('s0', 'Tom', OPTIONS);
+    manager.addBot('s0', 1);
+    manager.addBot('s0', 2);
+    manager.addBot('s0', 3);
+    manager.startGame('s0');
+
+    // Les robots réfléchissent moins de deux secondes ; on laisse filer le
+    // temps jusqu'à ce que la main revienne au joueur humain.
+    vi.advanceTimersByTime(30_000);
+    const game = last.get('s0')!.game!;
+    const room = last.get('s0')!.room;
+    const activeSeat = room.players.find((player) => player.seat === game.deal.turn);
+    expect(game.deal.phase === 'over' || activeSeat?.isBot === false).toBe(true);
   });
 });
 

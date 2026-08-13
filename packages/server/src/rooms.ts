@@ -11,10 +11,13 @@ import { randomInt, randomUUID } from 'node:crypto';
 
 import {
   applyAction,
+  chooseBid,
+  chooseCard,
   createGame,
   IllegalActionError,
   playableCards,
   startNextDeal,
+  thinkingDelay,
   viewFor,
   DECK,
   type Card,
@@ -47,6 +50,9 @@ const PAUSE_MS = 3 * 60_000;
 const MAX_ROOMS = 500;
 const MAX_ROOMS_PER_SOCKET_PER_MINUTE = 5;
 
+/** Noms des robots, dans l'ordre où ils s'installent. */
+const BOT_NAMES = ['Robert', 'Ginette', 'Marcel', 'Odette', 'Suzanne', 'Gaston'];
+
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 4;
 const MAX_NAME_LENGTH = 16;
@@ -64,6 +70,8 @@ interface ServerPlayer {
   socketId: string | null;
   ready: boolean;
   away: boolean;
+  /** Une place tenue par un robot : aucun socket, joué par le serveur. */
+  isBot: boolean;
   disconnectedAt: number | null;
 }
 
@@ -81,6 +89,7 @@ interface Room {
   pausedBy: string | null;
   pauseUntil: number | null;
   pauseTimer: NodeJS.Timeout | null;
+  botTimer: NodeJS.Timeout | null;
   emptySince: number | null;
 }
 
@@ -166,6 +175,7 @@ export class RoomManager {
       pausedBy: null,
       pauseUntil: null,
       pauseTimer: null,
+      botTimer: null,
       emptySince: null,
     };
     const player = this.addPlayer(room, socketId, sanitizeName(name));
@@ -215,6 +225,43 @@ export class RoomManager {
       throw new RoomError('Cette place est déjà prise');
     }
     player.seat = seat;
+    this.broadcast(room, []);
+  }
+
+  /** Installe un robot sur une place libre, pour jouer à moins de quatre. */
+  addBot(socketId: string, requested: Seat): void {
+    const seat = sanitizeSeat(requested);
+    if (seat === null) throw new RoomError('Siège invalide');
+    const { room } = this.requireSession(socketId);
+    if (room.status === 'playing') throw new RoomError('La partie est en cours');
+    if (room.players.length >= 4) throw new RoomError('Cette table est complète');
+    if (room.players.some((player) => player.seat === seat)) {
+      throw new RoomError('Cette place est déjà prise');
+    }
+
+    const taken = new Set(room.players.map((player) => player.name));
+    const name = BOT_NAMES.find((candidate) => !taken.has(candidate)) ?? 'Robot';
+    room.players.push({
+      id: randomUUID(),
+      token: randomUUID(),
+      name,
+      seat,
+      socketId: null,
+      ready: false,
+      away: false,
+      isBot: true,
+      disconnectedAt: null,
+    });
+    this.broadcast(room, []);
+  }
+
+  removeBot(socketId: string, requested: Seat): void {
+    const seat = sanitizeSeat(requested);
+    const { room } = this.requireSession(socketId);
+    if (room.status === 'playing') throw new RoomError('La partie est en cours');
+    const bot = room.players.find((player) => player.seat === seat && player.isBot);
+    if (!bot) throw new RoomError('Aucun robot à cette place');
+    room.players = room.players.filter((player) => player !== bot);
     this.broadcast(room, []);
   }
 
@@ -415,6 +462,7 @@ export class RoomManager {
       socketId,
       ready: false,
       away: false,
+      isBot: false,
       disconnectedAt: null,
     };
     room.players.push(player);
@@ -454,6 +502,7 @@ export class RoomManager {
     } else {
       room.turnDeadline = Date.now() + TURN_TIMEOUT_MS;
       room.turnTimer = setTimeout(() => this.autoPlay(room), TURN_TIMEOUT_MS);
+      this.scheduleBot(room);
     }
 
     this.broadcast(room, events);
@@ -497,6 +546,48 @@ export class RoomManager {
     this.noticeAll(room, `Partie interrompue : ${reason}`, 'error');
   }
 
+  /**
+   * Fait jouer le robot dont c'est le tour, après un temps de réflexion pour
+   * que la table respire. Le robot ne voit que sa propre vue : il ne peut pas
+   * s'appuyer sur les mains adverses.
+   */
+  private scheduleBot(room: Room): void {
+    if (!room.game || room.status !== 'playing' || room.pausedBy) return;
+    const { deal } = room.game;
+    if (deal.phase === 'over') return;
+    const player = room.players.find((candidate) => candidate.seat === deal.turn);
+    if (!player?.isBot) return;
+    room.botTimer = setTimeout(() => this.playBot(room), thinkingDelay(Math.random));
+  }
+
+  private playBot(room: Room): void {
+    room.botTimer = null;
+    if (!room.game || room.status !== 'playing' || room.pausedBy) return;
+    const { deal } = room.game;
+    const seat = deal.turn;
+    const player = room.players.find((candidate) => candidate.seat === seat);
+    if (!player?.isBot || deal.phase === 'over') return;
+
+    const view = viewFor(room.game, seat);
+    try {
+      if (deal.phase === 'bidding') {
+        const bid = chooseBid(view);
+        this.runAction(
+          room,
+          bid.action === 'take'
+            ? { type: 'take', seat, ...(bid.suit ? { suit: bid.suit } : {}) }
+            : { type: 'pass', seat },
+        );
+      } else {
+        this.runAction(room, { type: 'play', seat, card: chooseCard(view) });
+      }
+    } catch (error) {
+      // Un robot qui bafouille ne doit jamais figer la table : la minuterie
+      // d'inactivité prendra le relais.
+      console.error('Robot bloqué :', error);
+    }
+  }
+
   /** Lève la pause et relance les minuteries de jeu. */
   private resume(room: Room): void {
     if (!room.pausedBy) return;
@@ -525,8 +616,10 @@ export class RoomManager {
   private clearTimers(room: Room): void {
     if (room.turnTimer) clearTimeout(room.turnTimer);
     if (room.nextDealTimer) clearTimeout(room.nextDealTimer);
+    if (room.botTimer) clearTimeout(room.botTimer);
     room.turnTimer = null;
     room.nextDealTimer = null;
+    room.botTimer = null;
     room.turnDeadline = null;
     room.nextDealDeadline = null;
   }
@@ -552,10 +645,11 @@ export class RoomManager {
       id: player.id,
       name: player.name,
       seat: player.seat,
-      connected: player.socketId !== null,
+      connected: player.isBot || player.socketId !== null,
       isHost: player.id === room.hostId,
       readyForNextDeal: player.ready,
       away: player.away,
+      isBot: player.isBot,
     }));
     return {
       code: room.code,

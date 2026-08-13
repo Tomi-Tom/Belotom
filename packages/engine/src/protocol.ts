@@ -22,6 +22,8 @@ export interface PlayerInfo {
   readyForNextDeal: boolean;
   /** Vrai quand le joueur s'est déclaré absent et a mis la table en pause. */
   away: boolean;
+  /** Vrai quand la place est tenue par un robot. */
+  isBot: boolean;
 }
 
 export interface RoomView {
@@ -76,6 +78,10 @@ export interface ClientToServerEvents {
     ack: (result: Ack<JoinResult>) => void,
   ) => void;
   'room:seat': (payload: { seat: Seat | null }, ack: (result: Ack<null>) => void) => void;
+  /** Installe un robot sur une place libre, pour compléter la table. */
+  'room:add-bot': (payload: { seat: Seat }, ack: (result: Ack<null>) => void) => void;
+  /** Retire le robot assis à cette place. */
+  'room:remove-bot': (payload: { seat: Seat }, ack: (result: Ack<null>) => void) => void;
   'room:options': (payload: { options: GameOptions }, ack: (result: Ack<null>) => void) => void;
   'room:start': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
   /** Ramène une table dont la partie est finie au salon, pour une revanche. */
