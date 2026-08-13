@@ -15,6 +15,9 @@ export default defineConfig({
     },
   },
   server: {
+    // Écoute sur toutes les interfaces : en développement, on veut pouvoir
+    // ouvrir la table depuis un téléphone du même réseau.
+    host: true,
     port: 5173,
     proxy: {
       '/socket.io': {
