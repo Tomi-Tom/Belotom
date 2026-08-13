@@ -2,7 +2,9 @@ import { AnimatePresence, motion } from 'motion/react';
 
 import { suitOf, type Card as CardId, type PlayedCard, type Seat, type Suit } from '@belotom/engine';
 
+import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { positionOf, type Position } from '../lib/layout.js';
+import { useStore } from '../lib/store.js';
 import { Card, CardBack } from './Card.js';
 
 /** Léger désaxement par siège : on suggère l'orientation sans rendre illisible. */
@@ -29,6 +31,7 @@ export function TrickArea({
   winner,
   turnedCard,
 }: TrickAreaProps) {
+  const theme = useStore((state) => state.deckTheme);
   const reach = { x: width * 0.98, y: width * 0.88 };
 
   const offsetFor = (position: Position): { x: number; y: number } => {
@@ -50,6 +53,37 @@ export function TrickArea({
       style={{ width: width * 3.2, height: width * 3.2 }}
       aria-label="Pli en cours"
     >
+      {/* Le centre du tapis reste vide entre deux cartes : on y pose l'enseigne
+          d'atout en filigrane. Elle occupe l'espace et rappelle en permanence
+          la couleur du contrat, sans rien ajouter à lire. */}
+      <div className="pointer-events-none absolute inset-0 grid place-items-center" style={{ zIndex: 0 }}>
+        <div
+          className="rounded-full"
+          style={{
+            width: width * 3.05,
+            height: width * 3.05,
+            boxShadow: 'inset 0 0 0 1px rgb(255 255 255 / 0.05)',
+            background: 'radial-gradient(circle, rgb(255 255 255 / 0.035) 0%, transparent 70%)',
+          }}
+        />
+        <AnimatePresence>
+          {trump && (
+            <motion.span
+              key={trump}
+              initial={{ opacity: 0, scale: 0.7 }}
+              animate={{ opacity: 0.2, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute leading-none select-none"
+              style={{ fontSize: width * 1.5, color: suitColor(trump, theme) }}
+            >
+              {suitSymbol(trump)}
+              <span className="sr-only">Atout {suitLabel(trump)}</span>
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </div>
+
       <AnimatePresence>
         {turnedCard && (
           <Centered key="talon" z={30}>

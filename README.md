@@ -23,8 +23,9 @@ packages/
 scripts/
   build-cards.py   recolorisation et optimisation des cartes vers WebP
 docs/
-  RULES.md  contrat d'implémentation des règles
-  UX.md     direction artistique et spécification des animations
+  RULES.md      contrat d'implémentation des règles, tiré du règlement FFB
+  UX.md         direction artistique et spécification des animations
+  DECISIONS.md  choix faits là où la demande laissait une zone d'ombre
 playing_cards/     PNG sources fournis (non servis en production)
 ```
 
@@ -35,7 +36,20 @@ npm install
 npm run dev          # serveur sur :3001 + client sur :5173
 ```
 
-Puis ouvrir http://localhost:5173. Pour tester à quatre en local, ouvrir quatre onglets (ou fenêtres privées) et rejoindre le même code de table.
+Puis ouvrir http://localhost:5173. Pour tester à quatre en local, ouvrir quatre onglets (ou fenêtres privées) et rejoindre le même code de table — ou lancer trois robots :
+
+```bash
+npm run bots -w @belotom/server -- ABCD   # ABCD = le code affiché dans le lobby
+```
+
+## Mise en production
+
+```bash
+npm run build     # compile le client dans packages/client/dist
+npm start         # le serveur sert le client et le temps réel sur le même port
+```
+
+Le serveur écoute sur `PORT` (3001 par défaut) et sert `packages/client/dist` s'il existe : une seule origine, donc pas de CORS à configurer. Les parties vivent en mémoire, un redémarrage ferme les tables en cours (voir `docs/DECISIONS.md`).
 
 ## Commandes
 
@@ -46,6 +60,8 @@ Puis ouvrir http://localhost:5173. Pour tester à quatre en local, ouvrir quatre
 | `npm run typecheck` | vérification TypeScript des trois paquets |
 | `npm run build` | build de production du client |
 | `npm run cards` | régénère les assets de cartes depuis `playing_cards/` (nécessite Pillow + numpy) |
+| `npm run bots -w @belotom/server -- CODE` | remplit une table de trois robots, pour jouer seul depuis un navigateur |
+| `npm run smoke -w @belotom/server` | fait jouer quatre clients Socket.IO jusqu'à la victoire |
 
 ## Assets de cartes
 

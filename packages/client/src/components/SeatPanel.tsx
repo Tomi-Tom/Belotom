@@ -124,17 +124,23 @@ export function SeatPanel({
       className={vertical ? 'flex flex-col items-center' : 'flex items-end'}
       aria-label={`${cardCount} cartes en main`}
     >
-      {Array.from({ length: cardCount }).map((_, index) => (
-        <CardBack
-          key={index}
-          width={backWidth}
-          style={{
-            marginTop: vertical && index > 0 ? -backWidth * 1.12 : 0,
-            marginLeft: !vertical && index > 0 ? -backWidth * 0.6 : 0,
-            zIndex: index,
-          }}
-        />
-      ))}
+      {Array.from({ length: cardCount }).map((_, index) => {
+        // Léger éventail : une pile parfaitement alignée ressemble à un bloc,
+        // pas à une main tenue.
+        const spread = (index - (cardCount - 1) / 2) * (vertical ? 1.6 : 3.2);
+        return (
+          <CardBack
+            key={index}
+            width={backWidth}
+            style={{
+              marginTop: vertical && index > 0 ? -backWidth * 1.12 : 0,
+              marginLeft: !vertical && index > 0 ? -backWidth * 0.6 : 0,
+              zIndex: index,
+              rotate: spread,
+            }}
+          />
+        );
+      })}
     </div>
   );
 
