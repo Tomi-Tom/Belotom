@@ -67,6 +67,7 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
         value={game.scores[myTeam]}
         deal={game.deal.points[myTeam]}
         accent="var(--color-us)"
+        compact={compact}
       />
       <div className="w-px" style={{ background: 'var(--border-subtle)' }} />
       <ScoreCell
@@ -74,26 +75,32 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
         value={game.scores[them]}
         deal={game.deal.points[them]}
         accent="var(--color-them)"
+        compact={compact}
       />
     </div>
   );
 
-  // Le rappel du contrat est encore plus utile en petit écran, où le badge
-  // posé près du preneur est minuscule : on le garde partout.
+  // L'atout décide de tous les plis : il occupe le centre de l'écran, à côté
+  // des scores, et non un coin. L'enseigne est portée par une tuile blanche —
+  // sur le feutre vert, un pique noir disparaîtrait.
   const contract = taker && game.deal.trump && (
-    <div className="glass flex items-center gap-2 rounded-xl px-2.5 py-1.5">
-      <span className="text-[11px] font-semibold" style={{ color: 'var(--text-lo)' }}>
-        PREND
-      </span>
-      <span className="max-w-[7rem] truncate text-xs font-semibold">{taker.name}</span>
+    <div className="glass flex items-center gap-2.5 rounded-xl py-1 pr-3 pl-1.5">
       <span
-        className="grid size-7 place-items-center rounded-md bg-white text-lg leading-none"
-        style={{ color: suitColor(game.deal.trump, theme) }}
-        title={`Atout ${suitLabel(game.deal.trump)}`}
+        className="grid size-11 place-items-center rounded-lg bg-white leading-none"
+        style={{ color: suitColor(game.deal.trump, theme), fontSize: 30 }}
+        aria-hidden
       >
         {suitSymbol(game.deal.trump)}
       </span>
-      <span className="sr-only">prend à {suitLabel(game.deal.trump)}</span>
+      <span className="flex flex-col leading-tight">
+        <span className="text-[11px] font-bold tracking-[0.1em]" style={{ color: 'var(--gold)' }}>
+          ATOUT
+        </span>
+        <span className="text-sm font-bold">{suitLabel(game.deal.trump)}</span>
+        <span className="max-w-[8rem] truncate text-[11px]" style={{ color: 'var(--text-mid)' }}>
+          pris par {taker.name}
+        </span>
+      </span>
     </div>
   );
 
@@ -157,11 +164,11 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
         {tableButton}
         {progress}
       </div>
-      {scores}
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center gap-2">
+        {scores}
         {contract}
-        {buttons}
       </div>
+      <div className="flex items-center justify-end gap-2">{buttons}</div>
     </header>
   );
 }
@@ -186,14 +193,16 @@ function ScoreCell({
   value,
   deal,
   accent,
+  compact,
 }: {
   label: string;
   value: number;
   deal: number;
   accent: string;
+  compact: boolean;
 }) {
   return (
-    <div className="px-3.5 py-1 text-center">
+    <div className={`text-center ${compact ? 'px-2 py-0.5' : 'px-3.5 py-1'}`}>
       <span className="block text-[11px] font-bold tracking-[0.1em]" style={{ color: accent }}>
         {label.toUpperCase()}
       </span>
@@ -202,12 +211,15 @@ function ScoreCell({
         initial={{ scale: 1.25 }}
         animate={{ scale: 1 }}
         transition={SPRING.score}
-        className="tnum block text-[28px] leading-none font-bold"
+        className="tnum block leading-none font-bold"
+        style={{ fontSize: compact ? 22 : 28 }}
       >
         {value}
       </motion.span>
-      <span className="block text-[12px]" style={{ color: 'var(--text-mid)' }}>
-        donne <span className="tnum">+{deal}</span>
+      {/* En petit écran le libellé passe à la trappe : le chiffre suffit. */}
+      <span className="block text-[12px] whitespace-nowrap" style={{ color: 'var(--text-mid)' }}>
+        {compact ? '' : 'donne '}
+        <span className="tnum">+{deal}</span>
       </span>
     </div>
   );

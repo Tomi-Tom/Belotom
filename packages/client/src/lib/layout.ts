@@ -32,9 +32,18 @@ export interface Metrics {
   compact: boolean;
 }
 
-const DESKTOP: Metrics = { hand: 104, trick: 92, back: 40, mini: 44, compact: false };
-const TABLET: Metrics = { hand: 88, trick: 78, back: 34, mini: 42, compact: false };
-const MOBILE: Metrics = { hand: 66, trick: 58, back: 30, mini: 38, compact: true };
+/**
+ * Dimensions des cartes selon la place disponible.
+ *
+ * La main locale prime : c'est elle qu'on lit à chaque tour, et ses index de
+ * coin doivent rester déchiffrables sans se pencher. Sa largeur est bornée par
+ * l'encombrement de l'éventail — huit cartes qui se chevauchent occupent
+ * environ `hand * 5,1` de large (voir `fanTransform`), et cela doit tenir dans
+ * l'écran le plus étroit de chaque palier : 390 px en mobile, 700 en tablette.
+ */
+const DESKTOP: Metrics = { hand: 132, trick: 112, back: 46, mini: 50, compact: false };
+const TABLET: Metrics = { hand: 110, trick: 94, back: 38, mini: 46, compact: false };
+const MOBILE: Metrics = { hand: 66, trick: 62, back: 32, mini: 40, compact: true };
 
 export function useMetrics(): Metrics {
   const [metrics, setMetrics] = useState<Metrics>(() => pick(window.innerWidth, window.innerHeight));

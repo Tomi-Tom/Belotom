@@ -4,6 +4,7 @@
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/700.css';
 @import './card.css';
+@import './table.css';
 
 @theme {
   --font-sans: 'Outfit Variable', system-ui, 'Segoe UI', Roboto, sans-serif;

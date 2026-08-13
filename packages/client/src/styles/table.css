@@ -1,0 +1,101 @@
+/**
+ * Repères de tour et d'atout.
+ *
+ * Deux questions doivent trouver leur réponse sans chercher : à qui de jouer,
+ * et quelle est la couleur d'atout. Tout ce qui suit n'existe que pour ça.
+ */
+
+@layer components {
+  /* ── Siège actif ─────────────────────────────────────────────────────────── */
+
+  /* Le siège entier s'allume, pas seulement l'avatar : à trois mètres d'un
+     écran, un liseré de deux pixels ne se voit pas. */
+  .seat--turn {
+    background: color-mix(in srgb, var(--seat-accent) 16%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--seat-accent) 45%, transparent);
+  }
+
+  /* Halo qui respire autour de l'avatar du joueur actif. Il déborde de l'avatar
+     sans pousser quoi que ce soit : c'est une ombre, pas une bordure. */
+  .seat-avatar--turn::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 999px;
+    animation: seat-turn-pulse 1.9s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes seat-turn-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--seat-accent, #f2a93b) 55%, transparent);
+    }
+    70% {
+      box-shadow: 0 0 0 12px transparent;
+    }
+  }
+
+  /* ── C'est à vous ────────────────────────────────────────────────────────── */
+
+  /* Le bandeau du tour local pulse doucement. C'est le repère le plus voyant de
+     la table, et il n'apparaît que quand la main est réellement au joueur. */
+  .turn-banner--mine {
+    animation: turn-banner-breathe 2.4s ease-in-out infinite;
+  }
+
+  @keyframes turn-banner-breathe {
+    0%,
+    100% {
+      box-shadow:
+        0 0 0 1px var(--gold),
+        0 0 18px -4px var(--gold-soft);
+    }
+    50% {
+      box-shadow:
+        0 0 0 1px var(--gold),
+        0 0 34px 2px var(--gold-soft);
+    }
+  }
+
+  /* Liseré doré sur tout le tapis quand c'est à vous : impossible à manquer,
+     même en regardant ailleurs. */
+  .felt--my-turn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gold) 55%, transparent);
+    animation: felt-turn-breathe 2.4s ease-in-out infinite;
+  }
+
+  @keyframes felt-turn-breathe {
+    0%,
+    100% {
+      box-shadow:
+        inset 0 0 0 2px color-mix(in srgb, var(--gold) 40%, transparent),
+        inset 0 0 60px -30px var(--gold);
+    }
+    50% {
+      box-shadow:
+        inset 0 0 0 2px color-mix(in srgb, var(--gold) 70%, transparent),
+        inset 0 0 110px -30px var(--gold);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .seat-avatar--turn::after,
+    .turn-banner--mine,
+    .felt--my-turn::before {
+      animation: none;
+    }
+    /* Sans battement, le repère doit exister en permanence. */
+    .seat-avatar--turn::after {
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--seat-accent, #f2a93b) 55%, transparent);
+    }
+    .felt--my-turn::before {
+      box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--gold) 70%, transparent);
+    }
+  }
+}

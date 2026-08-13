@@ -7,128 +7,197 @@
  * couleur sont identiques).
  */
 
-.card {
-  position: relative;
-  width: var(--card-w);
-  height: calc(var(--card-w) * 1.4199);
-  border-radius: calc(var(--card-w) * 0.079);
-  background: #fff;
-  box-shadow: var(--shadow-card);
-  color: var(--suit-ink, var(--color-suit-black));
-  user-select: none;
-  -webkit-user-select: none;
-}
+@layer components {
+  .card {
+    position: relative;
+    width: var(--card-w);
+    height: calc(var(--card-w) * 1.4199);
+    border-radius: calc(var(--card-w) * 0.079);
+    background: #fff;
+    box-shadow: var(--shadow-card);
+    color: var(--suit-ink, var(--color-suit-black));
+    user-select: none;
+    -webkit-user-select: none;
+  }
 
-.card__art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  object-fit: contain;
-  pointer-events: none;
-}
+  .card__art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: contain;
+    pointer-events: none;
+  }
 
-.card__index {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 0.9;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  left: 5.5%;
-  top: 3.2%;
-}
+  .card__index {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 0.9;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    left: 5.5%;
+    top: 3.2%;
+  }
 
-.card__index--br {
-  left: auto;
-  right: 5.5%;
-  top: auto;
-  bottom: 3.2%;
-  transform: rotate(180deg);
-}
+  .card__index--br {
+    left: auto;
+    right: 5.5%;
+    top: auto;
+    bottom: 3.2%;
+    transform: rotate(180deg);
+  }
 
-.card__rank {
-  font-size: calc(var(--card-w) * 0.235);
-}
+  .card__rank {
+    font-size: calc(var(--card-w) * 0.235);
+  }
 
-.card__suit {
-  font-size: calc(var(--card-w) * 0.2);
-}
+  .card__suit {
+    font-size: calc(var(--card-w) * 0.2);
+  }
 
-/* Atout : liseré doré. Sans lui, les quatre valets sont indiscernables au
-   centre de la carte, leur illustration étant la même couronne. */
-.card--trump::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 2px var(--gold),
-    inset 0 0 14px -4px var(--gold-soft);
-  pointer-events: none;
-}
+  /* Atout : liseré doré franc et coin teinté. Sans lui, les quatre valets sont
+     indiscernables au centre de la carte, leur illustration étant la même
+     couronne — et c'est la couleur qui décide de tous les plis. Le liseré est
+     large : dans une main en éventail, seule la tranche gauche de chaque carte
+     reste visible, et c'est là que l'information doit tenir. */
+  .card--trump::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 0 0 4px var(--gold),
+      inset 0 0 22px -6px var(--gold);
+    pointer-events: none;
+  }
 
-.card--playable {
-  cursor: pointer;
-}
+  /* Bandeau doré sur la tranche haute : visible même quand la carte est
+     recouverte aux trois quarts par sa voisine. */
+  .card--trump::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    height: calc(var(--card-w) * 0.075);
+    border-radius: inherit;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    background: linear-gradient(90deg, var(--gold), #e6c65a);
+    pointer-events: none;
+    z-index: 2;
+  }
 
-/* La carte entière recule, sinon son corps blanc reste plus lumineux que
-   celui des cartes jouables et la hiérarchie s'inverse. */
-.card--muted {
-  filter: grayscale(0.7) brightness(0.62);
-  opacity: 0.6;
-}
+  /* Carte jouable ici et maintenant : liseré vert et halo. C'est le seul repère
+     qui dit où porter le clic, et il n'apparaît que pendant son tour — hors tour,
+     `Hand` ne marque aucune carte comme jouable. Le liseré passe par `box-shadow`
+     et non par `border` : une bordure décalerait la carte et ferait sauter tout
+     l'éventail à chaque changement de tour. */
+  .card--playable {
+    cursor: pointer;
+    box-shadow:
+      0 0 0 3px var(--playable),
+      0 0 20px -2px var(--playable-glow),
+      var(--shadow-card-lift);
+    animation: card-playable-pulse 2.2s ease-in-out infinite;
+  }
 
-/* Hors tour, la main garde sa lisibilité mais cesse d'appeler le clic. */
-.hand--idle .card {
-  filter: brightness(0.88);
-}
+  /* Quand tout est jouable — à l'entame — le halo ne distingue plus rien : on
+     garde le liseré, qui dit « à vous », mais on coupe le battement de huit
+     cartes à la fois. */
+  .hand--all-playable .card--playable {
+    animation: none;
+  }
 
-/* Dos de carte : entièrement en CSS, lisible jusqu'à 30 px de large. */
-.card-back {
-  position: relative;
-  width: var(--card-w);
-  height: calc(var(--card-w) * 1.4199);
-  border-radius: calc(var(--card-w) * 0.079);
-  background: #fff;
-  box-shadow: var(--shadow-card);
-  overflow: hidden;
-}
+  /* Le halo respire : sur un tapis vert, un liseré fixe se fond dans le décor. */
+  @keyframes card-playable-pulse {
+    0%,
+    100% {
+      box-shadow:
+        0 0 0 3px var(--playable),
+        0 0 20px -2px var(--playable-glow),
+        var(--shadow-card-lift);
+    }
+    50% {
+      box-shadow:
+        0 0 0 3px var(--playable),
+        0 0 34px 4px var(--playable-glow),
+        var(--shadow-card-lift);
+    }
+  }
 
-.card-back::before {
-  content: '';
-  position: absolute;
-  inset: calc(var(--card-w) * 0.045);
-  border-radius: calc(var(--card-w) * 0.042);
-  background:
-    radial-gradient(circle at 50% 50%, var(--gold-soft) 0 5.5%, transparent 6%),
-    radial-gradient(
-      circle at 50% 50%,
-      transparent 0 10.5%,
-      rgb(201 162 39 / 0.3) 10.5% 11.6%,
-      transparent 12%
-    ),
-    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.075) 0 1px, transparent 1px 9px),
-    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.075) 0 1px, transparent 1px 9px),
-    radial-gradient(128% 92% at 50% 0%, #26406e 0%, #16233c 56%, #101a2e 100%);
-}
+  @media (prefers-reduced-motion: reduce) {
+    .card--playable {
+      animation: none;
+    }
+  }
 
-.card-back::after {
-  content: '';
-  position: absolute;
-  inset: calc(var(--card-w) * 0.105);
-  border-radius: calc(var(--card-w) * 0.028);
-  border: 1px solid rgb(201 162 39 / 0.52);
-  box-shadow:
-    inset 0 0 0 3px rgb(201 162 39 / 0.16),
-    0 0 0 3px rgb(255 255 255 / 0.045);
-}
+  /* La carte entière recule, sinon son corps blanc reste plus lumineux que
+     celui des cartes jouables et la hiérarchie s'inverse. */
+  .card--muted {
+    filter: grayscale(0.7) brightness(0.62);
+    opacity: 0.6;
+  }
 
-.card-slot {
-  border-radius: calc(var(--card-w) * 0.079);
-  border: 1px dashed rgb(255 255 255 / 0.14);
-  width: var(--card-w);
-  height: calc(var(--card-w) * 1.4199);
+  /* Hors tour, la main garde sa lisibilité mais cesse d'appeler le clic. */
+  .hand--idle .card {
+    filter: brightness(0.88);
+  }
+
+  /* La carte qu'on vient de jouer reste montée le temps de son vol vers le
+     tapis, avec les attributs du rendu précédent : sans cette remise à plat,
+     un halo « jouable » traverserait la table alors que le tour est passé. */
+  .hand--idle .card--playable {
+    box-shadow: var(--shadow-card);
+    animation: none;
+  }
+
+  /* Dos de carte : entièrement en CSS, lisible jusqu'à 30 px de large. */
+  .card-back {
+    position: relative;
+    width: var(--card-w);
+    height: calc(var(--card-w) * 1.4199);
+    border-radius: calc(var(--card-w) * 0.079);
+    background: #fff;
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+
+  .card-back::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--card-w) * 0.045);
+    border-radius: calc(var(--card-w) * 0.042);
+    background:
+      radial-gradient(circle at 50% 50%, var(--gold-soft) 0 5.5%, transparent 6%),
+      radial-gradient(
+        circle at 50% 50%,
+        transparent 0 10.5%,
+        rgb(201 162 39 / 0.3) 10.5% 11.6%,
+        transparent 12%
+      ),
+      repeating-linear-gradient(45deg, rgb(255 255 255 / 0.075) 0 1px, transparent 1px 9px),
+      repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.075) 0 1px, transparent 1px 9px),
+      radial-gradient(128% 92% at 50% 0%, #26406e 0%, #16233c 56%, #101a2e 100%);
+  }
+
+  .card-back::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--card-w) * 0.105);
+    border-radius: calc(var(--card-w) * 0.028);
+    border: 1px solid rgb(201 162 39 / 0.52);
+    box-shadow:
+      inset 0 0 0 3px rgb(201 162 39 / 0.16),
+      0 0 0 3px rgb(255 255 255 / 0.045);
+  }
+
+  .card-slot {
+    border-radius: calc(var(--card-w) * 0.079);
+    border: 1px dashed rgb(255 255 255 / 0.14);
+    width: var(--card-w);
+    height: calc(var(--card-w) * 1.4199);
+  }
 }

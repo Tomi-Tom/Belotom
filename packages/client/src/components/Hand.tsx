@@ -11,6 +11,13 @@ interface HandProps {
   cards: readonly CardId[];
   playable: readonly CardId[];
   trump: Suit | null;
+  /**
+   * Couleur envisagée pendant les enchères : la carte retournée au premier
+   * tour, celle que le joueur pointe au second. Les cartes concernées prennent
+   * la parure de l'atout, puisque c'est exactement ce qu'elles deviendraient —
+   * on décide en voyant sa future force, pas en la reconstituant de tête.
+   */
+  previewSuit?: Suit | null;
   width: number;
   /** Change à chaque donne : rejoue l'animation de distribution. */
   dealKey: number;
@@ -26,6 +33,7 @@ export function Hand({
   cards,
   playable,
   trump,
+  previewSuit = null,
   width,
   dealKey,
   myTurn,
@@ -33,7 +41,10 @@ export function Hand({
   onPlay,
   onRefuse,
 }: HandProps) {
-  const ordered = sortHand(cards, trump);
+  // Pendant les encheres, `trump` est encore nul : la couleur envisagee tient
+  // sa place, pour l'ordre de la main comme pour le lisere dore.
+  const shownTrump = trump ?? previewSuit;
+  const ordered = sortHand(cards, shownTrump);
   const playableSet = new Set(playable);
   // Le refus se voit autant qu'il se lit : la carte tressaute sur place.
   const [refused, setRefused] = useState<CardId | null>(null);
@@ -46,7 +57,9 @@ export function Hand({
 
   return (
     <div
-      className={`relative flex items-center justify-center ${idle ? 'hand--idle' : ''}`}
+      className={`relative flex items-center justify-center ${idle ? 'hand--idle' : ''} ${
+        playable.length > 1 && playable.length === cards.length ? 'hand--all-playable' : ''
+      }`}
       style={{ height: width * 1.42 + 44 }}
       role="group"
       aria-label="Votre main"
@@ -63,7 +76,7 @@ export function Hand({
               layoutId={`${dealKey}:${card}`}
               card={card}
               width={width}
-              trump={trump !== null && suitOf(card) === trump}
+              trump={shownTrump !== null && suitOf(card) === shownTrump}
               muted={myTurn && !isPlayable}
               interactive={myTurn && isPlayable}
               onSelect={myTurn && isPlayable ? onPlay : refuse}

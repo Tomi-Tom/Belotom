@@ -100,14 +100,17 @@ export function SeatPanel({
   );
 
   const avatar = (
-    <div className="relative shrink-0">
+    <div className={`relative shrink-0 ${isTurn ? 'seat-avatar--turn' : ''}`}>
       <div
-        className="grid size-10 place-items-center rounded-full text-[13px] font-bold"
+        className="grid size-10 place-items-center rounded-full text-[13px] font-bold transition-transform"
         style={{
-          background: 'var(--color-surface-2)',
-          boxShadow: `inset 0 0 0 2px ${accent}`,
-          color: accent,
+          background: isTurn ? accent : 'var(--color-surface-2)',
+          boxShadow: isTurn ? `0 0 0 3px ${accent}` : `inset 0 0 0 2px ${accent}`,
+          // Au tour actif, le fond prend la couleur d'equipe : les initiales
+          // doivent repasser en sombre pour rester lisibles.
+          color: isTurn ? 'var(--color-surface-1)' : accent,
           opacity: player?.connected === false ? 0.5 : 1,
+          transform: isTurn ? 'scale(1.14)' : undefined,
         }}
       >
         {initials}
@@ -117,7 +120,10 @@ export function SeatPanel({
   );
 
   const name = (
-    <span className="block max-w-[9rem] truncate text-sm font-semibold">
+    <span
+      className="block max-w-[9rem] truncate text-sm font-semibold"
+      style={isTurn ? { color: accent } : undefined}
+    >
       {player?.name ?? 'Place libre'}
     </span>
   );
@@ -125,7 +131,12 @@ export function SeatPanel({
   // Dans tous les cas l'avatar est centré sur la même verticale que la pile de
   // cartes : un nom long ne doit pas décaler le siège.
   const identity = (
-    <div className="flex w-full flex-col items-center gap-1 text-center">
+    <div
+      className={`mx-auto flex w-fit max-w-full flex-col items-center gap-1 rounded-2xl px-3 py-1.5 text-center ${
+        isTurn ? 'seat--turn' : ''
+      }`}
+      style={isTurn ? ({ '--seat-accent': accent } as React.CSSProperties) : undefined}
+    >
       {avatar}
       {name}
       {badges}

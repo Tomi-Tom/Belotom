@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
+import { useState } from 'react';
 
-import { type RoomView, type Seat } from '@belotom/engine';
+import { suitOf, type RoomView, type Seat, type Suit } from '@belotom/engine';
 
 import { BiddingPanel } from '../components/BiddingPanel.js';
 import { Hand } from '../components/Hand.js';
@@ -8,6 +9,7 @@ import { Hud } from '../components/Hud.js';
 import { LastTrick } from '../components/LastTrick.js';
 import { DealSummary, GameOver, PausedOverlay } from '../components/Overlays.js';
 import { SeatPanel } from '../components/SeatPanel.js';
+import { TurnBanner } from '../components/TurnBanner.js';
 import { TrickArea } from '../components/TrickArea.js';
 import { bid, leaveRoom, playCard, readyForNextDeal, rematch, setAway } from '../lib/actions.js';
 import { positionOf, useMetrics } from '../lib/layout.js';
@@ -23,6 +25,9 @@ export function Table({ room }: { room: RoomView }) {
   const syncing = useStore((state) => state.syncing);
   const pushNotice = useStore((state) => state.pushNotice);
   const metrics = useMetrics();
+  // Couleur pointee au second tour d'encheres. Le premier tour n'a pas de
+  // choix a faire : c'est la carte retournee qui s'impose.
+  const [hoveredSuit, setHoveredSuit] = useState<Suit | null>(null);
 
   if (!game) {
     return (
@@ -39,6 +44,14 @@ export function Table({ room }: { room: RoomView }) {
   const isHost = room.players.find((player) => player.id === playerId)?.isHost ?? false;
   const trickCards = heldTrick ? heldTrick.cards : deal.trick;
   const myTurn = deal.turn === mySeat && deal.phase === 'playing' && !syncing;
+  const myBid = deal.phase === 'bidding' && deal.turn === mySeat;
+  // Pendant qu'il decide de prendre, le joueur voit dans sa main ce que la
+  // couleur en jeu lui donnerait comme atout.
+  const previewSuit: Suit | null = !myBid
+    ? null
+    : deal.round === 1 && deal.turnedCard
+      ? suitOf(deal.turnedCard)
+      : hoveredSuit;
   const dealOver = deal.phase === 'over' && game.status === 'playing' && !room.pausedBy;
 
   const seatOf = (position: 'left' | 'top' | 'right'): Seat => {
@@ -76,7 +89,11 @@ export function Table({ room }: { room: RoomView }) {
   );
 
   return (
-    <div className="felt relative flex h-full flex-col overflow-hidden">
+    <div
+      className={`felt relative flex h-full flex-col overflow-hidden ${
+        myTurn || myBid ? 'felt--my-turn' : ''
+      }`}
+    >
       <Hud
         room={room}
         game={game}
@@ -137,6 +154,7 @@ export function Table({ room }: { room: RoomView }) {
                 game={game}
                 players={room.players}
                 onBid={(action, suit) => void bid(action, suit)}
+                onPreviewSuit={setHoveredSuit}
                 busy={deal.turn !== mySeat || syncing}
               />
             </motion.div>
@@ -145,12 +163,20 @@ export function Table({ room }: { room: RoomView }) {
       </main>
 
       <footer className="relative z-60 flex shrink-0 flex-col items-center pb-3">
+        <TurnBanner
+          turn={deal.turn}
+          mySeat={mySeat}
+          players={room.players}
+          active={deal.phase !== 'over' && !room.pausedBy && game.status === 'playing'}
+          bidding={deal.phase === 'bidding'}
+        />
         {seatPanel(mySeat)}
         <Hand
           idle={!myTurn}
           cards={game.hand}
           playable={myTurn ? game.playable : []}
           trump={deal.trump}
+          previewSuit={previewSuit}
           width={metrics.hand}
           dealKey={dealKey}
           myTurn={myTurn}

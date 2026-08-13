@@ -70,11 +70,11 @@ export function TrickArea({
             <motion.span
               key={trump}
               initial={{ opacity: 0, scale: 0.7 }}
-              animate={{ opacity: 0.28, scale: 1 }}
+              animate={{ opacity: 0.32, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
               className="absolute leading-none select-none"
-              style={{ fontSize: width * 1.15, color: 'var(--gold)' }}
+              style={{ fontSize: width * 1.55, color: 'var(--gold)' }}
             >
               {suitSymbol(trump)}
               <span className="sr-only">Atout {suitLabel(trump)}</span>
@@ -86,10 +86,12 @@ export function TrickArea({
       <AnimatePresence>
         {turnedCard && (
           <Centered key="talon" z={30}>
+            {/* Décalé vers le haut : le panneau d'enchères occupe le bas du
+                tapis, et la retourne ne doit pas passer dessous. */}
             <motion.div
               className="flex items-center gap-3"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
+              initial={{ opacity: 0, scale: 0.9, y: -width * 0.2 }}
+              animate={{ opacity: 1, scale: 1, y: -width * 0.2 }}
               exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.24 } }}
             >
               <div className="relative">
