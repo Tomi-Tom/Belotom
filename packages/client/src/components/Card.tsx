@@ -10,17 +10,31 @@ interface CardProps extends Omit<HTMLMotionProps<'div'>, 'children' | 'onSelect'
   width: number;
   /** Marque la carte comme atout : liseré doré. */
   trump?: boolean;
-  /** Carte non jouable : désaturée et non cliquable. */
+  /** Carte non jouable pendant son tour : désaturée. */
   muted?: boolean;
+  /**
+   * Carte réellement jouable maintenant. Hors de son tour, aucune carte ne
+   * l'est : elles restent cliquables pour obtenir une explication, mais elles
+   * ne doivent ni s'éclairer ni prendre le curseur de la main.
+   */
+  interactive?: boolean;
   onSelect?: (card: CardId) => void;
 }
 
-export function Card({ card, width, trump = false, muted = false, onSelect, ...rest }: CardProps) {
+export function Card({
+  card,
+  width,
+  trump = false,
+  muted = false,
+  interactive: playableNow,
+  onSelect,
+  ...rest
+}: CardProps) {
   const theme = useStore((state) => state.deckTheme);
   const suit = suitOf(card);
   // Une carte injouable reste cliquable : le clic sert à demander pourquoi.
   const clickable = Boolean(onSelect);
-  const interactive = clickable && !muted;
+  const interactive = clickable && (playableNow ?? !muted);
 
   const index = (
     <>

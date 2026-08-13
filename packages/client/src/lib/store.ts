@@ -70,6 +70,9 @@ interface StoreState {
   releaseTrick: () => void;
 }
 
+/** Au-delà, les messages se recouvrent au lieu de s'informer. */
+const MAX_NOTICES = 3;
+
 let sequence = 0;
 const nextId = (): number => (sequence += 1);
 
@@ -95,8 +98,14 @@ export const useStore = create<StoreState>((set) => ({
   setConnected: (connected) => set({ connected }),
   setPlayerId: (playerId) => set({ playerId }),
 
+  // Un joueur qui s'acharne sur une carte interdite ne doit pas noyer l'écran :
+  // on ignore la répétition immédiate et on ne garde que les derniers messages.
   pushNotice: (message, tone = 'info') =>
-    set((state) => ({ notices: [...state.notices, { id: nextId(), message, tone }] })),
+    set((state) => {
+      const last = state.notices[state.notices.length - 1];
+      if (last && last.message === message) return state;
+      return { notices: [...state.notices, { id: nextId(), message, tone }].slice(-MAX_NOTICES) };
+    }),
   dismissNotice: (id) => set((state) => ({ notices: state.notices.filter((n) => n.id !== id) })),
   dismissAnnouncement: (id) =>
     set((state) => ({ announcements: state.announcements.filter((a) => a.id !== id) })),

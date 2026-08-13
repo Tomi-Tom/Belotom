@@ -65,7 +65,8 @@ export function Hand({
               width={width}
               trump={trump !== null && suitOf(card) === trump}
               muted={myTurn && !isPlayable}
-              onSelect={isPlayable ? onPlay : refuse}
+              interactive={myTurn && isPlayable}
+              onSelect={myTurn && isPlayable ? onPlay : refuse}
               style={{
                 marginInline: -offset / 2,
                 zIndex: 10 + index,
