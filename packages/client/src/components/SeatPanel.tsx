@@ -1,0 +1,153 @@
+import { motion } from 'motion/react';
+
+import { teamOf, type PlayerInfo, type Seat, type Suit } from '@belotom/engine';
+
+import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
+import type { Position } from '../lib/layout.js';
+import { useStore } from '../lib/store.js';
+import { CardBack } from './Card.js';
+import { TurnRing } from './TurnRing.js';
+
+interface SeatPanelProps {
+  seat: Seat;
+  mySeat: Seat;
+  position: Position;
+  player: PlayerInfo | undefined;
+  cardCount: number;
+  isTurn: boolean;
+  isTaker: boolean;
+  trump: Suit | null;
+  backWidth: number;
+  deadline: number | null;
+  beloteHere: boolean;
+}
+
+export function SeatPanel({
+  seat,
+  mySeat,
+  position,
+  player,
+  cardCount,
+  isTurn,
+  isTaker,
+  trump,
+  backWidth,
+  deadline,
+  beloteHere,
+}: SeatPanelProps) {
+  const theme = useStore((state) => state.deckTheme);
+  const ally = teamOf(seat) === teamOf(mySeat);
+  const accent = ally ? 'var(--color-us)' : 'var(--color-them)';
+  const vertical = position === 'left' || position === 'right';
+  const initials = (player?.name ?? '··').slice(0, 2).toUpperCase();
+
+  const badges = (
+    <div className="flex flex-wrap items-center justify-center gap-1">
+      {isTaker && trump && (
+        <motion.span
+          initial={{ scale: 0.5, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 20 }}
+          className="flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-bold tracking-[0.06em]"
+          style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}
+        >
+          PRENEUR
+          <span
+            className="grid size-4 place-items-center rounded-full bg-white text-[11px] leading-none"
+            style={{ color: suitColor(trump, theme) }}
+            title={`Atout ${suitLabel(trump)}`}
+          >
+            {suitSymbol(trump)}
+          </span>
+          <span className="sr-only">atout {suitLabel(trump)}</span>
+        </motion.span>
+      )}
+      {beloteHere && (
+        <span
+          className="rounded-full px-1.5 py-0.5 text-[10px] leading-none font-bold"
+          style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}
+        >
+          BELOTE
+        </span>
+      )}
+      {player?.connected === false && (
+        <span className="text-[10px] font-semibold" style={{ color: 'var(--color-danger)' }}>
+          absent
+        </span>
+      )}
+    </div>
+  );
+
+  const avatar = (
+    <div className="relative shrink-0">
+      <div
+        className="grid size-10 place-items-center rounded-full text-[13px] font-bold"
+        style={{
+          background: 'var(--color-surface-2)',
+          boxShadow: `inset 0 0 0 2px ${accent}`,
+          color: accent,
+          opacity: player?.connected === false ? 0.5 : 1,
+        }}
+      >
+        {initials}
+      </div>
+      {isTurn && <TurnRing deadline={deadline} accent={accent} />}
+    </div>
+  );
+
+  const name = (
+    <span className="block max-w-[9rem] truncate text-sm font-semibold">
+      {player?.name ?? 'Place libre'}
+    </span>
+  );
+
+  const identity = vertical ? (
+    <div className="flex w-full flex-col items-center gap-1 text-center">
+      {avatar}
+      {name}
+      {badges}
+    </div>
+  ) : (
+    <div className="flex items-center gap-2">
+      {avatar}
+      <div className="flex flex-col items-start gap-0.5">
+        {name}
+        {badges}
+      </div>
+    </div>
+  );
+
+  if (position === 'bottom') return identity;
+
+  const backs = (
+    <div
+      className={vertical ? 'flex flex-col items-center' : 'flex items-end'}
+      aria-label={`${cardCount} cartes en main`}
+    >
+      {Array.from({ length: cardCount }).map((_, index) => (
+        <CardBack
+          key={index}
+          width={backWidth}
+          style={{
+            marginTop: vertical && index > 0 ? -backWidth * 1.12 : 0,
+            marginLeft: !vertical && index > 0 ? -backWidth * 0.6 : 0,
+            zIndex: index,
+          }}
+        />
+      ))}
+    </div>
+  );
+
+  return (
+    <div
+      className={
+        vertical
+          ? 'flex w-full flex-col items-center gap-2'
+          : 'flex flex-col-reverse items-center gap-2'
+      }
+    >
+      {identity}
+      {backs}
+    </div>
+  );
+}

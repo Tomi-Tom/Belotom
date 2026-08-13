@@ -1,0 +1,184 @@
+import { motion } from 'motion/react';
+import { useState } from 'react';
+
+import { TARGET_SCORE_CHOICES, type GameOptions } from '@belotom/engine';
+
+import { createRoom, joinRoom } from '../lib/actions.js';
+import { loadName } from '../lib/identity.js';
+
+const DEFAULT_OPTIONS: GameOptions = { targetScore: 1000, forcedJack: false };
+
+export function Home({ initialCode }: { initialCode: string }) {
+  const [name, setName] = useState(loadName());
+  const [code, setCode] = useState(initialCode);
+  const [options, setOptions] = useState<GameOptions>(DEFAULT_OPTIONS);
+  const [mode, setMode] = useState<'join' | 'create'>(initialCode ? 'join' : 'create');
+  const [busy, setBusy] = useState(false);
+
+  const trimmed = name.trim();
+  const canSubmit = trimmed.length > 0 && (mode === 'create' || code.trim().length === 4) && !busy;
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!canSubmit) return;
+    setBusy(true);
+    try {
+      if (mode === 'create') await createRoom(trimmed, options);
+      else await joinRoom(code, trimmed);
+    } catch {
+      // Le message d'erreur est déjà affiché par la couche action.
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="felt relative grid min-h-full place-items-center overflow-hidden p-5">
+      <motion.main
+        initial={{ y: 18, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 220, damping: 24 }}
+        className="glass relative z-10 w-[min(26rem,100%)] rounded-3xl p-7"
+      >
+        <h1 className="text-4xl font-bold tracking-tight">
+          Belo<span style={{ color: 'var(--gold)' }}>tom</span>
+        </h1>
+        <p className="mt-1 text-sm" style={{ color: 'var(--text-mid)' }}>
+          La belote classique, à quatre, entre amis.
+        </p>
+
+        <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
+          <Field label="Votre pseudo">
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={16}
+              autoFocus
+              placeholder="Jean-Mi"
+              className="w-full rounded-xl px-3 py-2.5 text-sm outline-none"
+              style={{ background: 'var(--color-surface-2)' }}
+            />
+          </Field>
+
+          <div className="flex gap-1 rounded-xl p-1" style={{ background: 'var(--color-surface-1)' }}>
+            <Tab active={mode === 'create'} onClick={() => setMode('create')}>
+              Créer une table
+            </Tab>
+            <Tab active={mode === 'join'} onClick={() => setMode('join')}>
+              Rejoindre
+            </Tab>
+          </div>
+
+          {mode === 'join' ? (
+            <Field label="Code de la table">
+              <input
+                value={code}
+                onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 4))}
+                placeholder="ABCD"
+                className="tnum w-full rounded-xl px-3 py-2.5 text-center text-2xl font-bold tracking-[0.35em] outline-none"
+                style={{ background: 'var(--color-surface-2)' }}
+              />
+            </Field>
+          ) : (
+            <OptionsEditor options={options} onChange={setOptions} />
+          )}
+
+          <button
+            type="submit"
+            disabled={!canSubmit}
+            className="rounded-2xl px-4 py-3 text-sm font-bold text-black transition hover:brightness-110 disabled:opacity-45"
+            style={{ background: 'var(--gold)' }}
+          >
+            {mode === 'create' ? 'Créer la table' : 'Rejoindre la table'}
+          </button>
+        </form>
+      </motion.main>
+    </div>
+  );
+}
+
+export function OptionsEditor({
+  options,
+  onChange,
+  disabled = false,
+}: {
+  options: GameOptions;
+  onChange: (options: GameOptions) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <Field label="Partie en">
+        <div className="grid grid-cols-4 gap-1.5">
+          {TARGET_SCORE_CHOICES.map((score) => (
+            <button
+              key={score}
+              type="button"
+              disabled={disabled}
+              onClick={() => onChange({ ...options, targetScore: score })}
+              className="tnum rounded-xl py-2 text-sm font-bold transition disabled:opacity-50"
+              style={
+                options.targetScore === score
+                  ? { background: 'var(--gold)', color: '#000' }
+                  : { background: 'var(--color-surface-2)' }
+              }
+            >
+              {score}
+            </button>
+          ))}
+        </div>
+      </Field>
+
+      <label
+        className="flex cursor-pointer items-start gap-3 rounded-xl p-3"
+        style={{ background: 'var(--color-surface-2)', opacity: disabled ? 0.6 : 1 }}
+      >
+        <input
+          type="checkbox"
+          checked={options.forcedJack}
+          disabled={disabled}
+          onChange={(event) => onChange({ ...options, forcedJack: event.target.checked })}
+          className="mt-0.5 size-4 accent-[var(--gold)]"
+        />
+        <span>
+          <span className="block text-sm font-semibold">Valet forcé</span>
+          <span className="block text-xs" style={{ color: 'var(--text-lo)' }}>
+            Si la carte retournée est un valet, le premier joueur à parler est obligé de prendre.
+          </span>
+        </span>
+      </label>
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-[11px] font-bold tracking-[0.09em]" style={{ color: 'var(--text-lo)' }}>
+        {label.toUpperCase()}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+function Tab({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex-1 rounded-lg py-2 text-xs font-bold transition"
+      style={active ? { background: 'var(--color-surface-3)' } : { color: 'var(--text-lo)' }}
+    >
+      {children}
+    </button>
+  );
+}

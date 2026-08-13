@@ -1,0 +1,131 @@
+/**
+ * Anatomie d'une carte.
+ *
+ * L'illustration vient de l'asset ; les index de coin sont redessinés ici,
+ * parce que ceux des sources sont trop petits pour être lus dans une main et
+ * que l'illustration centrale ne porte pas le rang (l'as et le 10 d'une même
+ * couleur sont identiques).
+ */
+
+.card {
+  position: relative;
+  width: var(--card-w);
+  height: calc(var(--card-w) * 1.4199);
+  border-radius: calc(var(--card-w) * 0.079);
+  background: #fff;
+  box-shadow: var(--shadow-card);
+  color: var(--suit-ink, var(--color-suit-black));
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.card__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.card__index {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.9;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  left: 5.5%;
+  top: 3.2%;
+}
+
+.card__index--br {
+  left: auto;
+  right: 5.5%;
+  top: auto;
+  bottom: 3.2%;
+  transform: rotate(180deg);
+}
+
+.card__rank {
+  font-size: calc(var(--card-w) * 0.235);
+}
+
+.card__suit {
+  font-size: calc(var(--card-w) * 0.2);
+}
+
+/* Atout : liseré doré. Sans lui, les quatre valets sont indiscernables au
+   centre de la carte, leur illustration étant la même couronne. */
+.card--trump::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 2px var(--gold),
+    inset 0 0 14px -4px var(--gold-soft);
+  pointer-events: none;
+}
+
+.card--playable {
+  cursor: pointer;
+}
+
+.card--muted .card__art,
+.card--muted .card__index {
+  opacity: 0.42;
+}
+
+.card--muted {
+  filter: saturate(0.55);
+}
+
+/* Dos de carte : entièrement en CSS, lisible jusqu'à 30 px de large. */
+.card-back {
+  position: relative;
+  width: var(--card-w);
+  height: calc(var(--card-w) * 1.4199);
+  border-radius: calc(var(--card-w) * 0.079);
+  background: #fff;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.card-back::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--card-w) * 0.045);
+  border-radius: calc(var(--card-w) * 0.042);
+  background:
+    radial-gradient(circle at 50% 50%, var(--gold-soft) 0 5.5%, transparent 6%),
+    radial-gradient(
+      circle at 50% 50%,
+      transparent 0 10.5%,
+      rgb(201 162 39 / 0.3) 10.5% 11.6%,
+      transparent 12%
+    ),
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.075) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.075) 0 1px, transparent 1px 9px),
+    radial-gradient(128% 92% at 50% 0%, #26406e 0%, #16233c 56%, #101a2e 100%);
+}
+
+.card-back::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--card-w) * 0.105);
+  border-radius: calc(var(--card-w) * 0.028);
+  border: 1px solid rgb(201 162 39 / 0.52);
+  box-shadow:
+    inset 0 0 0 3px rgb(201 162 39 / 0.16),
+    0 0 0 3px rgb(255 255 255 / 0.045);
+}
+
+.card-slot {
+  border-radius: calc(var(--card-w) * 0.079);
+  border: 1px dashed rgb(255 255 255 / 0.14);
+  width: var(--card-w);
+  height: calc(var(--card-w) * 1.4199);
+}

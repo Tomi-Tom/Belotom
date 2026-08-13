@@ -1,0 +1,324 @@
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useState } from 'react';
+
+import { teamOf, type DealResult, type GameView, type RoomView, type TeamId } from '@belotom/engine';
+
+import { suitLabel, suitSymbol } from '../lib/cards.js';
+import { useStore } from '../lib/store.js';
+
+const RESULT_LABELS: Record<DealResult['kind'], string> = {
+  'no-bid': 'Personne n’a pris',
+  success: 'Contrat réussi',
+  fail: 'Dedans !',
+  tie: 'Litige',
+  'capot-takers': 'Capot !',
+  'capot-defense': 'Capot de la défense !',
+};
+
+/** Récapitulatif de fin de manche, avec passage automatique à la donne suivante. */
+export function DealSummary({
+  game,
+  room,
+  onReady,
+}: {
+  game: GameView;
+  room: RoomView;
+  onReady: () => void;
+}) {
+  const result = game.deal.result;
+  const countdown = useCountdown(room.nextDealDeadline);
+  const me = room.players.find((player) => player.seat === game.seat);
+  if (!result) return null;
+
+  const myTeam = teamOf(game.seat);
+  const them = (1 - myTeam) as TeamId;
+  const takerName = room.players.find((player) => player.seat === result.taker)?.name;
+
+  return (
+    <Backdrop>
+      <motion.div
+        initial={{ y: 26, opacity: 0, scale: 0.97 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 26 }}
+        className="glass w-[min(30rem,92vw)] rounded-3xl p-6"
+      >
+        <p className="text-[11px] font-bold tracking-[0.1em]" style={{ color: 'var(--text-lo)' }}>
+          FIN DE LA DONNE {game.dealNumber}
+        </p>
+        <h2 className="mt-1 text-2xl font-bold">{RESULT_LABELS[result.kind]}</h2>
+        {result.taker !== null && result.trump && (
+          <p className="mt-1 text-sm" style={{ color: 'var(--text-mid)' }}>
+            {takerName} a pris à {suitLabel(result.trump)} {suitSymbol(result.trump)}
+          </p>
+        )}
+
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <TeamCard
+            label="Nous"
+            accent="var(--color-us)"
+            raw={result.raw[myTeam]}
+            scored={result.scored[myTeam]}
+            total={result.totals[myTeam]}
+            tricks={result.tricksWon[myTeam]}
+            belote={result.beloteTeam === myTeam}
+          />
+          <TeamCard
+            label="Eux"
+            accent="var(--color-them)"
+            raw={result.raw[them]}
+            scored={result.scored[them]}
+            total={result.totals[them]}
+            tricks={result.tricksWon[them]}
+            belote={result.beloteTeam === them}
+          />
+        </div>
+
+        {result.litigeAdded > 0 && (
+          <p className="mt-3 text-xs" style={{ color: 'var(--gold)' }}>
+            {result.litigeAdded} points partent en cagnotte : ils iront à l’équipe qui gagnera la
+            prochaine donne.
+          </p>
+        )}
+        {result.litigeClaimed > 0 && (
+          <p className="mt-3 text-xs" style={{ color: 'var(--gold)' }}>
+            Cagnotte de litige encaissée : +{result.litigeClaimed} points.
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={onReady}
+          disabled={me?.readyForNextDeal}
+          className="mt-6 w-full rounded-2xl px-4 py-3 text-sm font-bold text-black transition hover:brightness-110 disabled:opacity-60"
+          style={{ background: 'var(--gold)' }}
+        >
+          {me?.readyForNextDeal
+            ? `En attente des autres… ${countdown ?? ''}`
+            : `Donne suivante ${countdown ? `(${countdown})` : ''}`}
+        </button>
+      </motion.div>
+    </Backdrop>
+  );
+}
+
+function TeamCard({
+  label,
+  accent,
+  raw,
+  scored,
+  total,
+  tricks,
+  belote,
+}: {
+  label: string;
+  accent: string;
+  raw: number;
+  scored: number;
+  total: number;
+  tricks: number;
+  belote: boolean;
+}) {
+  return (
+    <div className="rounded-2xl p-3" style={{ background: 'var(--color-surface-2)' }}>
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-bold tracking-[0.1em]" style={{ color: accent }}>
+          {label.toUpperCase()}
+        </span>
+        {belote && (
+          <span className="text-[10px] font-bold" style={{ color: 'var(--gold)' }}>
+            BELOTE
+          </span>
+        )}
+      </div>
+      <p className="tnum mt-1 text-3xl font-bold">+{scored}</p>
+      <dl className="mt-2 space-y-0.5 text-[11px]" style={{ color: 'var(--text-lo)' }}>
+        <Row label="Aux cartes" value={raw} />
+        <Row label="Plis" value={tricks} />
+        <Row label="Total" value={total} />
+      </dl>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex justify-between gap-2">
+      <dt>{label}</dt>
+      <dd className="tnum">{value}</dd>
+    </div>
+  );
+}
+
+/** Écran de fin de partie. */
+export function GameOver({
+  game,
+  room,
+  onRestart,
+  onLeave,
+  isHost,
+}: {
+  game: GameView;
+  room: RoomView;
+  onRestart: () => void;
+  onLeave: () => void;
+  isHost: boolean;
+}) {
+  const myTeam = teamOf(game.seat);
+  const won = game.winner === myTeam;
+  const them = (1 - myTeam) as TeamId;
+  const mates = room.players.filter(
+    (player) => player.seat !== null && teamOf(player.seat) === game.winner,
+  );
+
+  return (
+    <Backdrop>
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 240, damping: 20 }}
+        className="glass w-[min(28rem,92vw)] rounded-3xl p-7 text-center"
+      >
+        <motion.p
+          initial={{ y: -8, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.15 }}
+          className="text-5xl"
+          aria-hidden
+        >
+          {won ? '🏆' : '🃏'}
+        </motion.p>
+        <h2 className="mt-3 text-3xl font-bold">{won ? 'Victoire !' : 'Défaite'}</h2>
+        <p className="mt-1 text-sm" style={{ color: 'var(--text-mid)' }}>
+          {mates.map((player) => player.name).join(' & ')} l’emporte
+        </p>
+        <p className="tnum mt-5 text-4xl font-bold">
+          {game.scores[myTeam]} <span style={{ color: 'var(--text-lo)' }}>—</span>{' '}
+          {game.scores[them]}
+        </p>
+        <p className="mt-1 text-xs" style={{ color: 'var(--text-lo)' }}>
+          en {game.dealNumber} donnes
+        </p>
+
+        <div className="mt-6 flex gap-2">
+          <button
+            type="button"
+            onClick={onLeave}
+            className="flex-1 rounded-2xl px-4 py-3 text-sm font-semibold transition hover:brightness-125"
+            style={{ background: 'var(--color-surface-3)' }}
+          >
+            Quitter
+          </button>
+          {isHost && (
+            <button
+              type="button"
+              onClick={onRestart}
+              className="flex-1 rounded-2xl px-4 py-3 text-sm font-bold text-black transition hover:brightness-110"
+              style={{ background: 'var(--gold)' }}
+            >
+              Rejouer
+            </button>
+          )}
+        </div>
+      </motion.div>
+    </Backdrop>
+  );
+}
+
+function Backdrop({ children }: { children: React.ReactNode }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="absolute inset-0 z-100 grid place-items-center p-4"
+      style={{ background: 'rgb(3 12 10 / 0.68)' }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Annonces de jeu (belote, capot…) : éphémères, jamais la seule source. */
+export function Announcements() {
+  const announcements = useStore((state) => state.announcements);
+  const dismiss = useStore((state) => state.dismissAnnouncement);
+
+  useEffect(() => {
+    if (announcements.length === 0) return;
+    const last = announcements[announcements.length - 1]!;
+    const id = setTimeout(() => dismiss(last.id), 2200);
+    return () => clearTimeout(id);
+  }, [announcements, dismiss]);
+
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-20 z-80 flex flex-col items-center gap-2">
+      <AnimatePresence>
+        {announcements.map((announcement) => (
+          <motion.div
+            key={announcement.id}
+            initial={{ y: -16, opacity: 0, scale: 0.9 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: -10, opacity: 0, scale: 0.95 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+            className="glass rounded-full px-4 py-1.5 text-center"
+            style={
+              announcement.tone === 'gold'
+                ? { boxShadow: 'inset 0 0 0 1px var(--gold)', color: 'var(--gold)' }
+                : undefined
+            }
+          >
+            <span className="text-sm font-bold">{announcement.text}</span>
+            {announcement.detail && (
+              <span className="ml-2 text-xs" style={{ color: 'var(--text-mid)' }}>
+                {announcement.detail}
+              </span>
+            )}
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** Messages système (erreurs de coup, déconnexions…). */
+export function Notices() {
+  const notices = useStore((state) => state.notices);
+  const dismiss = useStore((state) => state.dismissNotice);
+
+  useEffect(() => {
+    if (notices.length === 0) return;
+    const first = notices[0]!;
+    const id = setTimeout(() => dismiss(first.id), 3600);
+    return () => clearTimeout(id);
+  }, [notices, dismiss]);
+
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-4 z-110 flex flex-col items-center gap-2">
+      <AnimatePresence>
+        {notices.map((notice) => (
+          <motion.div
+            key={notice.id}
+            initial={{ y: 12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 8, opacity: 0 }}
+            className="glass rounded-xl px-3.5 py-2 text-xs font-medium"
+            style={notice.tone === 'error' ? { color: 'var(--color-danger)' } : undefined}
+          >
+            {notice.message}
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function useCountdown(deadline: number | null): number | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (deadline === null) return;
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, [deadline]);
+  if (deadline === null) return null;
+  return Math.max(0, Math.ceil((deadline - now) / 1000));
+}

@@ -11,7 +11,7 @@ export type Card = `${Rank}${Suit}`;
 
 export const SUIT_LABELS: Record<Suit, string> = {
   S: 'Pique',
-  H: 'Coeur',
+  H: 'Cœur',
   D: 'Carreau',
   C: 'Trèfle',
 };

@@ -1,0 +1,146 @@
+@import 'tailwindcss';
+
+@import '@fontsource-variable/outfit';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/700.css';
+@import './card.css';
+
+@theme {
+  --font-sans: 'Outfit Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --color-felt-900: #06211c;
+  --color-felt-800: #0a2e27;
+  --color-felt-700: #0e3a31;
+  --color-felt-600: #14483d;
+  --color-felt-500: #1b5a4b;
+
+  --color-surface-1: #0d1614;
+  --color-surface-2: #141f1c;
+  --color-surface-3: #1c2a26;
+
+  --color-ink-hi: #f4f7f5;
+  --color-ink-mid: #b7c4bf;
+  --color-ink-lo: #849691;
+
+  --color-us: #f2a93b;
+  --color-them: #58b6f0;
+  --color-gold: #c9a227;
+  --color-ok: #3fbf8f;
+  --color-danger: #e0504a;
+
+  --color-suit-red: #d8332f;
+  --color-suit-black: #1a1f23;
+  --color-suit-green: #10804f;
+  --color-suit-blue: #1d6fcb;
+}
+
+:root {
+  color-scheme: dark;
+
+  --text-hi: #f4f7f5;
+  --text-mid: #b7c4bf;
+  --text-lo: #849691;
+  --border-subtle: rgb(255 255 255 / 0.09);
+  --border-strong: rgb(255 255 255 / 0.18);
+  --surface-glass: rgb(9 20 17 / 0.72);
+
+  --gold: #c9a227;
+  --gold-soft: rgb(201 162 39 / 0.22);
+  --playable: #3fbf8f;
+  --playable-glow: rgb(63 191 143 / 0.5);
+
+  --shadow-card: 0 1px 2px rgb(4 12 10 / 0.28), 0 6px 14px -6px rgb(4 12 10 / 0.45);
+  --shadow-card-lift: 0 6px 10px rgb(4 12 10 / 0.3), 0 22px 40px -12px rgb(4 12 10 / 0.62);
+  --shadow-panel: 0 2px 4px rgb(0 0 0 / 0.25), 0 18px 40px -20px rgb(0 0 0 / 0.7);
+
+  /* Largeur de référence d'une carte ; surchargée par contexte. */
+  --card-w: 104px;
+}
+
+* {
+  min-width: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--text-hi);
+  background: var(--color-felt-900);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+/* Chiffres tabulaires : un score qui change ne doit jamais décaler la mise en page. */
+.tnum {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.felt {
+  background:
+    radial-gradient(
+      120% 82% at 50% 34%,
+      var(--color-felt-500) 0%,
+      var(--color-felt-700) 42%,
+      var(--color-felt-800) 72%,
+      var(--color-felt-900) 100%
+    ),
+    var(--color-felt-700);
+  box-shadow: inset 0 0 140px rgb(0 0 0 / 0.55);
+}
+
+/* Grain de feutre : statique, jamais animé. */
+.felt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.glass {
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

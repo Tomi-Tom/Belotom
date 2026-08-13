@@ -1,0 +1,248 @@
+/**
+ * État client.
+ *
+ * Le serveur est autoritaire, mais son état avance plus vite que l'oeil : dès
+ * que la quatrième carte d'un pli est posée, le pli est déjà vidé côté serveur.
+ * On fait donc défiler les `sync` dans une file qui retient chaque étape le
+ * temps de son animation. L'affichage a un léger retard sur la vérité, ce qui
+ * est exactement ce qu'on veut : rien ne se téléporte.
+ */
+
+import { create } from 'zustand';
+
+import type { CompletedTrick, GameEvent, GameView, RoomView, Seat, SyncPayload } from '@belotom/engine';
+
+import { loadDeckTheme, saveDeckTheme, type DeckTheme } from './identity.js';
+
+/** Temps pendant lequel chaque étape reste lisible avant la suivante. */
+export const HOLD = {
+  dealStart: 1200,
+  contract: 850,
+  trick: 1500,
+  belote: 700,
+} as const;
+
+export interface Notice {
+  id: number;
+  message: string;
+  tone: 'info' | 'error';
+}
+
+export interface Announcement {
+  id: number;
+  text: string;
+  detail?: string;
+  seat?: Seat;
+  tone: 'gold' | 'neutral';
+}
+
+interface StoreState {
+  connected: boolean;
+  room: RoomView | null;
+  game: GameView | null;
+  playerId: string | null;
+  /** Pli complet maintenu au centre le temps qu'on le lise. */
+  heldTrick: CompletedTrick | null;
+  /** Pli affiché dans l'encart « dernier pli », en retard d'un cran sur l'état. */
+  displayedLastTrick: CompletedTrick | null;
+  /** Incrémenté à chaque nouvelle donne pour rejouer l'animation de distribution. */
+  dealKey: number;
+  /**
+   * Vrai tant que l'affichage n'a pas rattrapé l'état du serveur. On neutralise
+   * alors les cartes : proposer un coup qui sera refusé est pire que d'attendre.
+   */
+  syncing: boolean;
+  notices: Notice[];
+  announcements: Announcement[];
+  deckTheme: DeckTheme;
+  setDeckTheme: (theme: DeckTheme) => void;
+  setSyncing: (syncing: boolean) => void;
+  setConnected: (connected: boolean) => void;
+  setPlayerId: (playerId: string | null) => void;
+  pushNotice: (message: string, tone?: 'info' | 'error') => void;
+  dismissNotice: (id: number) => void;
+  dismissAnnouncement: (id: number) => void;
+  reset: () => void;
+  /** Applique une étape déjà sortie de la file. */
+  applyStep: (payload: SyncPayload) => void;
+  releaseTrick: () => void;
+}
+
+let sequence = 0;
+const nextId = (): number => (sequence += 1);
+
+export const useStore = create<StoreState>((set) => ({
+  connected: false,
+  room: null,
+  game: null,
+  playerId: null,
+  heldTrick: null,
+  displayedLastTrick: null,
+  dealKey: 0,
+  syncing: false,
+  notices: [],
+  announcements: [],
+  deckTheme: loadDeckTheme(),
+
+  setDeckTheme: (deckTheme) => {
+    saveDeckTheme(deckTheme);
+    set({ deckTheme });
+  },
+
+  setSyncing: (syncing) => set({ syncing }),
+  setConnected: (connected) => set({ connected }),
+  setPlayerId: (playerId) => set({ playerId }),
+
+  pushNotice: (message, tone = 'info') =>
+    set((state) => ({ notices: [...state.notices, { id: nextId(), message, tone }] })),
+  dismissNotice: (id) => set((state) => ({ notices: state.notices.filter((n) => n.id !== id) })),
+  dismissAnnouncement: (id) =>
+    set((state) => ({ announcements: state.announcements.filter((a) => a.id !== id) })),
+
+  reset: () =>
+    set({
+      room: null,
+      game: null,
+      playerId: null,
+      heldTrick: null,
+      displayedLastTrick: null,
+      announcements: [],
+    }),
+
+  applyStep: (payload) =>
+    set((state) => {
+      const trickEnd = payload.events.find((event) => event.type === 'trick-end');
+      const newDeal = payload.events.some((event) => event.type === 'deal-start');
+      const announcements = [
+        ...state.announcements,
+        ...describe(payload.events, payload.room),
+      ].slice(-3);
+
+      return {
+        room: payload.room,
+        game: payload.game,
+        announcements,
+        dealKey: newDeal ? state.dealKey + 1 : state.dealKey,
+        heldTrick: trickEnd ? trickEnd.trick : newDeal ? null : state.heldTrick,
+        // Tant qu'un pli est maintenu au centre, l'encart garde le précédent :
+        // les cartes voyagent visuellement de l'un vers l'autre.
+        displayedLastTrick: newDeal
+          ? null
+          : trickEnd
+            ? state.displayedLastTrick
+            : (payload.game?.deal.lastTrick ?? state.displayedLastTrick),
+      };
+    }),
+
+  releaseTrick: () =>
+    set((state) => ({
+      heldTrick: null,
+      displayedLastTrick: state.heldTrick ?? state.game?.deal.lastTrick ?? state.displayedLastTrick,
+    })),
+}));
+
+/** Durée pendant laquelle une étape doit rester à l'écran. */
+export function holdFor(events: readonly GameEvent[]): number {
+  let hold = 0;
+  for (const event of events) {
+    switch (event.type) {
+      case 'deal-start':
+        hold = Math.max(hold, HOLD.dealStart);
+        break;
+      case 'contract':
+      case 'hands-completed':
+        hold = Math.max(hold, HOLD.contract);
+        break;
+      case 'trick-end':
+        hold = Math.max(hold, HOLD.trick);
+        break;
+      case 'belote':
+        hold = Math.max(hold, HOLD.belote);
+        break;
+      default:
+        break;
+    }
+  }
+  return hold;
+}
+
+function nameOf(room: RoomView, seat: Seat): string {
+  return room.players.find((player) => player.seat === seat)?.name ?? `Siège ${seat + 1}`;
+}
+
+/** Traduit les événements du moteur en annonces lisibles. */
+function describe(events: readonly GameEvent[], room: RoomView): Announcement[] {
+  const out: Announcement[] = [];
+  for (const event of events) {
+    switch (event.type) {
+      case 'belote':
+        out.push({
+          id: nextId(),
+          text: event.step === 'belote' ? 'Belote !' : 'Rebelote !',
+          detail: nameOf(room, event.seat),
+          seat: event.seat,
+          tone: 'gold',
+        });
+        break;
+      case 'no-bid':
+        out.push({
+          id: nextId(),
+          text: 'Personne n’a pris',
+          detail: 'On redonne',
+          tone: 'neutral',
+        });
+        break;
+      case 'deal-end':
+        if (event.result.kind === 'capot-takers' || event.result.kind === 'capot-defense') {
+          out.push({ id: nextId(), text: 'Capot !', detail: 'Les huit plis', tone: 'gold' });
+        }
+        break;
+      default:
+        break;
+    }
+  }
+  return out;
+}
+
+/**
+ * File d'affichage : chaque `sync` attend la fin de l'animation du précédent.
+ * Le serveur peut envoyer trois états en 50 ms, ils seront joués l'un après
+ * l'autre.
+ */
+export function createSyncQueue() {
+  const pending: SyncPayload[] = [];
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let busy = false;
+
+  const step = (): void => {
+    const payload = pending.shift();
+    if (!payload) {
+      busy = false;
+      useStore.getState().setSyncing(false);
+      return;
+    }
+    busy = true;
+    useStore.getState().applyStep(payload);
+    const hold = holdFor(payload.events);
+    useStore.getState().setSyncing(hold > 0 || pending.length > 0);
+    timer = setTimeout(() => {
+      useStore.getState().releaseTrick();
+      step();
+    }, hold);
+  };
+
+  return {
+    push(payload: SyncPayload): void {
+      pending.push(payload);
+      if (busy) useStore.getState().setSyncing(true);
+      else step();
+    },
+    clear(): void {
+      pending.length = 0;
+      busy = false;
+      if (timer) clearTimeout(timer);
+      timer = null;
+      useStore.getState().setSyncing(false);
+    },
+  };
+}

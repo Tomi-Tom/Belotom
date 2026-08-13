@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@belotom/engine": "*",
+    "@fontsource-variable/outfit": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
     "motion": "^12.0.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

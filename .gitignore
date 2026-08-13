@@ -8,3 +8,4 @@ build/
 .vite/
 coverage/
 playing_cards.zip
+.playwright-mcp/
