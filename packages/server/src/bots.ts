@@ -27,6 +27,8 @@ import {
 } from '@belotom/engine';
 
 const URL = process.env.BOTS_URL ?? 'http://localhost:3001';
+/** Sur un hébergement en fonctions, le canal vit sous la route de la fonction. */
+const PATH = process.env.BOTS_PATH ?? '/socket.io';
 const NAMES = ['Robert', 'Ginette', 'Marcel', 'Odette'];
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -111,7 +113,7 @@ function beats(card: Card, master: Card, led: Card, trump: Suit): boolean {
 }
 
 async function spawn(code: string, name: string): Promise<void> {
-  const socket: Client = io(URL, { transports: ['websocket'] });
+  const socket: Client = io(URL, { path: PATH, transports: ['websocket'] });
   await new Promise((resolve, reject) => {
     socket.once('connect', () => resolve(null));
     socket.once('connect_error', reject);

@@ -14,6 +14,8 @@ import { io, type Socket } from 'socket.io-client';
 import type { Ack, ClientToServerEvents, ServerToClientEvents, SyncPayload } from '@belotom/engine';
 
 const URL = process.env.SMOKE_URL ?? 'http://localhost:3001';
+/** Sur un hébergement en fonctions, le canal vit sous la route de la fonction. */
+const PATH = process.env.SMOKE_PATH ?? '/socket.io';
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -25,7 +27,7 @@ interface Seat {
 }
 
 function connect(): Promise<Client> {
-  const socket: Client = io(URL, { transports: ['websocket'] });
+  const socket: Client = io(URL, { path: PATH, transports: ['websocket'] });
   return new Promise((resolve, reject) => {
     socket.once('connect', () => resolve(socket));
     socket.once('connect_error', reject);

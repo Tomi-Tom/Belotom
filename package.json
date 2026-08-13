@@ -2,7 +2,7 @@
   "name": "belotom",
   "private": true,
   "version": "0.1.0",
-  "description": "Belote en ligne multijoueur — 4 joueurs, 2 équipes de 2",
+  "description": "Belote en ligne multijoueur \u2014 4 joueurs, 2 \u00e9quipes de 2",
   "type": "module",
   "workspaces": [
     "packages/engine",
@@ -10,13 +10,13 @@
     "packages/client"
   ],
   "scripts": {
-    "dev": "npm-run-all --parallel dev:server dev:client",
+    "dev": "npm run build -w @belotom/engine && npm-run-all --parallel dev:server dev:client",
     "dev:server": "npm run dev -w @belotom/server",
     "dev:client": "npm run dev -w @belotom/client",
-    "build": "npm run build -w @belotom/engine && npm run build -w @belotom/server && npm run build -w @belotom/client",
+    "build": "npm run build -w @belotom/engine && npm run build -w @belotom/client",
     "start": "npm run start -w @belotom/server",
     "test": "npm run test -w @belotom/engine && npm run test -w @belotom/server",
-    "typecheck": "npm run typecheck -w @belotom/engine && npm run typecheck -w @belotom/server && npm run typecheck -w @belotom/client",
+    "typecheck": "npm run build -w @belotom/engine && npm run typecheck -w @belotom/engine && npm run typecheck -w @belotom/server && npm run typecheck -w @belotom/client",
     "cards": "python3 scripts/build-cards.py"
   },
   "devDependencies": {

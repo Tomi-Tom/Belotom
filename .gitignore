@@ -9,3 +9,7 @@ build/
 coverage/
 playing_cards.zip
 .playwright-mcp/
+.vercel
+.env*
+packages/engine/dist/
+.vercel/
