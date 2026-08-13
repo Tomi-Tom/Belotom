@@ -1,0 +1,78 @@
+/**
+ * Contrat de transport entre le serveur et le client.
+ *
+ * Ces types ne contiennent aucune logique : ils vivent avec le moteur parce
+ * qu'ils sont le seul vocabulaire partagé par les deux bouts de la connexion.
+ */
+
+import type { Card, Suit } from './cards.js';
+import type { Seat } from './rules.js';
+import type { GameEvent, GameOptions } from './types.js';
+import type { GameView } from './views.js';
+
+export type RoomStatus = 'lobby' | 'playing' | 'finished';
+
+export interface PlayerInfo {
+  id: string;
+  name: string;
+  seat: Seat | null;
+  connected: boolean;
+  isHost: boolean;
+  /** Vrai quand le joueur a validé la fin de manche et attend la suivante. */
+  readyForNextDeal: boolean;
+}
+
+export interface RoomView {
+  code: string;
+  status: RoomStatus;
+  options: GameOptions;
+  hostId: string;
+  players: PlayerInfo[];
+  /** Horodatage (ms) de l'expiration du tour courant, `null` si aucun compte à rebours. */
+  turnDeadline: number | null;
+  /** Horodatage (ms) du passage automatique à la donne suivante. */
+  nextDealDeadline: number | null;
+}
+
+export interface SyncPayload {
+  room: RoomView;
+  /** Vue personnelle du destinataire, `null` tant que la partie n'a pas démarré. */
+  game: GameView | null;
+  /** Événements survenus depuis le dernier `sync`, pour cadencer les animations. */
+  events: GameEvent[];
+}
+
+export type Ack<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: string };
+
+export interface JoinResult {
+  playerId: string;
+  code: string;
+}
+
+export interface ClientToServerEvents {
+  'room:create': (
+    payload: { name: string; options: GameOptions },
+    ack: (result: Ack<JoinResult>) => void,
+  ) => void;
+  'room:join': (
+    payload: { code: string; name: string; playerId?: string },
+    ack: (result: Ack<JoinResult>) => void,
+  ) => void;
+  'room:seat': (payload: { seat: Seat | null }, ack: (result: Ack<null>) => void) => void;
+  'room:options': (payload: { options: GameOptions }, ack: (result: Ack<null>) => void) => void;
+  'room:start': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
+  'room:leave': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
+  'game:bid': (
+    payload: { action: 'take' | 'pass'; suit?: Suit },
+    ack: (result: Ack<null>) => void,
+  ) => void;
+  'game:play': (payload: { card: Card }, ack: (result: Ack<null>) => void) => void;
+  'game:ready': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
+}
+
+export interface ServerToClientEvents {
+  sync: (payload: SyncPayload) => void;
+  notice: (payload: { message: string; tone: 'info' | 'error' }) => void;
+}

@@ -79,9 +79,14 @@ export function trickPoints(cards: readonly PlayedCard[], trump: Suit): number {
  *  3. sinon, si le partenaire est maître -> défausse libre ;
  *  4. sinon, obligation de couper si l'on a de l'atout ;
  *     - si un adversaire a déjà coupé, obligation de surcouper ;
- *     - si l'on ne peut pas surcouper, on n'est pas tenu de sous-couper :
- *       défausse libre (règle officielle) ;
+ *     - si l'on ne peut pas surcouper, obligation de sous-couper (« pisser ») :
+ *       on doit poser un atout inférieur plutôt que se défausser ;
  *  5. sinon (aucun atout) -> défausse libre.
+ *
+ * Voir `docs/RULES.md` §6.3 : chaque branche y est justifiée par le règlement
+ * FFB. Les deux subtilités les plus souvent mal implémentées sont l'obligation
+ * de monter à l'atout **y compris sur son partenaire** (règle 2) et le
+ * caractère obligatoire de la sous-coupe (règle 4).
  */
 export function legalMoves(
   hand: readonly Card[],
@@ -114,7 +119,7 @@ export function legalMoves(
   if (highest === 0) return trumps;
 
   const higher = trumps.filter((card) => strengthOf(card, trump) > highest);
-  return higher.length > 0 ? higher : [...hand];
+  return higher.length > 0 ? higher : trumps;
 }
 
 export function isLegalMove(

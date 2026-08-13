@@ -3,9 +3,17 @@
 
 Les PNG sources (`playing_cards/white/*.png`) sont des cartes 655x930 dont
 l'encre est un aplat unique corail `(255, 85, 85)` sur fond blanc opaque, avec
-des coins arrondis transparents. Toutes les couleurs partageant la même encre,
-on ne distingue pas un coeur d'un pique d'un coup d'oeil : ce script recolorise
-donc l'encre couleur par couleur, puis rééchantillonne pour le web.
+des coins arrondis transparents. Deux traitements sont nécessaires :
+
+1. **Recolorisation.** Toutes les couleurs partagent la même encre corail : on
+   ne distingue pas un coeur d'un pique d'un coup d'oeil. Chaque couleur est
+   donc repeinte, en préservant l'anti-aliasing.
+2. **Effacement des index de coin.** L'illustration centrale est identique pour
+   toutes les valeurs numériques d'une même couleur (l'as et le 10 de trèfle
+   sont indiscernables) : le rang n'est porté que par les index de coin, trop
+   petits pour être lus à la taille d'une main. Ils sont effacés ici et
+   redessinés en HTML/CSS côté client, ce qui les rend lisibles à toute échelle
+   et permet d'y greffer le marquage d'atout.
 
 Deux jeux sont produits :
   - `classic` : pique/trèfle noirs, coeur/carreau rouges ;
@@ -34,6 +42,10 @@ OUTPUT = ROOT / "packages" / "client" / "public" / "cards"
 INK_GREEN = 85
 BG = np.array([255.0, 255.0, 255.0])
 
+# Zone d'index d'un coin, mesurée sur l'union des 52 cartes sources (l'encre y
+# tient dans 15..145 x 40..228) et arrondie avec de la marge.
+CORNER_W, CORNER_H = 190, 260
+
 # Nom de fichier source -> lettre de couleur utilisée par le moteur.
 SUITS = {"Pikes": "S", "Hearts": "H", "Tiles": "D", "Clovers": "C"}
 # Nom de fichier source -> rang utilisé par le moteur (32 cartes de belote).
@@ -55,6 +67,19 @@ def source_path(suit_name: str, rank_name: str) -> Path:
     stem = f"{suit_name}_{rank_name}"
     stem = FILENAME_FIXES.get(stem, stem)
     return SOURCE / f"{stem}_white.png"
+
+
+def blank_indices(image: Image.Image) -> Image.Image:
+    """Efface les index haut-gauche et bas-droite, en gardant les coins arrondis.
+
+    Seules les composantes RVB sont repeintes : le canal alpha est laissé
+    intact, sinon les coins arrondis redeviendraient carrés.
+    """
+    data = np.array(image)
+    height, width = data.shape[0], data.shape[1]
+    data[0:CORNER_H, 0:CORNER_W, :3] = 255
+    data[height - CORNER_H : height, width - CORNER_W : width, :3] = 255
+    return Image.fromarray(data, "RGBA")
 
 
 def recolor(image: Image.Image, target: tuple[int, int, int]) -> Image.Image:
@@ -81,7 +106,7 @@ def main() -> int:
             path = source_path(suit_name, rank_name)
             if not path.is_file():
                 sys.exit(f"Carte source manquante : {path}")
-            sources[f"{rank}{suit}"] = Image.open(path).convert("RGBA")
+            sources[f"{rank}{suit}"] = blank_indices(Image.open(path).convert("RGBA"))
 
     count = 0
     for theme, palette in THEMES.items():

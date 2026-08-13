@@ -116,10 +116,10 @@ describe('legalMoves — renonce et coupe', () => {
     expect(legalMoves(hand, trick, 'S', 2)).toEqual(['JS', '9S']);
   });
 
-  it('libère le joueur qui ne peut pas surcouper (pas de sous-coupe forcée)', () => {
+  it('oblige à sous-couper quand on ne peut pas surcouper', () => {
     const hand: Card[] = ['AD', '7S', '8C'];
     const trick = pli('0:AH', '1:JS');
-    expect(legalMoves(hand, trick, 'S', 2)).toEqual(['AD', '7S', '8C']);
+    expect(legalMoves(hand, trick, 'S', 2)).toEqual(['7S']);
   });
 
   it('n’impose rien au joueur sans couleur demandée ni atout', () => {
