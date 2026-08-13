@@ -46,8 +46,8 @@ export interface Metrics {
  * l'écran le plus étroit de chaque palier : 390 px en mobile, 700 en tablette.
  */
 const DESKTOP: Metrics = { hand: 132, trick: 112, back: 60, mini: 50, compact: false };
-const TABLET: Metrics = { hand: 110, trick: 94, back: 50, mini: 46, compact: false };
-const MOBILE: Metrics = { hand: 66, trick: 62, back: 40, mini: 40, compact: true };
+const TABLET: Metrics = { hand: 110, trick: 94, back: 50, mini: 44, compact: false };
+const MOBILE: Metrics = { hand: 66, trick: 62, back: 40, mini: 34, compact: true };
 
 export function useMetrics(): Metrics {
   const [metrics, setMetrics] = useState<Metrics>(() => pick(window.innerWidth, window.innerHeight));

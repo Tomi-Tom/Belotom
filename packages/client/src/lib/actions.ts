@@ -9,8 +9,13 @@ import { useStore } from './store.js';
 /**
  * Une seule action de jeu à la fois : sans ce garde-fou, un double clic part
  * deux fois et la seconde revient en « ce n'est pas à vous de jouer ».
+ *
+ * Le verrou porte une échéance plutôt qu'un simple booléen : un drapeau resté
+ * bloqué interdirait de jouer pour le reste de la partie, sans rien dire. Au
+ * pire, on attend le temps d'un accusé de réception.
  */
-let inFlight = false;
+const ACTION_LOCK_MS = 8_000;
+let busyUntil = 0;
 
 function notify(error: unknown): void {
   const message = error instanceof Error ? error.message : 'Action impossible';
@@ -29,12 +34,12 @@ async function run<T>(task: () => Promise<T>): Promise<T | undefined> {
 
 /** Comme `run`, mais ignore l'appel si une action de jeu est déjà en cours. */
 async function runOnce<T>(task: () => Promise<T>): Promise<T | undefined> {
-  if (inFlight) return undefined;
-  inFlight = true;
+  if (Date.now() < busyUntil) return undefined;
+  busyUntil = Date.now() + ACTION_LOCK_MS;
   try {
     return await run(task);
   } finally {
-    inFlight = false;
+    busyUntil = 0;
   }
 }
 

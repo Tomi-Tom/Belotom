@@ -46,9 +46,12 @@ export function cardName(card: Card): string {
   return `${RANK_NAMES[rankOf(card)]} de ${SUIT_LABELS[suitOf(card)].toLowerCase()}`;
 }
 
-/** Article défini du rang : seule la dame est féminine. */
+/** Article défini du rang : la dame est féminine, l'as s'élide. */
 export function cardArticle(card: Card): string {
-  return rankOf(card) === 'Q' ? 'la' : 'le';
+  const rank = rankOf(card);
+  if (rank === 'Q') return 'la ';
+  if (rank === 'A') return 'l’';
+  return 'le ';
 }
 
 /**

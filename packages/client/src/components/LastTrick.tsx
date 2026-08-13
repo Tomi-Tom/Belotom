@@ -10,10 +10,8 @@ import {
 } from '@belotom/engine';
 
 import { SPRING } from '../anim/tokens.js';
-import { positionOf } from '../lib/layout.js';
+import { positionOf, type Position } from '../lib/layout.js';
 import { Card } from './Card.js';
-
-const ARROWS: Record<string, string> = { bottom: '↓', right: '→', top: '↑', left: '←' };
 
 interface LastTrickProps {
   trick: CompletedTrick | null;
@@ -31,6 +29,11 @@ interface LastTrickProps {
  * C'est une surface persistante, pas une notification : on doit pouvoir y
  * revenir à tout moment pendant le pli suivant. Les cartes qui viennent d'être
  * ramassées y atterrissent via l'animation partagée du centre de table.
+ *
+ * Elles y reprennent leurs positions de jeu — celle du voisin de gauche à
+ * gauche, celle d'en face en haut — comme sur le tapis en miniature. Lire « qui
+ * a joué quoi » redevient alors un simple coup d'oeil, là où une rangée de
+ * quatre cartes obligeait à déchiffrer un repère par carte.
  */
 export function LastTrick({
   trick,
@@ -45,18 +48,35 @@ export function LastTrick({
     trick === null ? null : (players.find((player) => player.seat === trick.winner)?.name ?? '—');
   const ally = trick !== null && teamOf(trick.winner) === teamOf(mySeat);
 
+  // L'écartement est calibré sur l'index du coin haut-gauche : c'est lui qui
+  // identifie la carte, il ne doit jamais passer sous une voisine.
+  const reach = { x: width * 0.92, y: width * 0.86 };
+  const box = { width: width + reach.x * 2, height: width * 1.42 + reach.y * 2 };
+
+  const offsetFor = (position: Position): { x: number; y: number } => {
+    switch (position) {
+      case 'bottom':
+        return { x: 0, y: reach.y };
+      case 'top':
+        return { x: 0, y: -reach.y };
+      case 'left':
+        return { x: -reach.x, y: 0 };
+      case 'right':
+        return { x: reach.x, y: 0 };
+    }
+  };
+
   return (
     <section
       className={`glass rounded-2xl ${compact ? 'flex items-center gap-3 px-3 py-2' : 'p-3'}`}
       aria-label="Dernier pli"
     >
       <header
-        className={compact ? 'flex shrink-0 flex-col' : 'mb-2 flex items-baseline justify-between gap-3'}
+        className={
+          compact ? 'flex shrink-0 flex-col' : 'mb-1 flex items-baseline justify-between gap-3'
+        }
       >
-        <h2
-          className="text-[11px] font-bold tracking-[0.09em]"
-          style={{ color: 'var(--text-lo)' }}
-        >
+        <h2 className="text-[11px] font-bold tracking-[0.09em]" style={{ color: 'var(--text-lo)' }}>
           DERNIER PLI
         </h2>
         {trick && (
@@ -82,28 +102,33 @@ export function LastTrick({
             Aucun pli joué pour l’instant.
           </motion.p>
         ) : (
-          <motion.div key={trick.index} className="flex items-end gap-1.5">
-            {trick.cards.map((played) => {
+          <motion.div key={trick.index} className="relative mx-auto" style={box}>
+            {trick.cards.map((played, index) => {
               const won = played.seat === trick.winner;
+              const offset = offsetFor(positionOf(played.seat, mySeat));
+              const name = players.find((player) => player.seat === played.seat)?.name ?? '';
               return (
-                <div key={played.card} className="flex flex-col items-center gap-1">
+                <div
+                  key={played.card}
+                  className="absolute inset-0 grid place-items-center"
+                  style={{ zIndex: won ? 10 : index }}
+                >
                   <Card
                     layoutId={`${dealKey}:${played.card}`}
                     card={played.card}
                     width={width}
                     trump={trump !== null && suitOf(played.card) === trump}
                     transition={SPRING.collect}
+                    animate={{ x: offset.x, y: offset.y }}
                     style={
                       won
-                        ? { boxShadow: '0 0 0 2px var(--gold), var(--shadow-card)' }
-                        : { opacity: 0.82 }
+                        ? { boxShadow: '0 0 0 2px var(--gold), var(--shadow-card-lift)' }
+                        : { opacity: 0.92 }
                     }
                   />
-                  <span
-                    className="text-[10px] leading-none"
-                    style={{ color: won ? 'var(--gold)' : 'var(--text-lo)' }}
-                  >
-                    {ARROWS[positionOf(played.seat, mySeat)]}
+                  <span className="sr-only">
+                    {name} : {played.card}
+                    {won ? ' (ramasse le pli)' : ''}
                   </span>
                 </div>
               );
@@ -113,7 +138,10 @@ export function LastTrick({
       </AnimatePresence>
 
       {trick && (
-        <p className={compact ? 'text-[11px]' : 'mt-2 text-[11px]'} style={{ color: 'var(--text-mid)' }}>
+        <p
+          className={compact ? 'text-[11px]' : 'mt-1 text-center text-[11px]'}
+          style={{ color: 'var(--text-mid)' }}
+        >
           Ramassé par{' '}
           <strong style={{ color: ally ? 'var(--color-us)' : 'var(--color-them)' }}>
             {winnerName}

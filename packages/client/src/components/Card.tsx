@@ -80,7 +80,7 @@ export function Card({
       }
       aria-label={
         interactive
-          ? `Jouer ${cardArticle(card)} ${cardName(card)}`
+          ? `Jouer ${cardArticle(card)}${cardName(card)}`
           : muted
             ? `${cardName(card)} — injouable ici`
             : undefined
