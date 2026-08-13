@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 
 import { teamOf, type PlayerInfo, type Seat, type Suit } from '@belotom/engine';
 
-import { DEAL_STAGGER, SPRING } from '../anim/tokens.js';
+import { DEAL, dealDelay, SPRING } from '../anim/tokens.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import type { Position } from '../lib/layout.js';
 import { useStore } from '../lib/store.js';
@@ -27,6 +27,8 @@ interface SeatPanelProps {
   backWidth: number;
   deadline: number | null;
   turnDurationMs: number;
+  /** Rang du siège dans l'ordre de service, pour cadencer la distribution. */
+  dealOrder: number;
   beloteHere: boolean;
 }
 
@@ -42,6 +44,7 @@ export function SeatPanel({
   backWidth,
   deadline,
   turnDurationMs,
+  dealOrder,
   beloteHere,
 }: SeatPanelProps) {
   const theme = useStore((state) => state.deckTheme);
@@ -146,6 +149,14 @@ export function SeatPanel({
   if (position === 'bottom') return identity;
 
   const visible = Math.min(cardCount, MAX_VISIBLE_BACKS);
+  // Le paquet est au centre du tapis : les dos en viennent, chacun dans la
+  // direction de son siège.
+  const from = {
+    left: { x: backWidth * DEAL.travel, y: 0 },
+    right: { x: -backWidth * DEAL.travel, y: 0 },
+    top: { x: 0, y: backWidth * DEAL.travel },
+    bottom: { x: 0, y: -backWidth * DEAL.travel },
+  }[position];
   const backs = (
     <div className="relative">
       <div className={vertical ? 'flex flex-col items-center' : 'flex items-end'} aria-hidden>
@@ -163,9 +174,9 @@ export function SeatPanel({
                 zIndex: index,
                 rotate: spread,
               }}
-              initial={{ opacity: 0, scale: 0.7 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ ...SPRING.card, delay: index * DEAL_STAGGER }}
+              initial={{ opacity: 0, scale: 0.62, x: from.x, y: from.y }}
+              animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+              transition={{ ...SPRING.card, delay: dealDelay(dealOrder, index) }}
             />
           );
         })}

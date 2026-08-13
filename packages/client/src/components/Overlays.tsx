@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 
 import { teamOf, type DealResult, type GameView, type RoomView, type TeamId } from '@belotom/engine';
 
-import { ANNOUNCEMENT_MS, NOTICE_MS, SPRING } from '../anim/tokens.js';
-import { suitLabel, suitSymbol } from '../lib/cards.js';
+import { ANNOUNCEMENT_MS, NOTICE_MS, SPOTLIGHT_MS, SPRING } from '../anim/tokens.js';
+import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
 
 const RESULT_LABELS: Record<DealResult['kind'], string> = {
@@ -124,6 +124,7 @@ function TeamCard({
   tricks: number;
   belote: boolean;
 }) {
+  const shown = useCountUp(scored);
   return (
     <div className="rounded-2xl p-3" style={{ background: 'var(--color-surface-2)' }}>
       <div className="flex items-center justify-between">
@@ -136,7 +137,7 @@ function TeamCard({
           </span>
         )}
       </div>
-      <p className="tnum mt-1 text-3xl font-bold">+{scored}</p>
+      <p className="tnum mt-1 text-3xl font-bold">+{shown}</p>
       {/* `raw` est le total réalisé dans la donne — cartes, dix de der et
           belote comprises — à ne pas confondre avec ce qui est réellement
           marqué au-dessus, qui dépend du barème. */}
@@ -147,6 +148,36 @@ function TeamCard({
       </dl>
     </div>
   );
+}
+
+/**
+ * Fait défiler un nombre jusqu'à sa valeur.
+ *
+ * Un score qui apparaît d'un coup se lit comme un fait ; un score qui monte se
+ * regarde. À la fin d'une manche, c'est le moment où l'on veut que le joueur
+ * suive ce qui vient de se passer.
+ */
+function useCountUp(value: number, duration = 900): number {
+  const [shown, setShown] = useState(0);
+
+  useEffect(() => {
+    if (value === 0) {
+      setShown(0);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const ratio = Math.min(1, (now - start) / duration);
+      // Départ franc puis ralentissement : le dernier chiffre se pose.
+      setShown(Math.round(value * (1 - (1 - ratio) ** 3)));
+      if (ratio < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value, duration]);
+
+  return shown;
 }
 
 function Row({ label, value }: { label: string; value: number }) {
@@ -305,10 +336,80 @@ function Backdrop({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Annonces de jeu (belote, capot…) : éphémères, jamais la seule source. */
-export function Announcements() {
+/**
+ * Annonces majeures : la prise, la belote, le capot.
+ *
+ * Elles occupent le centre du tapis et y restent le temps qu'on les lise. La
+ * file d'affichage retient l'état du jeu pendant ce temps : l'information a
+ * lieu d'exister avant que la suite ne s'enchaîne.
+ */
+export function Spotlights() {
   const announcements = useStore((state) => state.announcements);
   const dismiss = useStore((state) => state.dismissAnnouncement);
+  const theme = useStore((state) => state.deckTheme);
+  const spotlights = announcements.filter((announcement) => announcement.kind === 'spotlight');
+
+  useEffect(() => {
+    if (spotlights.length === 0) return;
+    const last = spotlights[spotlights.length - 1]!;
+    const id = setTimeout(() => dismiss(last.id), SPOTLIGHT_MS);
+    return () => clearTimeout(id);
+  }, [spotlights, dismiss]);
+
+  const current = spotlights[spotlights.length - 1];
+
+  return (
+    <div
+      className="pointer-events-none absolute inset-x-0 top-[38%] z-90 flex justify-center"
+      role="status"
+      aria-live="polite"
+    >
+      <AnimatePresence mode="wait">
+        {current && (
+          <motion.div
+            key={current.id}
+            initial={{ opacity: 0, scale: 0.86, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 1.04, transition: { duration: 0.28 } }}
+            transition={SPRING.spotlight}
+            className="glass flex items-center gap-4 rounded-3xl px-6 py-4"
+            style={{ boxShadow: '0 0 0 1px var(--gold), 0 24px 60px -20px rgb(0 0 0 / 0.7)' }}
+          >
+            {current.suit && (
+              <motion.span
+                initial={{ rotate: -18, scale: 0.6 }}
+                animate={{ rotate: 0, scale: 1 }}
+                transition={{ ...SPRING.badge, delay: 0.08 }}
+                className="grid size-16 place-items-center rounded-2xl bg-white leading-none"
+                style={{ color: suitColor(current.suit, theme), fontSize: 44 }}
+                aria-hidden
+              >
+                {suitSymbol(current.suit)}
+              </motion.span>
+            )}
+            <span className="flex flex-col">
+              <span className="text-2xl font-bold" style={{ color: 'var(--gold)' }}>
+                {current.text}
+              </span>
+              {current.detail && (
+                <span className="text-sm" style={{ color: 'var(--text-mid)' }}>
+                  {current.detail}
+                </span>
+              )}
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** Annonces discrètes : éphémères, jamais la seule source. */
+export function Announcements() {
+  const dismiss = useStore((state) => state.dismissAnnouncement);
+  const announcements = useStore((state) => state.announcements).filter(
+    (announcement) => announcement.kind === 'toast',
+  );
 
   useEffect(() => {
     if (announcements.length === 0) return;

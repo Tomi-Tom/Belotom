@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { sortHand, suitOf, type Card as CardId, type Suit } from '@belotom/engine';
 
-import { DEAL_STAGGER, REFUSAL_SHAKE_MS, SPRING } from '../anim/tokens.js';
+import { DEAL, dealDelay, REFUSAL_SHAKE_MS, SPRING } from '../anim/tokens.js';
 import { fanTransform } from '../lib/layout.js';
 import { Card } from './Card.js';
 
@@ -21,6 +21,8 @@ interface HandProps {
   width: number;
   /** Change à chaque donne : rejoue l'animation de distribution. */
   dealKey: number;
+  /** Rang du joueur dans l'ordre de service, pour cadencer la distribution. */
+  dealOrder: number;
   myTurn: boolean;
   /** Vrai quand ce n'est pas le tour du joueur : la main recule d'un cran. */
   idle: boolean;
@@ -36,6 +38,7 @@ export function Hand({
   previewSuit = null,
   width,
   dealKey,
+  dealOrder,
   myTurn,
   idle,
   onPlay,
@@ -85,18 +88,27 @@ export function Hand({
                 zIndex: 10 + index,
                 transformOrigin: '50% 130%',
               }}
-              initial={{ y: -260, opacity: 0, scale: 0.72, rotate: 0 }}
+              // Chaque carte arrive du paquet, posée au centre du tapis, et
+              // se retourne en fin de course.
+              initial={{
+                y: -width * DEAL.travel,
+                opacity: 0,
+                scale: 0.62,
+                rotate: 0,
+                rotateY: -75,
+              }}
               animate={{
                 y: lift,
                 opacity: 1,
                 scale: 1,
                 rotate: angle,
+                rotateY: 0,
                 x: refused === card ? [0, -7, 7, -5, 5, 0] : 0,
               }}
               // Aucune sortie : la carte jouée doit voyager vers le centre par
               // son `layoutId`, pas s'effacer sur place.
               whileHover={isPlayable ? { y: lift - 22, scale: 1.04, zIndex: 40 } : undefined}
-              transition={{ ...SPRING.card, delay: index * DEAL_STAGGER }}
+              transition={{ ...SPRING.card, delay: dealDelay(dealOrder, index) }}
             />
           );
         })}

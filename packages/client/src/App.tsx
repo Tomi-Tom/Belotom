@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { DECK, type SyncPayload } from '@belotom/engine';
 
-import { Announcements, Notices } from './components/Overlays.js';
+import { Announcements, Notices, Spotlights } from './components/Overlays.js';
 import { joinRoom } from './lib/actions.js';
 import { preloadDeck } from './lib/cards.js';
 import { loadName, loadToken } from './lib/identity.js';
@@ -84,6 +84,7 @@ export function App() {
   return (
     <div className="relative h-full">
       {screen}
+      <Spotlights />
       <Announcements />
       <Notices />
       {!connected && (

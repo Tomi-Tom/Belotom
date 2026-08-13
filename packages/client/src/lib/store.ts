@@ -14,6 +14,7 @@ import {
   SUIT_LABELS,
   SUIT_SYMBOLS,
   type CompletedTrick,
+  type Suit,
   type GameEvent,
   type GameView,
   type RoomView,
@@ -36,6 +37,14 @@ export interface Announcement {
   detail?: string;
   seat?: Seat;
   tone: 'gold' | 'neutral';
+  /**
+   * `spotlight` occupe le centre de l'écran et suspend l'attention ; `toast`
+   * glisse en marge. Une couleur d'atout annoncée mérite le premier, une
+   * donne blanche le second.
+   */
+  kind: 'toast' | 'spotlight';
+  /** Enseigne à afficher en grand, pour une annonce de contrat. */
+  suit?: Suit;
 }
 
 interface StoreState {
@@ -161,8 +170,10 @@ export function holdFor(events: readonly GameEvent[]): number {
         hold = Math.max(hold, HOLD.dealStart);
         break;
       case 'contract':
-      case 'hands-completed':
         hold = Math.max(hold, HOLD.contract);
+        break;
+      case 'hands-completed':
+        hold = Math.max(hold, HOLD.handsCompleted);
         break;
       case 'trick-end':
         hold = Math.max(hold, HOLD.trick);
@@ -191,12 +202,14 @@ function describe(events: readonly GameEvent[], room: RoomView): Announcement[] 
           id: nextId(),
           // Avec le valet forcé, personne n'a choisi : il faut le dire, sinon
           // le joueur croit à un bug.
-          text: event.forced ? 'Valet forcé !' : `${nameOf(room, event.taker)} prend`,
-          detail: event.forced
-            ? `${nameOf(room, event.taker)} prend à ${SUIT_LABELS[event.trump]} ${SUIT_SYMBOLS[event.trump]}`
-            : `atout ${SUIT_LABELS[event.trump]} ${SUIT_SYMBOLS[event.trump]}`,
+          text: event.forced
+            ? `Valet forcé — ${nameOf(room, event.taker)} prend`
+            : `${nameOf(room, event.taker)} prend`,
+          detail: `atout ${SUIT_LABELS[event.trump]}`,
           seat: event.taker,
+          suit: event.trump,
           tone: 'gold',
+          kind: 'spotlight',
         });
         break;
       case 'bidding-round-2':
@@ -205,28 +218,37 @@ function describe(events: readonly GameEvent[], room: RoomView): Announcement[] 
           text: 'Second tour',
           detail: 'chacun peut choisir une autre couleur',
           tone: 'neutral',
+          kind: 'toast',
         });
         break;
       case 'belote':
         out.push({
           id: nextId(),
           text: event.step === 'belote' ? 'Belote !' : 'Rebelote !',
-          detail: nameOf(room, event.seat),
+          detail: `${nameOf(room, event.seat)} · 20 points`,
           seat: event.seat,
           tone: 'gold',
+          kind: 'spotlight',
         });
         break;
       case 'no-bid':
         out.push({
           id: nextId(),
           text: 'Personne n’a pris',
-          detail: 'On redonne',
+          detail: 'on redonne',
           tone: 'neutral',
+          kind: 'toast',
         });
         break;
       case 'deal-end':
         if (event.result.kind === 'capot-takers' || event.result.kind === 'capot-defense') {
-          out.push({ id: nextId(), text: 'Capot !', detail: 'Les huit plis', tone: 'gold' });
+          out.push({
+            id: nextId(),
+            text: 'Capot !',
+            detail: 'les huit plis',
+            tone: 'gold',
+            kind: 'spotlight',
+          });
         }
         break;
       default:

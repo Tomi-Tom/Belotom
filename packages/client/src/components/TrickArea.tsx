@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 
 import { suitOf, type Card as CardId, type PlayedCard, type Seat, type Suit } from '@belotom/engine';
 
-import { SPRING } from '../anim/tokens.js';
+import { DEAL_DURATION_MS, SPRING } from '../anim/tokens.js';
 import { suitLabel, suitSymbol } from '../lib/cards.js';
 import { positionOf, type Position } from '../lib/layout.js';
 import { Card, CardBack } from './Card.js';
@@ -18,6 +18,8 @@ interface TrickAreaProps {
   dealKey: number;
   /** Renseigné pendant la pause de lecture : met en avant la carte maîtresse. */
   winner: Seat | null;
+  /** Points du pli qu'on vient de remporter, à envoyer vers son gagnant. */
+  winnerPoints: number;
   /** Paquet et carte retournée, visibles pendant les enchères. */
   turnedCard: CardId | null;
 }
@@ -29,6 +31,7 @@ export function TrickArea({
   width,
   dealKey,
   winner,
+  winnerPoints,
   turnedCard,
 }: TrickAreaProps) {
   const reach = { x: width * 1.02, y: width * 0.94 };
@@ -102,15 +105,45 @@ export function TrickArea({
                   style={{ rotate: 3, x: 2, y: 2 }}
                 />
               </div>
+              {/* La retourne ne se dévoile qu'une fois les vingt cartes
+                  servies : c'est elle qui ouvre les enchères. */}
               <motion.div
                 initial={{ rotateY: 180, opacity: 0 }}
                 animate={{ rotateY: 0, opacity: 1 }}
-                transition={{ duration: 0.5, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                transition={{
+                  duration: 0.55,
+                  delay: DEAL_DURATION_MS / 1000,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
                 style={{ transformStyle: 'preserve-3d' }}
               >
                 <Card card={turnedCard} width={width} />
               </motion.div>
             </motion.div>
+          </Centered>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {winner !== null && (
+          <Centered key="gain" z={60}>
+            {/* Les points quittent le tapis dans la direction du gagnant :
+                on voit où va le pli avant même qu'il ne soit ramassé. */}
+            <motion.span
+              className="tnum rounded-full px-3 py-1 text-base font-bold"
+              style={{ background: 'var(--gold)', color: '#000' }}
+              initial={{ opacity: 0, scale: 0.6, x: 0, y: 0 }}
+              animate={{
+                opacity: [0, 1, 1, 0],
+                scale: [0.6, 1.15, 1, 0.9],
+                x: offsetFor(positionOf(winner, mySeat)).x * 2.4,
+                y: offsetFor(positionOf(winner, mySeat)).y * 2.4,
+              }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 1.15, times: [0, 0.18, 0.6, 1], ease: 'easeOut' }}
+            >
+              +{winnerPoints}
+            </motion.span>
           </Centered>
         )}
       </AnimatePresence>

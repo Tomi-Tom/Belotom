@@ -1,0 +1,121 @@
+import { motion } from 'motion/react';
+
+import { teamOf, type GameView } from '@belotom/engine';
+
+import { SPRING } from '../anim/tokens.js';
+
+interface ScoreboardProps {
+  game: GameView;
+  compact: boolean;
+}
+
+/**
+ * Tableau de marque permanent.
+ *
+ * Deux lignes, parce qu'on suit deux comptes à la fois et qu'on les confond
+ * vite : ce que vaut la manche en cours, et où en est la partie. Les avoir
+ * côte à côte évite d'avoir à faire l'addition de tête pour savoir si la donne
+ * en cours suffit à passer devant.
+ */
+export function Scoreboard({ game, compact }: ScoreboardProps) {
+  const us = teamOf(game.seat);
+  const them = (1 - us) as 0 | 1;
+
+  return (
+    <section
+      className={`glass rounded-2xl ${compact ? 'px-3 py-1.5' : 'p-3'}`}
+      aria-label="Tableau de marque"
+    >
+      <table className="w-full border-collapse">
+        <thead>
+          <tr>
+            <th className="w-1/3" />
+            <th
+              className="pb-1 text-[11px] font-bold tracking-[0.1em]"
+              style={{ color: 'var(--color-us)' }}
+              scope="col"
+            >
+              NOUS
+            </th>
+            <th
+              className="pb-1 text-[11px] font-bold tracking-[0.1em]"
+              style={{ color: 'var(--color-them)' }}
+              scope="col"
+            >
+              EUX
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <Row
+            label="Partie"
+            values={[game.scores[us], game.scores[them]]}
+            size={compact ? 20 : 26}
+            animated
+          />
+          <Row
+            label="Donne"
+            values={[game.deal.points[us], game.deal.points[them]]}
+            size={compact ? 14 : 17}
+            muted
+          />
+        </tbody>
+      </table>
+
+      {!compact && (
+        <p className="mt-2 text-center text-[11px]" style={{ color: 'var(--text-lo)' }}>
+          partie en <span className="tnum">{game.options.targetScore}</span>
+          {game.litigePot > 0 && (
+            <>
+              {' · '}
+              <span style={{ color: 'var(--gold)' }}>
+                litige <span className="tnum">{game.litigePot}</span>
+              </span>
+            </>
+          )}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Row({
+  label,
+  values,
+  size,
+  animated = false,
+  muted = false,
+}: {
+  label: string;
+  values: [number, number];
+  size: number;
+  animated?: boolean;
+  muted?: boolean;
+}) {
+  return (
+    <tr>
+      <th
+        scope="row"
+        className="text-left text-[11px] font-semibold"
+        style={{ color: 'var(--text-lo)' }}
+      >
+        {label}
+      </th>
+      {values.map((value, index) => (
+        <td key={index} className="text-center">
+          {/* La clé porte la valeur : le chiffre tressaute quand il change. */}
+          <motion.span
+            key={value}
+            initial={animated ? { scale: 1.3 } : false}
+            animate={{ scale: 1 }}
+            transition={SPRING.score}
+            className="tnum block leading-tight font-bold"
+            style={{ fontSize: size, color: muted ? 'var(--text-mid)' : 'var(--text-hi)' }}
+          >
+            {value}
+          </motion.span>
+        </td>
+      ))}
+    </tr>
+  );
+}

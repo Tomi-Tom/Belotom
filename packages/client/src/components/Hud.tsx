@@ -1,8 +1,5 @@
-import { motion } from 'motion/react';
-
 import { teamOf, type GameView, type RoomView } from '@belotom/engine';
 
-import { SPRING } from '../anim/tokens.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
 
@@ -58,26 +55,6 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
         {game.options.forcedJack ? ' · valet forcé' : ''}
       </span>
     </p>
-  );
-
-  const scores = (
-    <div className="glass flex items-stretch overflow-hidden rounded-xl">
-      <ScoreCell
-        label="Nous"
-        value={game.scores[myTeam]}
-        deal={game.deal.points[myTeam]}
-        accent="var(--color-us)"
-        compact={compact}
-      />
-      <div className="w-px" style={{ background: 'var(--border-subtle)' }} />
-      <ScoreCell
-        label="Eux"
-        value={game.scores[them]}
-        deal={game.deal.points[them]}
-        accent="var(--color-them)"
-        compact={compact}
-      />
-    </div>
   );
 
   // L'atout décide de tous les plis : il occupe le centre de l'écran, à côté
@@ -144,13 +121,10 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
       <header className="flex flex-col gap-1.5 px-2 pt-2">
         <div className="flex items-center justify-between gap-2">
           {tableButton}
-          {scores}
+          {contract}
           {buttons}
         </div>
-        <div className="flex items-center justify-between gap-2">
-          {progress}
-          {contract}
-        </div>
+        {progress}
       </header>
     );
   }
@@ -164,10 +138,9 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
         {tableButton}
         {progress}
       </div>
-      <div className="flex items-center gap-2">
-        {scores}
-        {contract}
-      </div>
+      {/* La cellule centrale existe même sans contrat : sans elle, les boutons
+          glisseraient au milieu de la barre tant que personne n'a pris. */}
+      <div className="flex justify-center">{contract}</div>
       <div className="flex items-center justify-end gap-2">{buttons}</div>
     </header>
   );
@@ -185,42 +158,5 @@ function ThemeGlyph({ theme }: { theme: 'classic' | 'four' }) {
         <span key={index} className="size-2 rounded-[2px]" style={{ background: color }} />
       ))}
     </span>
-  );
-}
-
-function ScoreCell({
-  label,
-  value,
-  deal,
-  accent,
-  compact,
-}: {
-  label: string;
-  value: number;
-  deal: number;
-  accent: string;
-  compact: boolean;
-}) {
-  return (
-    <div className={`text-center ${compact ? 'px-2 py-0.5' : 'px-3.5 py-1'}`}>
-      <span className="block text-[11px] font-bold tracking-[0.1em]" style={{ color: accent }}>
-        {label.toUpperCase()}
-      </span>
-      <motion.span
-        key={value}
-        initial={{ scale: 1.25 }}
-        animate={{ scale: 1 }}
-        transition={SPRING.score}
-        className="tnum block leading-none font-bold"
-        style={{ fontSize: compact ? 22 : 28 }}
-      >
-        {value}
-      </motion.span>
-      {/* En petit écran le libellé passe à la trappe : le chiffre suffit. */}
-      <span className="block text-[12px] whitespace-nowrap" style={{ color: 'var(--text-mid)' }}>
-        {compact ? '' : 'donne '}
-        <span className="tnum">+{deal}</span>
-      </span>
-    </div>
   );
 }

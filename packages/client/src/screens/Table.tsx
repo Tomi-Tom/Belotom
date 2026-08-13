@@ -1,13 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 
-import { suitOf, type RoomView, type Seat, type Suit } from '@belotom/engine';
+import { nextSeat, suitOf, type RoomView, type Seat, type Suit } from '@belotom/engine';
 
 import { BiddingPanel } from '../components/BiddingPanel.js';
 import { Hand } from '../components/Hand.js';
 import { Hud } from '../components/Hud.js';
 import { LastTrick } from '../components/LastTrick.js';
 import { DealSummary, GameOver, PausedOverlay } from '../components/Overlays.js';
+import { Scoreboard } from '../components/Scoreboard.js';
 import { SeatPanel } from '../components/SeatPanel.js';
 import { TurnBanner } from '../components/TurnBanner.js';
 import { TrickArea } from '../components/TrickArea.js';
@@ -55,6 +56,9 @@ export function Table({ room }: { room: RoomView }) {
   const dealOver = deal.phase === 'over' && game.status === 'playing' && !room.pausedBy;
 
   const seatOf = (position: 'left' | 'top' | 'right'): Seat => seatAt(position, mySeat);
+  // Le service commence au voisin du donneur et fait le tour dans l'ordre des
+  // sièges : c'est ce rang qui cadence l'arrivée des cartes.
+  const dealOrder = (seat: Seat): number => (seat - nextSeat(deal.dealer) + 4) % 4;
 
   const seatPanel = (seat: Seat) => (
     <SeatPanel
@@ -69,6 +73,7 @@ export function Table({ room }: { room: RoomView }) {
       backWidth={metrics.back}
       deadline={room.turnDeadline}
       turnDurationMs={room.turnDurationMs}
+      dealOrder={dealOrder(seat)}
       beloteHere={deal.beloteSeat === seat}
     />
   );
@@ -101,7 +106,12 @@ export function Table({ room }: { room: RoomView }) {
 
       {/* Sur mobile l'encart du dernier pli devient un bandeau sous la barre de
           score : il reste visible en permanence, sans empiéter sur le tapis. */}
-      {metrics.compact && <div className="shrink-0 px-2 pb-1">{lastTrickPanel}</div>}
+      {metrics.compact && (
+        <div className="flex shrink-0 flex-col gap-1 px-2 pb-1">
+          <Scoreboard game={game} compact />
+          {lastTrickPanel}
+        </div>
+      )}
 
       {/* La zone de jeu est plafonnée : sur un écran large, écarter les sièges
           jusqu'aux bords laisse un tapis à moitié mort et éloigne l'encart du
@@ -128,7 +138,13 @@ export function Table({ room }: { room: RoomView }) {
           {seatPanel(seatOf('left'))}
         </div>
 
-        <div style={{ gridArea: '1 / 3 / 3 / 4' }} className="w-full self-center">
+        {/* Marque à droite, dernier pli à gauche : les deux surfaces qu'on
+            consulte sans quitter la table des yeux. */}
+        <div
+          style={{ gridArea: '1 / 3 / 3 / 4' }}
+          className="flex h-full w-full flex-col justify-center gap-5"
+        >
+          {!metrics.compact && <Scoreboard game={game} compact={false} />}
           {seatPanel(seatOf('right'))}
         </div>
 
@@ -140,6 +156,7 @@ export function Table({ room }: { room: RoomView }) {
             width={metrics.trick}
             dealKey={dealKey}
             winner={heldTrick ? heldTrick.winner : null}
+            winnerPoints={heldTrick?.points ?? 0}
             turnedCard={deal.phase === 'bidding' ? deal.turnedCard : null}
           />
         </div>
@@ -176,6 +193,7 @@ export function Table({ room }: { room: RoomView }) {
           previewSuit={previewSuit}
           width={metrics.hand}
           dealKey={dealKey}
+          dealOrder={dealOrder(mySeat)}
           myTurn={myTurn}
           onPlay={(card) => void playCard(card)}
           onRefuse={(card) => {
