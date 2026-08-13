@@ -18,7 +18,9 @@ interface CardProps extends Omit<HTMLMotionProps<'div'>, 'children' | 'onSelect'
 export function Card({ card, width, trump = false, muted = false, onSelect, ...rest }: CardProps) {
   const theme = useStore((state) => state.deckTheme);
   const suit = suitOf(card);
-  const interactive = Boolean(onSelect) && !muted;
+  // Une carte injouable reste cliquable : le clic sert à demander pourquoi.
+  const clickable = Boolean(onSelect);
+  const interactive = clickable && !muted;
 
   const index = (
     <>
@@ -46,11 +48,14 @@ export function Card({ card, width, trump = false, muted = false, onSelect, ...r
           ...rest.style,
         } as React.CSSProperties
       }
-      onClick={interactive ? () => onSelect?.(card) : undefined}
-      role={interactive ? 'button' : undefined}
-      tabIndex={interactive ? 0 : undefined}
+      onClick={clickable ? () => onSelect?.(card) : undefined}
+      role={clickable ? 'button' : undefined}
+      // La carte reste atteignable au clavier même injouable : on doit pouvoir
+      // parcourir sa main pour préparer le coup suivant.
+      tabIndex={clickable ? 0 : undefined}
+      aria-disabled={clickable && !interactive ? true : undefined}
       onKeyDown={
-        interactive
+        clickable
           ? (event) => {
               if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
@@ -59,7 +64,13 @@ export function Card({ card, width, trump = false, muted = false, onSelect, ...r
             }
           : undefined
       }
-      aria-label={interactive ? `Jouer ${cardArticle(card)} ${cardName(card)}` : undefined}
+      aria-label={
+        interactive
+          ? `Jouer ${cardArticle(card)} ${cardName(card)}`
+          : muted
+            ? `${cardName(card)} — injouable ici`
+            : undefined
+      }
     >
       <img className="card__art" src={cardImage(card, theme)} alt="" draggable={false} />
       <span className="card__index">{index}</span>

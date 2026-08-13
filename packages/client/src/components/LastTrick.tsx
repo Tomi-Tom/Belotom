@@ -46,10 +46,12 @@ export function LastTrick({
 
   return (
     <section
-      className={`glass rounded-2xl ${compact ? 'px-3 py-2' : 'p-3'}`}
+      className={`glass rounded-2xl ${compact ? 'flex items-center gap-3 px-3 py-2' : 'p-3'}`}
       aria-label="Dernier pli"
     >
-      <header className="mb-2 flex items-baseline justify-between gap-3">
+      <header
+        className={compact ? 'flex shrink-0 flex-col' : 'mb-2 flex items-baseline justify-between gap-3'}
+      >
         <h2
           className="text-[11px] font-bold tracking-[0.09em]"
           style={{ color: 'var(--text-lo)' }}
@@ -63,7 +65,10 @@ export function LastTrick({
         )}
       </header>
 
-      <AnimatePresence mode="wait">
+      {/* Surtout pas de `mode="wait"` : il retarderait le montage des cartes
+          jusqu'à la fin de la sortie des précédentes, et l'animation partagée
+          depuis le centre de la table n'aurait plus de cible. */}
+      <AnimatePresence>
         {trick === null ? (
           <motion.p
             key="empty"
@@ -86,6 +91,7 @@ export function LastTrick({
                     card={played.card}
                     width={width}
                     trump={trump !== null && suitOf(played.card) === trump}
+                    transition={{ type: 'spring', stiffness: 260, damping: 30 }}
                     style={
                       won
                         ? { boxShadow: '0 0 0 2px var(--gold), var(--shadow-card)' }
@@ -106,7 +112,7 @@ export function LastTrick({
       </AnimatePresence>
 
       {trick && (
-        <p className="mt-2 text-[11px]" style={{ color: 'var(--text-mid)' }}>
+        <p className={compact ? 'text-[11px]' : 'mt-2 text-[11px]'} style={{ color: 'var(--text-mid)' }}>
           Ramassé par{' '}
           <strong style={{ color: ally ? 'var(--color-us)' : 'var(--color-them)' }}>
             {winnerName}

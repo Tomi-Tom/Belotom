@@ -9,7 +9,15 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
  * Le décompte est piloté par l'échéance envoyée par le serveur, jamais par une
  * durée locale : un onglet mis en veille ne dérive donc pas.
  */
-export function TurnRing({ deadline, accent }: { deadline: number | null; accent: string }) {
+export function TurnRing({
+  deadline,
+  totalMs,
+  accent,
+}: {
+  deadline: number | null;
+  totalMs: number;
+  accent: string;
+}) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -18,9 +26,8 @@ export function TurnRing({ deadline, accent }: { deadline: number | null; accent
     return () => clearInterval(id);
   }, [deadline]);
 
-  const total = 45_000;
-  const remaining = deadline === null ? total : Math.max(0, deadline - now);
-  const ratio = Math.min(1, remaining / total);
+  const remaining = deadline === null ? totalMs : Math.max(0, deadline - now);
+  const ratio = totalMs > 0 ? Math.min(1, remaining / totalMs) : 0;
   const urgent = remaining < 10_000;
 
   return (

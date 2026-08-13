@@ -2,9 +2,8 @@ import { AnimatePresence, motion } from 'motion/react';
 
 import { suitOf, type Card as CardId, type PlayedCard, type Seat, type Suit } from '@belotom/engine';
 
-import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
+import { suitLabel, suitSymbol } from '../lib/cards.js';
 import { positionOf, type Position } from '../lib/layout.js';
-import { useStore } from '../lib/store.js';
 import { Card, CardBack } from './Card.js';
 
 /** Léger désaxement par siège : on suggère l'orientation sans rendre illisible. */
@@ -31,8 +30,7 @@ export function TrickArea({
   winner,
   turnedCard,
 }: TrickAreaProps) {
-  const theme = useStore((state) => state.deckTheme);
-  const reach = { x: width * 0.98, y: width * 0.88 };
+  const reach = { x: width * 1.02, y: width * 0.94 };
 
   const offsetFor = (position: Position): { x: number; y: number } => {
     switch (position) {
@@ -71,11 +69,11 @@ export function TrickArea({
             <motion.span
               key={trump}
               initial={{ opacity: 0, scale: 0.7 }}
-              animate={{ opacity: 0.2, scale: 1 }}
+              animate={{ opacity: 0.28, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
               className="absolute leading-none select-none"
-              style={{ fontSize: width * 1.5, color: suitColor(trump, theme) }}
+              style={{ fontSize: width * 1.15, color: 'var(--gold)' }}
             >
               {suitSymbol(trump)}
               <span className="sr-only">Atout {suitLabel(trump)}</span>
@@ -127,11 +125,12 @@ export function TrickArea({
             <motion.div
               layoutId={`${dealKey}:${played.card}`}
               // Une carte adverse n'a pas d'origine partagée : on la fait
-              // partir de derrière son propriétaire. Pour la carte du joueur
-              // local, `layoutId` prend le relais depuis sa main.
+              // partir de derrière son propriétaire, hors de la zone du pli.
+              // Pour la carte du joueur local, `layoutId` prend le relais
+              // depuis sa main.
               initial={{
-                x: offset.x * 3.2,
-                y: offset.y * 3.2,
+                x: offset.x * 4.6,
+                y: offset.y * 4.6,
                 rotate: TILT[position] * 3,
                 opacity: 0,
                 scale: 0.6,

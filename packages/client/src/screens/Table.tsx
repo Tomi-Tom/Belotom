@@ -11,6 +11,7 @@ import { SeatPanel } from '../components/SeatPanel.js';
 import { TrickArea } from '../components/TrickArea.js';
 import { bid, leaveRoom, playCard, readyForNextDeal, rematch } from '../lib/actions.js';
 import { positionOf, useMetrics } from '../lib/layout.js';
+import { refusalReason } from '../lib/refusal.js';
 import { useStore } from '../lib/store.js';
 
 export function Table({ room }: { room: RoomView }) {
@@ -20,6 +21,7 @@ export function Table({ room }: { room: RoomView }) {
   const dealKey = useStore((state) => state.dealKey);
   const playerId = useStore((state) => state.playerId);
   const syncing = useStore((state) => state.syncing);
+  const pushNotice = useStore((state) => state.pushNotice);
   const metrics = useMetrics();
 
   if (!game) {
@@ -56,6 +58,7 @@ export function Table({ room }: { room: RoomView }) {
       trump={deal.trump}
       backWidth={metrics.back}
       deadline={room.turnDeadline}
+      turnDurationMs={room.turnDurationMs}
       beloteHere={deal.beloteSeat === seat}
     />
   );
@@ -80,18 +83,34 @@ export function Table({ room }: { room: RoomView }) {
           score : il reste visible en permanence, sans empiéter sur le tapis. */}
       {metrics.compact && <div className="shrink-0 px-2 pb-1">{lastTrickPanel}</div>}
 
+      {/* La zone de jeu est plafonnée : sur un écran large, écarter les sièges
+          jusqu'aux bords laisse un tapis à moitié mort et éloigne l'encart du
+          pli de ce qu'il sert à comparer. */}
       <main
-        className="relative grid min-h-0 flex-1 items-center justify-items-center px-3"
+        className="relative mx-auto grid min-h-0 w-full max-w-[68rem] flex-1 items-center justify-items-center px-3"
         style={{
           gridTemplateRows: 'auto minmax(0, 1fr)',
-          gridTemplateColumns: `${metrics.compact ? '4.5rem' : '11rem'} minmax(0, 1fr) ${
-            metrics.compact ? '4.5rem' : '11rem'
+          gridTemplateColumns: `${metrics.compact ? '5rem' : '15rem'} minmax(0, 1fr) ${
+            metrics.compact ? '5rem' : '15rem'
           }`,
         }}
       >
         <div style={{ gridArea: '1 / 2 / 2 / 3' }}>{seatPanel(seatOf('top'))}</div>
-        <div style={{ gridArea: '2 / 1 / 3 / 2' }}>{seatPanel(seatOf('left'))}</div>
-        <div style={{ gridArea: '2 / 3 / 3 / 4' }}>{seatPanel(seatOf('right'))}</div>
+
+        {/* L'encart du dernier pli vit dans la colonne de gauche, au-dessus du
+            siège : assez près du tapis pour comparer d'un coup d'oeil, sans
+            jamais recouvrir personne. */}
+        <div
+          style={{ gridArea: '1 / 1 / 3 / 2' }}
+          className="flex h-full w-full flex-col justify-center gap-5"
+        >
+          {!metrics.compact && lastTrickPanel}
+          {seatPanel(seatOf('left'))}
+        </div>
+
+        <div style={{ gridArea: '1 / 3 / 3 / 4' }} className="w-full self-center">
+          {seatPanel(seatOf('right'))}
+        </div>
 
         <div style={{ gridArea: '2 / 2 / 3 / 3' }} className="grid place-items-center">
           <TrickArea
@@ -104,10 +123,6 @@ export function Table({ room }: { room: RoomView }) {
             turnedCard={deal.phase === 'bidding' ? deal.turnedCard : null}
           />
         </div>
-
-        {!metrics.compact && (
-          <div className="absolute top-0 left-3 z-50 w-[13rem]">{lastTrickPanel}</div>
-        )}
 
         <AnimatePresence>
           {deal.phase === 'bidding' && (
@@ -126,6 +141,7 @@ export function Table({ room }: { room: RoomView }) {
       <footer className="relative z-60 flex shrink-0 flex-col items-center pb-3">
         {seatPanel(mySeat)}
         <Hand
+          idle={!myTurn}
           cards={game.hand}
           playable={myTurn ? game.playable : []}
           trump={deal.trump}
@@ -133,6 +149,16 @@ export function Table({ room }: { room: RoomView }) {
           dealKey={dealKey}
           myTurn={myTurn}
           onPlay={(card) => void playCard(card)}
+          onRefuse={(card) => {
+            if (deal.phase !== 'playing') return;
+            if (deal.turn !== mySeat) {
+              pushNotice('Ce n’est pas encore à vous de jouer.');
+              return;
+            }
+            if (deal.trump) {
+              pushNotice(refusalReason(deal.trick, game.hand, deal.trump, mySeat, card));
+            }
+          }}
         />
       </footer>
 

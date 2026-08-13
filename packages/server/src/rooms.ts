@@ -491,6 +491,7 @@ export class RoomManager {
       hostId: room.hostId,
       players,
       turnDeadline: room.turnDeadline,
+      turnDurationMs: TURN_TIMEOUT_MS,
       nextDealDeadline: room.nextDealDeadline,
     };
   }

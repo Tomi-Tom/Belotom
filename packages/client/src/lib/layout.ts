@@ -33,8 +33,8 @@ export interface Metrics {
 }
 
 const DESKTOP: Metrics = { hand: 104, trick: 92, back: 40, mini: 44, compact: false };
-const TABLET: Metrics = { hand: 88, trick: 78, back: 34, mini: 38, compact: false };
-const MOBILE: Metrics = { hand: 66, trick: 58, back: 24, mini: 30, compact: true };
+const TABLET: Metrics = { hand: 88, trick: 78, back: 34, mini: 42, compact: false };
+const MOBILE: Metrics = { hand: 66, trick: 58, back: 30, mini: 38, compact: true };
 
 export function useMetrics(): Metrics {
   const [metrics, setMetrics] = useState<Metrics>(() => pick(window.innerWidth, window.innerHeight));

@@ -74,13 +74,16 @@
   cursor: pointer;
 }
 
-.card--muted .card__art,
-.card--muted .card__index {
-  opacity: 0.42;
+/* La carte entière recule, sinon son corps blanc reste plus lumineux que
+   celui des cartes jouables et la hiérarchie s'inverse. */
+.card--muted {
+  filter: grayscale(0.7) brightness(0.62);
+  opacity: 0.6;
 }
 
-.card--muted {
-  filter: saturate(0.55);
+/* Hors tour, la main garde sa lisibilité mais cesse d'appeler le clic. */
+.hand--idle .card {
+  filter: brightness(0.88);
 }
 
 /* Dos de carte : entièrement en CSS, lisible jusqu'à 30 px de large. */

@@ -8,6 +8,12 @@ import { useStore } from '../lib/store.js';
 import { CardBack } from './Card.js';
 import { TurnRing } from './TurnRing.js';
 
+/**
+ * Au-delà, la pile de dos ne se compte plus à l'oeil : c'est la pastille
+ * numérique qui porte l'information, les dos ne sont plus que décoratifs.
+ */
+const MAX_VISIBLE_BACKS = 5;
+
 interface SeatPanelProps {
   seat: Seat;
   mySeat: Seat;
@@ -19,6 +25,7 @@ interface SeatPanelProps {
   trump: Suit | null;
   backWidth: number;
   deadline: number | null;
+  turnDurationMs: number;
   beloteHere: boolean;
 }
 
@@ -33,6 +40,7 @@ export function SeatPanel({
   trump,
   backWidth,
   deadline,
+  turnDurationMs,
   beloteHere,
 }: SeatPanelProps) {
   const theme = useStore((state) => state.deckTheme);
@@ -48,12 +56,14 @@ export function SeatPanel({
           initial={{ scale: 0.5, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 420, damping: 20 }}
-          className="flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-bold tracking-[0.06em]"
+          className="flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-[11px] leading-none font-bold tracking-[0.04em]"
           style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}
         >
           PRENEUR
+          {/* L'enseigne doit rester lisible : à 11 px, coeur et carreau se
+              confondent, or c'est l'information la plus structurante. */}
           <span
-            className="grid size-4 place-items-center rounded-full bg-white text-[11px] leading-none"
+            className="grid size-5 place-items-center rounded-full bg-white text-base leading-none"
             style={{ color: suitColor(trump, theme) }}
             title={`Atout ${suitLabel(trump)}`}
           >
@@ -64,14 +74,14 @@ export function SeatPanel({
       )}
       {beloteHere && (
         <span
-          className="rounded-full px-1.5 py-0.5 text-[10px] leading-none font-bold"
+          className="rounded-full px-1.5 py-0.5 text-[11px] leading-none font-bold"
           style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}
         >
           BELOTE
         </span>
       )}
       {player?.connected === false && (
-        <span className="text-[10px] font-semibold" style={{ color: 'var(--color-danger)' }}>
+        <span className="text-[11px] font-semibold" style={{ color: 'var(--color-danger)' }}>
           absent
         </span>
       )}
@@ -91,7 +101,7 @@ export function SeatPanel({
       >
         {initials}
       </div>
-      {isTurn && <TurnRing deadline={deadline} accent={accent} />}
+      {isTurn && <TurnRing deadline={deadline} totalMs={turnDurationMs} accent={accent} />}
     </div>
   );
 
@@ -101,46 +111,52 @@ export function SeatPanel({
     </span>
   );
 
-  const identity = vertical ? (
+  // Dans tous les cas l'avatar est centré sur la même verticale que la pile de
+  // cartes : un nom long ne doit pas décaler le siège.
+  const identity = (
     <div className="flex w-full flex-col items-center gap-1 text-center">
       {avatar}
       {name}
       {badges}
     </div>
-  ) : (
-    <div className="flex items-center gap-2">
-      {avatar}
-      <div className="flex flex-col items-start gap-0.5">
-        {name}
-        {badges}
-      </div>
-    </div>
   );
 
   if (position === 'bottom') return identity;
 
+  const visible = Math.min(cardCount, MAX_VISIBLE_BACKS);
   const backs = (
-    <div
-      className={vertical ? 'flex flex-col items-center' : 'flex items-end'}
-      aria-label={`${cardCount} cartes en main`}
-    >
-      {Array.from({ length: cardCount }).map((_, index) => {
-        // Léger éventail : une pile parfaitement alignée ressemble à un bloc,
-        // pas à une main tenue.
-        const spread = (index - (cardCount - 1) / 2) * (vertical ? 1.6 : 3.2);
-        return (
-          <CardBack
-            key={index}
-            width={backWidth}
-            style={{
-              marginTop: vertical && index > 0 ? -backWidth * 1.12 : 0,
-              marginLeft: !vertical && index > 0 ? -backWidth * 0.6 : 0,
-              zIndex: index,
-              rotate: spread,
-            }}
-          />
-        );
-      })}
+    <div className="relative">
+      <div className={vertical ? 'flex flex-col items-center' : 'flex items-end'} aria-hidden>
+        {Array.from({ length: visible }).map((_, index) => {
+          // Léger éventail : une pile parfaitement alignée ressemble à un bloc,
+          // pas à une main tenue.
+          const spread = (index - (visible - 1) / 2) * (vertical ? 1.8 : 3.4);
+          return (
+            <CardBack
+              key={index}
+              width={backWidth}
+              style={{
+                marginTop: vertical && index > 0 ? -backWidth * 1.12 : 0,
+                marginLeft: !vertical && index > 0 ? -backWidth * 0.6 : 0,
+                zIndex: index,
+                rotate: spread,
+              }}
+              initial={{ opacity: 0, scale: 0.7 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 340, damping: 30, delay: index * 0.055 }}
+            />
+          );
+        })}
+      </div>
+      {cardCount > 0 && (
+        <span
+          className="tnum absolute -right-1 -bottom-1 grid size-[22px] place-items-center rounded-full text-[12px] font-bold"
+          style={{ background: 'var(--color-surface-1)', color: 'var(--text-hi)', zIndex: 10 }}
+          aria-label={`${cardCount} cartes en main`}
+        >
+          {cardCount}
+        </span>
+      )}
     </div>
   );
 

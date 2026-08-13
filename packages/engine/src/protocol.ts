@@ -30,6 +30,8 @@ export interface RoomView {
   players: PlayerInfo[];
   /** Horodatage (ms) de l'expiration du tour courant, `null` si aucun compte à rebours. */
   turnDeadline: number | null;
+  /** Durée d'un tour, pour que le client dessine le bon compte à rebours. */
+  turnDurationMs: number;
   /** Horodatage (ms) du passage automatique à la donne suivante. */
   nextDealDeadline: number | null;
 }

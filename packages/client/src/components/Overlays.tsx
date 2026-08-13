@@ -46,13 +46,18 @@ export function DealSummary({
           FIN DE LA DONNE {game.dealNumber}
         </p>
         <h2 className="mt-1 text-2xl font-bold">{RESULT_LABELS[result.kind]}</h2>
-        {result.taker !== null && result.trump && (
+        {result.taker !== null && result.trump ? (
           <p className="mt-1 text-sm" style={{ color: 'var(--text-mid)' }}>
             {takerName} a pris à {suitLabel(result.trump)} {suitSymbol(result.trump)}
           </p>
+        ) : (
+          <p className="mt-1 text-sm" style={{ color: 'var(--text-mid)' }}>
+            Les quatre joueurs ont passé deux fois : la donne est annulée et les cartes sont
+            redistribuées.
+          </p>
         )}
 
-        <div className="mt-5 grid grid-cols-2 gap-3">
+        <div className="mt-5 grid grid-cols-2 gap-3" hidden={result.kind === 'no-bid'}>
           <TeamCard
             label="Nous"
             accent="var(--color-us)"
@@ -131,10 +136,13 @@ function TeamCard({
         )}
       </div>
       <p className="tnum mt-1 text-3xl font-bold">+{scored}</p>
+      {/* `raw` est le total réalisé dans la donne — cartes, dix de der et
+          belote comprises — à ne pas confondre avec ce qui est réellement
+          marqué au-dessus, qui dépend du barème. */}
       <dl className="mt-2 space-y-0.5 text-[11px]" style={{ color: 'var(--text-lo)' }}>
-        <Row label="Aux cartes" value={raw} />
+        <Row label="Réalisé" value={raw} />
         <Row label="Plis" value={tricks} />
-        <Row label="Total" value={total} />
+        <Row label="Score" value={total} />
       </dl>
     </div>
   );
@@ -255,7 +263,11 @@ export function Announcements() {
   }, [announcements, dismiss]);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-20 z-80 flex flex-col items-center gap-2">
+    <div
+      className="pointer-events-none absolute inset-x-0 top-[30%] z-80 flex flex-col items-center gap-2"
+      role="status"
+      aria-live="polite"
+    >
       <AnimatePresence>
         {announcements.map((announcement) => (
           <motion.div
@@ -297,7 +309,11 @@ export function Notices() {
   }, [notices, dismiss]);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-4 z-110 flex flex-col items-center gap-2">
+    <div
+      className="pointer-events-none absolute inset-x-0 bottom-4 z-110 flex flex-col items-center gap-2"
+      role="status"
+      aria-live="polite"
+    >
       <AnimatePresence>
         {notices.map((notice) => (
           <motion.div
