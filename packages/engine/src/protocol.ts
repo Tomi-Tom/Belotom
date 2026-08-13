@@ -70,6 +70,8 @@ export interface ClientToServerEvents {
   'room:seat': (payload: { seat: Seat | null }, ack: (result: Ack<null>) => void) => void;
   'room:options': (payload: { options: GameOptions }, ack: (result: Ack<null>) => void) => void;
   'room:start': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
+  /** Ramène une table dont la partie est finie au salon, pour une revanche. */
+  'room:rematch': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
   'room:leave': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
   'game:bid': (
     payload: { action: 'take' | 'pass'; suit?: Suit },

@@ -75,6 +75,8 @@ export const updateOptions = (options: GameOptions) =>
 
 export const startGame = () => run(() => request<'room:start', null>('room:start', {}));
 
+export const rematch = () => run(() => request<'room:rematch', null>('room:rematch', {}));
+
 export const playCard = (card: Card) =>
   runOnce(() => request<'game:play', null>('game:play', { card }));
 

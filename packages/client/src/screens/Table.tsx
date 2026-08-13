@@ -9,7 +9,7 @@ import { LastTrick } from '../components/LastTrick.js';
 import { DealSummary, GameOver } from '../components/Overlays.js';
 import { SeatPanel } from '../components/SeatPanel.js';
 import { TrickArea } from '../components/TrickArea.js';
-import { bid, leaveRoom, playCard, readyForNextDeal, startGame } from '../lib/actions.js';
+import { bid, leaveRoom, playCard, readyForNextDeal, rematch } from '../lib/actions.js';
 import { positionOf, useMetrics } from '../lib/layout.js';
 import { useStore } from '../lib/store.js';
 
@@ -151,7 +151,7 @@ export function Table({ room }: { room: RoomView }) {
             game={game}
             room={room}
             isHost={isHost}
-            onRestart={() => void startGame()}
+            onRestart={() => void rematch()}
             onLeave={() => void leaveRoom()}
           />
         )}

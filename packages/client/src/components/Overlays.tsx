@@ -208,15 +208,19 @@ export function GameOver({
           >
             Quitter
           </button>
-          {isHost && (
+          {isHost ? (
             <button
               type="button"
               onClick={onRestart}
               className="flex-1 rounded-2xl px-4 py-3 text-sm font-bold text-black transition hover:brightness-110"
               style={{ background: 'var(--gold)' }}
             >
-              Rejouer
+              Revanche
             </button>
+          ) : (
+            <p className="flex-1 self-center text-xs" style={{ color: 'var(--text-lo)' }}>
+              L’hôte peut lancer une revanche.
+            </p>
           )}
         </div>
       </motion.div>

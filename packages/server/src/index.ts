@@ -90,6 +90,13 @@ io.on('connection', (socket) => {
     });
   });
 
+  socket.on('room:rematch', (_payload, ack) => {
+    handle(ack, () => {
+      manager.rematch(socket.id);
+      return null;
+    });
+  });
+
   socket.on('room:leave', (_payload, ack) => {
     handle(ack, () => {
       manager.leave(socket.id);

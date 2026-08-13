@@ -187,7 +187,9 @@ export class RoomManager {
     }
 
     if (room.players.length >= 4) throw new RoomError('Cette table est complète');
-    if (room.status !== 'lobby') throw new RoomError('La partie a déjà commencé');
+    // Une table dont la partie est terminée peut se recompléter en vue d'une
+    // revanche ; seule une partie en cours refuse les nouveaux venus.
+    if (room.status === 'playing') throw new RoomError('La partie a déjà commencé');
     const player = this.addPlayer(room, socketId, sanitizeName(name));
     this.broadcast(room, []);
     return { code: room.code, playerId: player.id, token: player.token };
@@ -224,6 +226,22 @@ export class RoomManager {
     room.status = 'playing';
     for (const candidate of room.players) candidate.ready = false;
     this.afterGameChange(room, step.events);
+  }
+
+  /**
+   * Ramène la table au salon après une partie. On ne relance pas directement :
+   * un joueur a pu partir entre-temps, et l'équipe peut vouloir changer les
+   * réglages avant la revanche.
+   */
+  rematch(socketId: string): void {
+    const { room, player } = this.requireSession(socketId);
+    if (player.id !== room.hostId) throw new RoomError('Seul l’hôte peut lancer une revanche');
+    if (room.status !== 'finished') throw new RoomError('La partie n’est pas terminée');
+    this.clearTimers(room);
+    room.game = null;
+    room.status = 'lobby';
+    for (const candidate of room.players) candidate.ready = false;
+    this.broadcast(room, []);
   }
 
   bid(socketId: string, action: 'take' | 'pass', suit?: Suit): void {
