@@ -5,7 +5,7 @@ import { DECK, type SyncPayload } from '@belotom/engine';
 import { Announcements, Notices } from './components/Overlays.js';
 import { joinRoom } from './lib/actions.js';
 import { preloadDeck } from './lib/cards.js';
-import { loadName, loadPlayerId } from './lib/identity.js';
+import { loadName, loadToken } from './lib/identity.js';
 import { socket } from './lib/socket.js';
 import { createSyncQueue, useStore } from './lib/store.js';
 import { Home } from './screens/Home.js';
@@ -62,8 +62,8 @@ export function App() {
   useEffect(() => {
     if (!connected || room || !code) return;
     const name = loadName();
-    if (!name || !loadPlayerId(code)) return;
-    void joinRoom(code, name).catch(() => undefined);
+    if (!name || !loadToken(code)) return;
+    void joinRoom(code, name);
   }, [connected, room, code]);
 
   const screen = !room ? (

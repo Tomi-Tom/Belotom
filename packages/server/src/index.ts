@@ -33,6 +33,9 @@ if (existsSync(clientDist)) {
 const httpServer = createServer(app);
 const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
   cors: { origin: true },
+  // Aucun message légitime ne dépasse quelques centaines d'octets : on refuse
+  // les charges utiles hors normes avant même de les analyser.
+  maxHttpBufferSize: 16 * 1024,
 });
 
 const manager = new RoomManager({
@@ -63,7 +66,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:join', (payload, ack) => {
-    handle(ack, () => manager.joinRoom(socket.id, payload.code, payload.name, payload.playerId));
+    handle(ack, () => manager.joinRoom(socket.id, payload.code, payload.name, payload.token));
   });
 
   socket.on('room:seat', (payload, ack) => {

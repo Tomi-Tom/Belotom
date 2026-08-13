@@ -21,7 +21,7 @@ export function partnerOf(seat: Seat): Seat {
   return ((seat + 2) % 4) as Seat;
 }
 
-/** Le jeu tourne dans le sens des aiguilles d'une montre (siège n -> n+1). */
+/** Le jeu tourne dans le sens anti-horaire : le siège n + 1 est le voisin de droite. */
 export function nextSeat(seat: Seat): Seat {
   return ((seat + 1) % 4) as Seat;
 }

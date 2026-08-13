@@ -16,10 +16,12 @@ import {
   playableCards,
   startNextDeal,
   viewFor,
+  DECK,
   type Card,
   type GameEvent,
   type GameOptions,
   type GameState,
+  type JoinResult,
   type PlayerInfo,
   type RoomStatus,
   type RoomView,
@@ -27,6 +29,7 @@ import {
   type Seat,
   type Suit,
   type SyncPayload,
+  SUITS,
 } from '@belotom/engine';
 
 /** Délai laissé à un joueur pour parler ou poser une carte. */
@@ -35,6 +38,9 @@ const TURN_TIMEOUT_MS = 45_000;
 const NEXT_DEAL_DELAY_MS = 10_000;
 /** Une table sans aucun joueur connecté est recyclée au bout de ce délai. */
 const EMPTY_ROOM_TTL_MS = 15 * 60_000;
+/** Garde-fous contre la création de tables en boucle. */
+const MAX_ROOMS = 500;
+const MAX_ROOMS_PER_SOCKET_PER_MINUTE = 5;
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 4;
@@ -44,7 +50,10 @@ const SEATS: readonly Seat[] = [0, 1, 2, 3];
 export const TARGET_SCORES = [301, 501, 1000, 2000];
 
 interface ServerPlayer {
+  /** Identifiant public, diffusé dans `RoomView`. */
   id: string;
+  /** Jeton secret de reconnexion, jamais diffusé aux autres joueurs. */
+  token: string;
   name: string;
   seat: Seat | null;
   socketId: string | null;
@@ -76,10 +85,39 @@ const rng: Rng = () => randomInt(0, 2 ** 31) / 2 ** 31;
 
 export class RoomError extends Error {}
 
-export function sanitizeName(raw: string): string {
+export function sanitizeName(raw: unknown): string {
+  if (typeof raw !== 'string') throw new RoomError('Pseudo invalide');
   const name = raw.trim().replace(/\s+/g, ' ').slice(0, MAX_NAME_LENGTH);
   if (name.length === 0) throw new RoomError('Il faut un pseudo');
   return name;
+}
+
+/** Un siège reçu du réseau doit être l'un des quatre, ou aucun. */
+export function sanitizeSeat(raw: unknown): Seat | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw !== 'number' || !SEATS.includes(raw as Seat)) {
+    throw new RoomError('Siège invalide');
+  }
+  return raw as Seat;
+}
+
+/**
+ * Une couleur d'atout inconnue ferait sortir le moteur de son domaine : le
+ * décompte ne retomberait plus sur 152 et la donne se figerait. On refuse donc
+ * à la frontière plutôt que de compter sur le moteur.
+ */
+export function sanitizeSuit(raw: unknown): Suit {
+  if (typeof raw !== 'string' || !SUITS.includes(raw as Suit)) {
+    throw new RoomError('Couleur invalide');
+  }
+  return raw as Suit;
+}
+
+export function sanitizeCode(raw: unknown): string {
+  if (typeof raw !== 'string') throw new RoomError('Code invalide');
+  const code = raw.trim().toUpperCase();
+  if (code.length !== CODE_LENGTH) throw new RoomError('Code invalide');
+  return code;
 }
 
 export function sanitizeOptions(raw: GameOptions): GameOptions {
@@ -94,12 +132,17 @@ export class RoomManager {
   private readonly rooms = new Map<string, Room>();
   /** socketId -> table et joueur, pour retrouver le contexte sans le client. */
   private readonly sessions = new Map<string, { code: string; playerId: string }>();
+  /** socketId -> horodatages des tables créées, pour brider les rafales. */
+  private readonly creations = new Map<string, number[]>();
 
   constructor(private readonly emitter: Emitter) {
     setInterval(() => this.sweep(), 60_000).unref();
   }
 
-  createRoom(socketId: string, name: string, options: GameOptions): { code: string; playerId: string } {
+  createRoom(socketId: string, name: string, options: GameOptions): JoinResult {
+    this.detach(socketId);
+    this.throttleCreation(socketId);
+    if (this.rooms.size >= MAX_ROOMS) throw new RoomError('Trop de tables ouvertes, réessayez plus tard');
     const room: Room = {
       code: this.freshCode(),
       hostId: '',
@@ -117,17 +160,16 @@ export class RoomManager {
     room.hostId = player.id;
     this.rooms.set(room.code, room);
     this.broadcast(room, []);
-    return { code: room.code, playerId: player.id };
+    return { code: room.code, playerId: player.id, token: player.token };
   }
 
-  joinRoom(
-    socketId: string,
-    code: string,
-    name: string,
-    playerId?: string,
-  ): { code: string; playerId: string } {
+  joinRoom(socketId: string, code: string, name: string, token?: string): JoinResult {
     const room = this.requireRoom(code);
-    const existing = playerId ? room.players.find((candidate) => candidate.id === playerId) : undefined;
+    const existing =
+      typeof token === 'string' && token.length > 0
+        ? room.players.find((candidate) => candidate.token === token)
+        : undefined;
+    this.detach(socketId, existing ? room : undefined);
 
     if (existing) {
       // Reconnexion : le siège et l'état de la partie sont conservés.
@@ -141,17 +183,18 @@ export class RoomManager {
       room.emptySince = null;
       this.sessions.set(socketId, { code: room.code, playerId: existing.id });
       this.broadcast(room, []);
-      return { code: room.code, playerId: existing.id };
+      return { code: room.code, playerId: existing.id, token: existing.token };
     }
 
     if (room.players.length >= 4) throw new RoomError('Cette table est complète');
     if (room.status !== 'lobby') throw new RoomError('La partie a déjà commencé');
     const player = this.addPlayer(room, socketId, sanitizeName(name));
     this.broadcast(room, []);
-    return { code: room.code, playerId: player.id };
+    return { code: room.code, playerId: player.id, token: player.token };
   }
 
-  setSeat(socketId: string, seat: Seat | null): void {
+  setSeat(socketId: string, requested: Seat | null): void {
+    const seat = sanitizeSeat(requested);
     const { room, player } = this.requireSession(socketId);
     if (room.status === 'playing') throw new RoomError('Impossible de changer de place en cours de partie');
     if (seat !== null && room.players.some((other) => other !== player && other.seat === seat)) {
@@ -184,12 +227,20 @@ export class RoomManager {
   }
 
   bid(socketId: string, action: 'take' | 'pass', suit?: Suit): void {
+    if (action !== 'take' && action !== 'pass') throw new RoomError('Enchère invalide');
+    const chosen = suit === undefined ? undefined : sanitizeSuit(suit);
     const { room, player } = this.requireSession(socketId);
     const seat = this.requireSeat(room, player);
-    this.runAction(room, action === 'take' ? { type: 'take', seat, ...(suit ? { suit } : {}) } : { type: 'pass', seat });
+    this.runAction(
+      room,
+      action === 'take'
+        ? { type: 'take', seat, ...(chosen ? { suit: chosen } : {}) }
+        : { type: 'pass', seat },
+    );
   }
 
   play(socketId: string, card: Card): void {
+    if (typeof card !== 'string' || !DECK.includes(card)) throw new RoomError('Carte invalide');
     const { room, player } = this.requireSession(socketId);
     const seat = this.requireSeat(room, player);
     this.runAction(room, { type: 'play', seat, card });
@@ -233,6 +284,7 @@ export class RoomManager {
   }
 
   disconnect(socketId: string): void {
+    this.creations.delete(socketId);
     const session = this.sessions.get(socketId);
     if (!session) return;
     this.sessions.delete(socketId);
@@ -260,11 +312,46 @@ export class RoomManager {
 
   // ── interne ────────────────────────────────────────────────────────────
 
+  /**
+   * Détache le socket de la table où il se trouvait éventuellement.
+   * Sans cela, un même socket peut semer des tables où il reste inscrit comme
+   * connecté : elles ne deviennent jamais vides et ne sont jamais recyclées.
+   */
+  private detach(socketId: string, keep?: Room): void {
+    const session = this.sessions.get(socketId);
+    if (!session) return;
+    const room = this.rooms.get(session.code);
+    if (room && room === keep) return;
+    this.sessions.delete(socketId);
+    if (!room) return;
+    const player = room.players.find((candidate) => candidate.id === session.playerId);
+    if (!player) return;
+    room.players = room.players.filter((candidate) => candidate !== player);
+    if (room.status === 'playing') this.abortGame(room, `${player.name} a quitté la table`);
+    if (room.players.length === 0) {
+      this.destroy(room);
+      return;
+    }
+    if (room.hostId === player.id) room.hostId = room.players[0]!.id;
+    this.broadcast(room, []);
+  }
+
+  private throttleCreation(socketId: string): void {
+    const now = Date.now();
+    const recent = (this.creations.get(socketId) ?? []).filter((at) => now - at < 60_000);
+    if (recent.length >= MAX_ROOMS_PER_SOCKET_PER_MINUTE) {
+      throw new RoomError('Trop de tables créées, patientez une minute');
+    }
+    recent.push(now);
+    this.creations.set(socketId, recent);
+  }
+
   private addPlayer(room: Room, socketId: string, name: string): ServerPlayer {
     const taken = new Set(room.players.map((candidate) => candidate.seat));
     const seat = SEATS.find((candidate) => !taken.has(candidate)) ?? null;
     const player: ServerPlayer = {
       id: randomUUID(),
+      token: randomUUID(),
       name,
       seat,
       socketId,
@@ -391,7 +478,7 @@ export class RoomManager {
   }
 
   private requireRoom(code: string): Room {
-    const room = this.rooms.get(code.trim().toUpperCase());
+    const room = this.rooms.get(sanitizeCode(code));
     if (!room) throw new RoomError('Aucune table avec ce code');
     return room;
   }
@@ -430,8 +517,14 @@ export class RoomManager {
   private sweep(): void {
     const now = Date.now();
     for (const room of [...this.rooms.values()]) {
-      if (room.emptySince !== null && now - room.emptySince > EMPTY_ROOM_TTL_MS) {
-        this.destroy(room);
+      // On recalcule ici plutôt que de se fier au seul chemin de déconnexion :
+      // une table peut se vider par des chemins moins évidents.
+      const populated = room.players.some((player) => player.socketId !== null);
+      if (populated) {
+        room.emptySince = null;
+      } else {
+        room.emptySince ??= now;
+        if (now - room.emptySince > EMPTY_ROOM_TTL_MS) this.destroy(room);
       }
     }
   }

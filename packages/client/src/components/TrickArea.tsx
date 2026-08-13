@@ -80,41 +80,51 @@ export function TrickArea({
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {cards.map((played, index) => {
-          const position = positionOf(played.seat, mySeat);
-          const offset = offsetFor(position);
-          const isWinner = winner !== null && played.seat === winner;
-          return (
-            <Centered key={played.card} z={40 + index}>
-              <motion.div
-                layoutId={`${dealKey}:${played.card}`}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{
-                  x: offset.x,
-                  y: offset.y,
-                  rotate: TILT[position],
-                  opacity: 1,
-                  scale: isWinner ? 1.08 : 1,
-                }}
-                exit={{ opacity: 0, transition: { duration: 0.2 } }}
-                transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-              >
-                <Card
-                  card={played.card}
-                  width={width}
-                  trump={trump !== null && suitOf(played.card) === trump}
-                  style={
-                    isWinner
-                      ? { boxShadow: '0 0 0 2px var(--gold), var(--shadow-card-lift)' }
-                      : undefined
-                  }
-                />
-              </motion.div>
-            </Centered>
-          );
-        })}
-      </AnimatePresence>
+      {/* Pas d'`AnimatePresence` ici : quand le pli est ramassé, les cartes
+          doivent disparaître dans la même frame que leur réapparition dans
+          l'encart « dernier pli », pour que l'animation partagée les y emmène
+          au lieu de les faire simplement disparaître. */}
+      {cards.map((played, index) => {
+        const position = positionOf(played.seat, mySeat);
+        const offset = offsetFor(position);
+        const isWinner = winner !== null && played.seat === winner;
+        return (
+          <Centered key={played.card} z={40 + index}>
+            <motion.div
+              layoutId={`${dealKey}:${played.card}`}
+              // Une carte adverse n'a pas d'origine partagée : on la fait
+              // partir de derrière son propriétaire. Pour la carte du joueur
+              // local, `layoutId` prend le relais depuis sa main.
+              initial={{
+                x: offset.x * 3.2,
+                y: offset.y * 3.2,
+                rotate: TILT[position] * 3,
+                opacity: 0,
+                scale: 0.6,
+              }}
+              animate={{
+                x: offset.x,
+                y: offset.y,
+                rotate: TILT[position],
+                opacity: 1,
+                scale: isWinner ? 1.08 : 1,
+              }}
+              transition={{ type: 'spring', stiffness: 280, damping: 26 }}
+            >
+              <Card
+                card={played.card}
+                width={width}
+                trump={trump !== null && suitOf(played.card) === trump}
+                style={
+                  isWinner
+                    ? { boxShadow: '0 0 0 2px var(--gold), var(--shadow-card-lift)' }
+                    : undefined
+                }
+              />
+            </motion.div>
+          </Centered>
+        );
+      })}
     </div>
   );
 }

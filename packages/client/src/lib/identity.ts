@@ -1,7 +1,7 @@
 /** Identité locale : pseudo mémorisé et jeton de reconnexion par table. */
 
 const NAME_KEY = 'belotom.name';
-const PLAYERS_KEY = 'belotom.players';
+const TOKENS_KEY = 'belotom.tokens';
 const DECK_KEY = 'belotom.deck';
 
 export type DeckTheme = 'classic' | 'four';
@@ -32,14 +32,15 @@ export function saveName(name: string): void {
   write(NAME_KEY, name);
 }
 
-export function loadPlayerId(code: string): string | undefined {
-  return read<Record<string, string>>(PLAYERS_KEY, {})[code.toUpperCase()];
+/** Jeton de reconnexion d'une table : secret, il ne sert qu'à reprendre sa place. */
+export function loadToken(code: string): string | undefined {
+  return read<Record<string, string>>(TOKENS_KEY, {})[code.toUpperCase()];
 }
 
-export function savePlayerId(code: string, playerId: string): void {
-  const all = read<Record<string, string>>(PLAYERS_KEY, {});
-  all[code.toUpperCase()] = playerId;
-  write(PLAYERS_KEY, all);
+export function saveToken(code: string, token: string): void {
+  const all = read<Record<string, string>>(TOKENS_KEY, {});
+  all[code.toUpperCase()] = token;
+  write(TOKENS_KEY, all);
 }
 
 export function loadDeckTheme(): DeckTheme {

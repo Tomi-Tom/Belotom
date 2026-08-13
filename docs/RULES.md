@@ -498,8 +498,8 @@ SINON (P === D)           → LITIGE
 | **Contrat réussi** | `P` (leur total complet) | `D` (leur total complet) |
 | **Chute (« dedans »)** | `0` **+ leur belote (20)** si applicable | `162` + ses annonces + les annonces des preneurs + sa belote |
 | **Litige** | `0` **+ leur belote (20)** si applicable ; le reste (`P − belote`) part en **cagnotte** | `D` (leur total complet, immédiatement) |
-| **Capot des preneurs** | `252` + leurs annonces + les annonces de la défense | `0` **+ leur belote (20)** si applicable |
-| **Capot de la défense** | `0` **+ leur belote (20)** si applicable | `252` + ses annonces + les annonces des preneurs |
+| **Capot des preneurs** | `252` + leur belote (20) si applicable | `0` **+ leur belote (20)** si applicable |
+| **Capot de la défense** | `0` **+ leur belote (20)** si applicable | `252` + sa belote (20) si applicable |
 
 ### 9.4 Le litige en détail (D33)
 
@@ -517,6 +517,12 @@ SINON (P === D)           → LITIGE
 
 **Alternative de configuration** (`litige: 'off'`) : en cas d'égalité, le contrat est **chuté** (règle
 majoritaire quand le litige n'est pas appliqué — FFB PDF §10.1.3 impose de le stipuler à l'avance).
+
+> **Arbitrage d'implémentation (2026-08-13).** Ce document laissait entendre que
+> le forfait de 252 se substituait à la belote de l'équipe capot. L'implémentation
+> retenue l'**ajoute** (272), pour deux raisons : la belote est déclarée imprenable
+> partout ailleurs dans ce document, et l'équipe capotée conserve la sienne — il
+> serait incohérent que seule l'équipe victorieuse la perde. Voir `docs/DECISIONS.md`.
 
 ### 9.5 Le capot en détail (D34 / D35)
 

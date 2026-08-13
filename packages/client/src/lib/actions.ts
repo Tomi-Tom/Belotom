@@ -1,75 +1,92 @@
 /** Actions utilisateur : un seul endroit où l'on parle au serveur. */
 
-import type { Card, GameOptions, Seat, Suit } from '@belotom/engine';
+import type { Card, GameOptions, JoinResult, Seat, Suit } from '@belotom/engine';
 
-import { loadPlayerId, saveName, savePlayerId } from './identity.js';
+import { loadToken, saveName, saveToken } from './identity.js';
 import { request } from './socket.js';
 import { useStore } from './store.js';
 
-interface JoinResult {
-  playerId: string;
-  code: string;
-}
+/**
+ * Une seule action de jeu à la fois : sans ce garde-fou, un double clic part
+ * deux fois et la seconde revient en « ce n'est pas à vous de jouer ».
+ */
+let inFlight = false;
 
-function fail(error: unknown): never {
+function notify(error: unknown): void {
   const message = error instanceof Error ? error.message : 'Action impossible';
   useStore.getState().pushNotice(message, 'error');
-  throw error;
 }
 
-export async function createRoom(name: string, options: GameOptions): Promise<string> {
-  saveName(name);
+/** Exécute une action et signale l'échec au joueur sans casser l'interface. */
+async function run<T>(task: () => Promise<T>): Promise<T | undefined> {
   try {
-    const result = await request<'room:create', JoinResult>('room:create', { name, options });
-    savePlayerId(result.code, result.playerId);
-    useStore.getState().setPlayerId(result.playerId);
-    location.hash = `#/t/${result.code}`;
-    return result.code;
+    return await task();
   } catch (error) {
-    return fail(error);
+    notify(error);
+    return undefined;
   }
 }
 
-export async function joinRoom(code: string, name: string): Promise<string> {
+/** Comme `run`, mais ignore l'appel si une action de jeu est déjà en cours. */
+async function runOnce<T>(task: () => Promise<T>): Promise<T | undefined> {
+  if (inFlight) return undefined;
+  inFlight = true;
+  try {
+    return await run(task);
+  } finally {
+    inFlight = false;
+  }
+}
+
+export async function createRoom(name: string, options: GameOptions): Promise<string | undefined> {
+  saveName(name);
+  const result = await run(() =>
+    request<'room:create', JoinResult>('room:create', { name, options }),
+  );
+  if (!result) return undefined;
+  saveToken(result.code, result.token);
+  useStore.getState().setPlayerId(result.playerId);
+  location.hash = `#/t/${result.code}`;
+  return result.code;
+}
+
+export async function joinRoom(code: string, name: string): Promise<string | undefined> {
   saveName(name);
   const normalized = code.trim().toUpperCase();
-  try {
-    const result = await request<'room:join', JoinResult>('room:join', {
+  const result = await run(() =>
+    request<'room:join', JoinResult>('room:join', {
       code: normalized,
       name,
-      playerId: loadPlayerId(normalized),
-    });
-    savePlayerId(result.code, result.playerId);
-    useStore.getState().setPlayerId(result.playerId);
-    location.hash = `#/t/${result.code}`;
-    return result.code;
-  } catch (error) {
-    return fail(error);
-  }
+      token: loadToken(normalized),
+    }),
+  );
+  if (!result) return undefined;
+  saveToken(result.code, result.token);
+  useStore.getState().setPlayerId(result.playerId);
+  location.hash = `#/t/${result.code}`;
+  return result.code;
 }
 
 export const chooseSeat = (seat: Seat | null) =>
-  request<'room:seat', null>('room:seat', { seat }).catch(fail);
+  run(() => request<'room:seat', null>('room:seat', { seat }));
 
 export const updateOptions = (options: GameOptions) =>
-  request<'room:options', null>('room:options', { options }).catch(fail);
+  run(() => request<'room:options', null>('room:options', { options }));
 
-export const startGame = () => request<'room:start', null>('room:start', {}).catch(fail);
+export const startGame = () => run(() => request<'room:start', null>('room:start', {}));
 
 export const playCard = (card: Card) =>
-  request<'game:play', null>('game:play', { card }).catch(fail);
+  runOnce(() => request<'game:play', null>('game:play', { card }));
 
 export const bid = (action: 'take' | 'pass', suit?: Suit) =>
-  request<'game:bid', null>('game:bid', { action, ...(suit ? { suit } : {}) }).catch(fail);
+  runOnce(() =>
+    request<'game:bid', null>('game:bid', { action, ...(suit ? { suit } : {}) }),
+  );
 
-export const readyForNextDeal = () =>
-  request<'game:ready', null>('game:ready', {}).catch(fail);
+export const readyForNextDeal = () => run(() => request<'game:ready', null>('game:ready', {}));
 
 export async function leaveRoom(): Promise<void> {
-  try {
-    await request<'room:leave', null>('room:leave', {});
-  } finally {
-    useStore.getState().reset();
-    location.hash = '#/';
-  }
+  await run(() => request<'room:leave', null>('room:leave', {}));
+  useStore.getState().reset();
+  location.hash = '#/';
 }

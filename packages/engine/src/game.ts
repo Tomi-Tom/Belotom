@@ -356,17 +356,21 @@ function finishDeal(state: GameState, deal: DealState, events: GameEvent[]): Gam
 
 /**
  * Détermine le vainqueur de la partie, ou `null` s'il faut jouer une donne de
- * plus. Une équipe capot (zéro pli sur la donne) ne peut pas conclure la partie
- * sur ses seuls points de belote, et une égalité parfaite au-delà de la cible
- * se rejoue.
+ * plus. Une équipe capotée sur cette donne ne peut pas conclure la partie sur
+ * ses seuls points de belote, et une égalité parfaite au-delà de la cible se
+ * rejoue.
  */
 export function findGameWinner(
   scores: ByTeam<number>,
   targetScore: number,
   result: DealResult,
 ): TeamId | null {
+  // Une donne blanche ne fait perdre aucun pli à personne : elle ne doit pas
+  // bloquer une équipe qui avait déjà atteint la cible.
+  const capoted = (team: TeamId): boolean =>
+    result.kind !== 'no-bid' && result.tricksWon[team] === 0;
   const eligible = ([0, 1] as TeamId[]).filter(
-    (team) => scores[team] >= targetScore && result.tricksWon[team] > 0,
+    (team) => scores[team] >= targetScore && !capoted(team),
   );
   if (eligible.length === 0) return null;
   if (eligible.length === 1) return eligible[0]!;

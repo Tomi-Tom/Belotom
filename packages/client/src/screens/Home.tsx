@@ -22,14 +22,10 @@ export function Home({ initialCode }: { initialCode: string }) {
     event.preventDefault();
     if (!canSubmit) return;
     setBusy(true);
-    try {
-      if (mode === 'create') await createRoom(trimmed, options);
-      else await joinRoom(code, trimmed);
-    } catch {
-      // Le message d'erreur est déjà affiché par la couche action.
-    } finally {
-      setBusy(false);
-    }
+    // Les actions signalent elles-mêmes leurs échecs au joueur.
+    if (mode === 'create') await createRoom(trimmed, options);
+    else await joinRoom(code, trimmed);
+    setBusy(false);
   };
 
   return (

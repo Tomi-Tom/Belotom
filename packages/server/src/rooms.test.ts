@@ -1,0 +1,174 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import type { SyncPayload } from '@belotom/engine';
+
+import { RoomError, RoomManager } from './rooms.js';
+
+const OPTIONS = { targetScore: 301, forcedJack: false };
+
+/** Émetteur d'essai : on garde le dernier `sync` reçu par chaque socket. */
+function makeManager() {
+  const last = new Map<string, SyncPayload>();
+  const notices: { socketId: string; message: string }[] = [];
+  const manager = new RoomManager({
+    toSocket: (socketId, payload) => last.set(socketId, payload),
+    notice: (socketId, message) => notices.push({ socketId, message }),
+  });
+  return { manager, last, notices };
+}
+
+describe('validation des entrées', () => {
+  let context: ReturnType<typeof makeManager>;
+  let code: string;
+
+  beforeEach(() => {
+    context = makeManager();
+    code = context.manager.createRoom('s0', 'Tom', OPTIONS).code;
+    context.manager.joinRoom('s1', code, 'Robert');
+    context.manager.joinRoom('s2', code, 'Ginette');
+    context.manager.joinRoom('s3', code, 'Marcel');
+  });
+
+  it('refuse un siège hors des quatre places', () => {
+    expect(() => context.manager.setSeat('s0', 99 as never)).toThrow(RoomError);
+  });
+
+  it('refuse un pseudo qui n’est pas une chaîne', () => {
+    expect(() => context.manager.createRoom('sx', 42 as never, OPTIONS)).toThrow(RoomError);
+  });
+
+  it('refuse un score cible non proposé', () => {
+    expect(() => context.manager.createRoom('sx', 'Tom', { ...OPTIONS, targetScore: 7 })).toThrow(
+      RoomError,
+    );
+  });
+
+  it('refuse une couleur d’atout inventée', () => {
+    context.manager.startGame('s0');
+    // Une couleur hors des quatre enseignes ferait sortir le moteur de son
+    // domaine : le décompte ne retomberait plus sur 152 et la table se figerait.
+    expect(() => context.manager.bid('s0', 'take', 'PIQUE_MAGIQUE' as never)).toThrow(RoomError);
+  });
+
+  it('refuse une carte qui n’appartient pas au jeu', () => {
+    context.manager.startGame('s0');
+    expect(() => context.manager.play('s0', '2H' as never)).toThrow(RoomError);
+  });
+
+  it('refuse un code de table mal formé', () => {
+    expect(() => context.manager.joinRoom('sx', 'TROP_LONG', 'Tom')).toThrow(RoomError);
+  });
+});
+
+describe('identité et reconnexion', () => {
+  it('ne diffuse jamais le jeton de reconnexion aux autres joueurs', () => {
+    const { manager, last } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    const guest = manager.joinRoom('s1', host.code, 'Robert');
+
+    const seenByGuest = JSON.stringify(last.get('s1'));
+    expect(seenByGuest).not.toContain(host.token);
+    expect(seenByGuest).toContain(host.playerId);
+    expect(guest.token).not.toBe(guest.playerId);
+  });
+
+  it('ne laisse pas reprendre une place avec l’identifiant public d’autrui', () => {
+    const { manager } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    // L'identifiant public est connu de toute la table : il ne doit pas suffire.
+    const intrus = manager.joinRoom('s9', host.code, 'Intrus', host.playerId);
+    expect(intrus.playerId).not.toBe(host.playerId);
+  });
+
+  it('rend sa place au joueur qui revient en cours de partie avec son jeton', () => {
+    const { manager, last } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    const guest = manager.joinRoom('s1', host.code, 'Robert');
+    manager.joinRoom('s2', host.code, 'Ginette');
+    manager.joinRoom('s3', host.code, 'Marcel');
+    manager.startGame('s0');
+    const handBefore = last.get('s1')!.game!.hand;
+
+    manager.disconnect('s1');
+    const back = manager.joinRoom('s7', host.code, 'Robert', guest.token);
+
+    expect(back.playerId).toBe(guest.playerId);
+    // Le siège et la main sont retrouvés à l'identique.
+    expect(last.get('s7')!.game!.hand).toEqual(handBefore);
+  });
+
+  it('libère la place d’un joueur qui se déconnecte depuis le lobby', () => {
+    const { manager } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    const guest = manager.joinRoom('s1', host.code, 'Robert');
+    manager.disconnect('s1');
+    // Le jeton ne sert plus à rien : la partie n'avait pas commencé.
+    const back = manager.joinRoom('s1', host.code, 'Robert', guest.token);
+    expect(back.playerId).not.toBe(guest.playerId);
+  });
+});
+
+describe('garde-fous de ressources', () => {
+  it('bride la création de tables en rafale par un même socket', () => {
+    const { manager } = makeManager();
+    for (let i = 0; i < 5; i += 1) manager.createRoom('spam', `Tom${i}`, OPTIONS);
+    expect(() => manager.createRoom('spam', 'Tom', OPTIONS)).toThrow(/Trop de tables/);
+  });
+
+  it('détache le socket de sa table précédente quand il en crée une autre', () => {
+    const { manager } = makeManager();
+    const first = manager.createRoom('s0', 'Tom', OPTIONS);
+    manager.createRoom('s0', 'Tom', OPTIONS);
+    // La première table n'a plus aucun joueur : elle a été fermée.
+    expect(() => manager.joinRoom('s1', first.code, 'Robert')).toThrow(/Aucune table/);
+  });
+});
+
+describe('déroulement', () => {
+  it('exige quatre joueurs assis pour lancer la partie', () => {
+    const { manager } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    manager.joinRoom('s1', host.code, 'Robert');
+    expect(() => manager.startGame('s0')).toThrow(/quatre joueurs/);
+  });
+
+  it('réserve le lancement à l’hôte', () => {
+    const { manager } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    manager.joinRoom('s1', host.code, 'Robert');
+    manager.joinRoom('s2', host.code, 'Ginette');
+    manager.joinRoom('s3', host.code, 'Marcel');
+    expect(() => manager.startGame('s1')).toThrow(/hôte/);
+  });
+
+  it('n’envoie à chaque joueur que sa propre main', () => {
+    const { manager, last } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    manager.joinRoom('s1', host.code, 'Robert');
+    manager.joinRoom('s2', host.code, 'Ginette');
+    manager.joinRoom('s3', host.code, 'Marcel');
+    manager.startGame('s0');
+
+    const mine = last.get('s0')!.game!;
+    const theirs = last.get('s1')!.game!;
+    expect(mine.hand.length).toBeGreaterThan(0);
+    expect(mine.seat).not.toBe(theirs.seat);
+    // Aucune main adverse ne doit transiter, sous quelque forme que ce soit.
+    const raw = JSON.stringify(last.get('s0'));
+    for (const card of theirs.hand) {
+      if (mine.hand.includes(card)) continue;
+      expect(raw).not.toContain(`"${card}"`);
+    }
+  });
+
+  it('abandonne la partie quand un joueur quitte la table en cours', () => {
+    const { manager, last } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    manager.joinRoom('s1', host.code, 'Robert');
+    manager.joinRoom('s2', host.code, 'Ginette');
+    manager.joinRoom('s3', host.code, 'Marcel');
+    manager.startGame('s0');
+    manager.leave('s1');
+    expect(last.get('s0')!.room.status).toBe('lobby');
+  });
+});

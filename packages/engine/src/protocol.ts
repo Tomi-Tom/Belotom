@@ -47,8 +47,15 @@ export type Ack<T> =
   | { ok: false; error: string };
 
 export interface JoinResult {
-  playerId: string;
   code: string;
+  /** Identifiant public, sert à se reconnaître dans `RoomView.players`. */
+  playerId: string;
+  /**
+   * Jeton secret de reconnexion, connu du seul destinataire. Il n'apparaît
+   * jamais dans `RoomView` : sinon un voisin de table pourrait reprendre la
+   * place et la main d'un autre joueur.
+   */
+  token: string;
 }
 
 export interface ClientToServerEvents {
@@ -57,7 +64,7 @@ export interface ClientToServerEvents {
     ack: (result: Ack<JoinResult>) => void,
   ) => void;
   'room:join': (
-    payload: { code: string; name: string; playerId?: string },
+    payload: { code: string; name: string; token?: string },
     ack: (result: Ack<JoinResult>) => void,
   ) => void;
   'room:seat': (payload: { seat: Seat | null }, ack: (result: Ack<null>) => void) => void;
