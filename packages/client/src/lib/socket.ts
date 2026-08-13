@@ -16,10 +16,12 @@ export type BelotomSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
  */
 const path = import.meta.env.VITE_SOCKET_PATH ?? '/socket.io';
 
-// `websocket` d'abord : le repli en long-polling ne survit pas à un
+// Sans barre finale, l'adresse reste exactement celle de la route hébergée ;
+// et `websocket` seul, car le repli en long-polling ne survit pas à un
 // hébergement sans état partagé entre requêtes.
 export const socket: BelotomSocket = io({
   path,
+  addTrailingSlash: false,
   autoConnect: true,
   transports: ['websocket'],
 });

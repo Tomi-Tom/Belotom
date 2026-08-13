@@ -21,6 +21,16 @@ import { RoomError, RoomManager } from './rooms.js';
 const here = dirname(fileURLToPath(import.meta.url));
 const clientDist = join(here, '..', '..', 'client', 'dist');
 
+/**
+ * Chemin du canal Socket.IO.
+ *
+ * Hébergé en fonctions, le serveur ne reçoit que les requêtes adressées à sa
+ * propre route : le canal doit donc y vivre. Ailleurs, il garde l'emplacement
+ * habituel. `api/socket.ts` fixe le nom de la route, les deux doivent rester
+ * cohérents.
+ */
+export const SOCKET_PATH = process.env.VERCEL ? '/api/socket' : '/socket.io';
+
 export function createBelotomServer(): HttpServer {
   const app = express();
   app.get('/health', (_request, response) => {
@@ -39,6 +49,8 @@ export function createBelotomServer(): HttpServer {
 
   const httpServer = createServer(app);
   const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
+    path: SOCKET_PATH,
+    addTrailingSlash: false,
     cors: { origin: true },
     // Aucun message légitime ne dépasse quelques centaines d'octets : on refuse
     // les charges utiles hors normes avant même de les analyser.

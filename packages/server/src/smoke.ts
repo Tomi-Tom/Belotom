@@ -27,7 +27,7 @@ interface Seat {
 }
 
 function connect(): Promise<Client> {
-  const socket: Client = io(URL, { path: PATH, transports: ['websocket'] });
+  const socket: Client = io(URL, { path: PATH, addTrailingSlash: false, transports: ['websocket'] });
   return new Promise((resolve, reject) => {
     socket.once('connect', () => resolve(socket));
     socket.once('connect_error', reject);

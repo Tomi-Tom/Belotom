@@ -113,7 +113,7 @@ function beats(card: Card, master: Card, led: Card, trump: Suit): boolean {
 }
 
 async function spawn(code: string, name: string): Promise<void> {
-  const socket: Client = io(URL, { path: PATH, transports: ['websocket'] });
+  const socket: Client = io(URL, { path: PATH, addTrailingSlash: false, transports: ['websocket'] });
   await new Promise((resolve, reject) => {
     socket.once('connect', () => resolve(null));
     socket.once('connect_error', reject);
