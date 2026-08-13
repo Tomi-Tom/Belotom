@@ -60,7 +60,7 @@ export function Hand({
       className={`relative flex items-center justify-center ${idle ? 'hand--idle' : ''} ${
         playable.length > 1 && playable.length === cards.length ? 'hand--all-playable' : ''
       }`}
-      style={{ height: width * 1.42 + 44 }}
+      style={{ height: width * 1.42 + 56 }}
       role="group"
       aria-label="Votre main"
     >

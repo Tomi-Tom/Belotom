@@ -12,7 +12,7 @@ import { SeatPanel } from '../components/SeatPanel.js';
 import { TurnBanner } from '../components/TurnBanner.js';
 import { TrickArea } from '../components/TrickArea.js';
 import { bid, leaveRoom, playCard, readyForNextDeal, rematch, setAway } from '../lib/actions.js';
-import { positionOf, useMetrics } from '../lib/layout.js';
+import { positionOf, seatAt, useMetrics } from '../lib/layout.js';
 import { refusalReason } from '../lib/refusal.js';
 import { useStore } from '../lib/store.js';
 
@@ -54,10 +54,7 @@ export function Table({ room }: { room: RoomView }) {
       : hoveredSuit;
   const dealOver = deal.phase === 'over' && game.status === 'playing' && !room.pausedBy;
 
-  const seatOf = (position: 'left' | 'top' | 'right'): Seat => {
-    const delta = { right: 1, top: 2, left: 3 }[position];
-    return ((mySeat + delta) % 4) as Seat;
-  };
+  const seatOf = (position: 'left' | 'top' | 'right'): Seat => seatAt(position, mySeat);
 
   const seatPanel = (seat: Seat) => (
     <SeatPanel
@@ -162,7 +159,7 @@ export function Table({ room }: { room: RoomView }) {
         </AnimatePresence>
       </main>
 
-      <footer className="relative z-60 flex shrink-0 flex-col items-center pb-3">
+      <footer className="relative z-60 flex shrink-0 flex-col items-center pb-4">
         <TurnBanner
           turn={deal.turn}
           mySeat={mySeat}

@@ -28,7 +28,7 @@
 
 | # | Sujet | **Règle retenue** | Justification courte |
 |---|---|---|---|
-| D1 | Sens du jeu | **Anti-horaire** (sens inverse des aiguilles d'une montre) pour la donne, les enchères et le jeu de la carte | Règlement FFB §3.4 / §5.1 ; Pagat « the direction of deal, bidding and play is anti-clockwise ». Le sens horaire est une variante répandue mais non officielle. |
+| D1 | Sens du jeu | **Horaire** à l'écran (voir la note ci-dessous ; la spec d'origine retenait l'anti-horaire) | Règlement FFB §3.4 / §5.1 ; Pagat « the direction of deal, bidding and play is anti-clockwise ». Le sens horaire est une variante répandue mais non officielle. |
 | D2 | Mélange | **Obligatoire** avant chaque donne (RNG cryptographique côté serveur) | FFB §3.2 : le mélange est OBLIGATOIRE (lutte anti-triche). La tradition « on ne bat pas les cartes » est explicitement abandonnée. |
 | D3 | Coupe | Effectuée par le joueur **à gauche du donneur**, min. 3 cartes de chaque côté | FFB §3.3. En ligne : purement cosmétique, à simuler ou omettre. |
 | D4 | Rotation du donneur | Le donneur suivant est le joueur **à la droite** du donneur actuel | FFB §4.2 / regles-du-jeu.net. Cohérent avec le sens anti-horaire. |
@@ -72,6 +72,12 @@
 | D42 | Sans Atout / Tout Atout | **Hors périmètre** de la belote classique | FFB PDF §11 (variante distincte) |
 
 ---
+
+> **Écart assumé (D1).** Le commanditaire a demandé un tour de table dans le sens
+> des aiguilles d'une montre. C'est une convention d'affichage et non une règle :
+> le moteur enchaîne les sièges `0 → 1 → 2 → 3` dans tous les cas, et seul le
+> placement des joueurs à l'écran décide du sens perçu. Toutes les autres règles
+> de ce document sont inchangées.
 
 ## 2. Matériel, sièges et vocabulaire
 

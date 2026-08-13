@@ -7,17 +7,21 @@ import type { Seat } from '@belotom/engine';
 export type Position = 'bottom' | 'right' | 'top' | 'left';
 
 /**
- * Le joueur local est toujours en bas. Le jeu tourne dans le sens
- * anti-horaire : le siège suivant est donc le voisin de droite à l'écran.
+ * Tour de table, dans le sens des aiguilles d'une montre.
+ *
+ * Le joueur local est toujours en bas ; le siège suivant est donc son voisin
+ * **de gauche** à l'écran, puis le partenaire en face, puis le voisin de
+ * droite. Le moteur, lui, ignore l'écran : il enchaîne les sièges 0, 1, 2, 3,
+ * et c'est ce tableau qui décide de la façon dont ça tourne visuellement.
  */
+const CLOCKWISE: readonly Position[] = ['bottom', 'left', 'top', 'right'];
+
 export function positionOf(seat: Seat, mySeat: Seat): Position {
-  const delta = ((seat - mySeat + 4) % 4) as 0 | 1 | 2 | 3;
-  return (['bottom', 'right', 'top', 'left'] as const)[delta];
+  return CLOCKWISE[(seat - mySeat + 4) % 4]!;
 }
 
 export function seatAt(position: Position, mySeat: Seat): Seat {
-  const delta = ['bottom', 'right', 'top', 'left'].indexOf(position);
-  return ((mySeat + delta) % 4) as Seat;
+  return ((mySeat + CLOCKWISE.indexOf(position)) % 4) as Seat;
 }
 
 export interface Metrics {
@@ -41,9 +45,9 @@ export interface Metrics {
  * environ `hand * 5,1` de large (voir `fanTransform`), et cela doit tenir dans
  * l'écran le plus étroit de chaque palier : 390 px en mobile, 700 en tablette.
  */
-const DESKTOP: Metrics = { hand: 132, trick: 112, back: 46, mini: 50, compact: false };
-const TABLET: Metrics = { hand: 110, trick: 94, back: 38, mini: 46, compact: false };
-const MOBILE: Metrics = { hand: 66, trick: 62, back: 32, mini: 40, compact: true };
+const DESKTOP: Metrics = { hand: 132, trick: 112, back: 60, mini: 50, compact: false };
+const TABLET: Metrics = { hand: 110, trick: 94, back: 50, mini: 46, compact: false };
+const MOBILE: Metrics = { hand: 66, trick: 62, back: 40, mini: 40, compact: true };
 
 export function useMetrics(): Metrics {
   const [metrics, setMetrics] = useState<Metrics>(() => pick(window.innerWidth, window.innerHeight));

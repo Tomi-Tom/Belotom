@@ -13,7 +13,7 @@ Ce document consigne les choix faits là où la demande initiale laissait une zo
 | Litige (égalité parfaite) | **Cagnotte reportée** | La défense encaisse, les points du preneur attendent la donne suivante. C'est la règle FFB ; l'alternative (contrat chuté d'office) est plus brutale et doit être annoncée à l'avance. |
 | Capot | **252 points**, dans les deux sens | 152 aux cartes + 100 de der. La belote reste acquise à son détenteur : l'équipe capotée garde ses 20 points, et l'équipe capot les **ajoute** à ses 252 (soit 272). Un audit a relevé que `RULES.md` pouvait se lire comme excluant la belote du forfait ; il serait incohérent que seule l'équipe victorieuse la perde, la spec a donc été alignée sur ce choix. |
 | Fin de partie | Premier camp à **atteindre ou dépasser** la cible ; double dépassement départagé au plus haut total ; égalité parfaite rejouée | Règle FFB. Une équipe capot ne peut pas conclure sur ses seuls 20 points de belote. |
-| Sens du jeu | **Anti-horaire** | Sens officiel en France. À l'écran, le joueur suivant est donc le voisin **de droite**. |
+| Sens du jeu | **Horaire** | Choix du commanditaire. Le règlement FFB décrit un jeu anti-horaire, mais c'est une convention d'affichage : le moteur enchaîne les sièges 0, 1, 2, 3 quel que soit le sens, seul le placement à l'écran change. Le joueur suivant est donc le voisin **de gauche**. |
 
 ## Options de table
 

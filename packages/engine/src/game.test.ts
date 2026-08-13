@@ -147,6 +147,87 @@ describe('enchères', () => {
   });
 });
 
+describe('rotation de la donne', () => {
+  it('fait tourner le donneur d’un siège à chaque donne, donne blanche comprise', () => {
+    let step = newGame(1, OPTIONS, 3);
+    const donneurs: Seat[] = [step.state.deal.dealer];
+
+    for (let i = 0; i < 4; i += 1) {
+      // Personne ne prend : la donne est annulée, mais la main passe quand même.
+      step = passRound(passRound(step));
+      expect(step.state.deal.result?.kind).toBe('no-bid');
+      step = startNextDeal(step.state, seeded(10 + i));
+      donneurs.push(step.state.deal.dealer);
+    }
+
+    expect(donneurs).toEqual([3, 0, 1, 2, 3]);
+    // Et le premier à parler suit toujours le donneur.
+    expect(step.state.deal.turn).toBe(nextSeat(step.state.deal.dealer));
+  });
+
+  it('distribue en partant du voisin du donneur, dans l’ordre des sièges', () => {
+    const { state } = newGame(7, OPTIONS, 1);
+    // Chacun reçoit cinq cartes, et la parole s'ouvre au voisin du donneur.
+    for (const seat of [0, 1, 2, 3] as Seat[]) {
+      expect(state.deal.hands[seat]).toHaveLength(5);
+    }
+    expect(state.deal.turn).toBe(2);
+    expect(state.deal.trickLeader).toBe(2);
+  });
+
+  it('fait parler les quatre joueurs dans l’ordre au premier tour', () => {
+    let step = newGame(3, OPTIONS, 0);
+    const paroles: Seat[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      paroles.push(step.state.deal.turn);
+      step = pass(step);
+    }
+    expect(paroles).toEqual([1, 2, 3, 0]);
+    // Le second tour repart du même joueur.
+    expect(step.state.deal.round).toBe(2);
+    expect(step.state.deal.turn).toBe(1);
+  });
+});
+
+describe('les deux tours de prise', () => {
+  it('n’accepte au premier tour que la couleur de la retourne', () => {
+    const start = newGame(5);
+    const turned = suitOf(start.state.deal.turnedCard);
+    for (const suit of ['S', 'H', 'D', 'C'] as const) {
+      if (suit === turned) continue;
+      expect(() => applyAction(start.state, { type: 'take', seat: start.state.deal.turn, suit }))
+        .toThrow(/couleur de la retourne/);
+    }
+    const taken = applyAction(start.state, { type: 'take', seat: start.state.deal.turn, suit: turned });
+    expect(taken.state.deal.trump).toBe(turned);
+  });
+
+  it('accepte au second tour les trois autres couleurs, et refuse la retourne', () => {
+    const second = passRound(newGame(5));
+    const turned = suitOf(second.state.deal.turnedCard);
+    expect(second.state.deal.round).toBe(2);
+
+    for (const suit of ['S', 'H', 'D', 'C'] as const) {
+      if (suit === turned) {
+        expect(() => applyAction(second.state, { type: 'take', seat: second.state.deal.turn, suit }))
+          .toThrow(/interdite au second tour/);
+        continue;
+      }
+      const taken = applyAction(second.state, { type: 'take', seat: second.state.deal.turn, suit });
+      expect(taken.state.deal.trump).toBe(suit);
+      expect(taken.state.deal.phase).toBe('playing');
+      // Le preneur ramasse la retourne même si elle n'est pas de l'atout.
+      expect(taken.state.deal.hands[taken.state.deal.taker!]).toContain(second.state.deal.turnedCard);
+    }
+  });
+
+  it('exige une couleur au second tour', () => {
+    const second = passRound(newGame(5));
+    expect(() => applyAction(second.state, { type: 'take', seat: second.state.deal.turn }))
+      .toThrow(/choisir une couleur/);
+  });
+});
+
 describe('entame', () => {
   it('fait entamer le voisin du donneur, et non le preneur', () => {
     // Le voisin du donneur passe, c'est le joueur suivant qui prend.
