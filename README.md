@@ -42,14 +42,26 @@ Puis ouvrir http://localhost:5173. Pour tester à quatre en local, ouvrir quatre
 npm run bots -w @belotom/server -- ABCD   # ABCD = le code affiché dans le lobby
 ```
 
-## Mise en production
+## En ligne
+
+**https://belotom.vercel.app** — déployé, jouable.
 
 ```bash
-npm run build     # compile le client dans packages/client/dist
-npm start         # le serveur sert le client et le temps réel sur le même port
+npx vercel deploy --prod       # redéploie
 ```
 
-Le serveur écoute sur `PORT` (3001 par défaut) et sert `packages/client/dist` s'il existe : une seule origine, donc pas de CORS à configurer. Les parties vivent en mémoire, un redémarrage ferme les tables en cours (voir `docs/DECISIONS.md`).
+Le canal temps réel vit sous `/api/socket` (`api/socket.ts` exporte le serveur, la plateforme gère l'écoute), le client buildé est servi en statique. Serveur et client dérivent le même chemin, il n'y a rien à accorder à la main.
+
+### Ou chez soi, sur un seul port
+
+```bash
+npm run build     # moteur + client
+npm start         # sert le client et le temps réel sur le même port
+```
+
+Le serveur écoute sur `PORT` (3001 par défaut) et sert `packages/client/dist` s'il existe : une seule origine, donc pas de CORS à configurer. C'est aussi la façon de jouer sur un réseau local, sans rien déployer.
+
+Dans les deux cas, les parties vivent en mémoire : un redéploiement ou un redémarrage ferme les tables en cours (voir `docs/DECISIONS.md`).
 
 ## Commandes
 
@@ -62,6 +74,12 @@ Le serveur écoute sur `PORT` (3001 par défaut) et sert `packages/client/dist` 
 | `npm run cards` | régénère les assets de cartes depuis `playing_cards/` (nécessite Pillow + numpy) |
 | `npm run bots -w @belotom/server -- CODE` | remplit une table de trois robots, pour jouer seul depuis un navigateur |
 | `npm run smoke -w @belotom/server` | fait jouer quatre clients Socket.IO jusqu'à la victoire |
+
+Les deux derniers scripts visent le serveur local par défaut ; `BOTS_URL` / `SMOKE_URL` et `BOTS_PATH` / `SMOKE_PATH` les pointent ailleurs :
+
+```bash
+SMOKE_URL=https://belotom.vercel.app SMOKE_PATH=/api/socket npm run smoke -w @belotom/server
+```
 
 ## Assets de cartes
 

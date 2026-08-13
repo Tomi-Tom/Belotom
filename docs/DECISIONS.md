@@ -36,6 +36,8 @@ Tout le reste est figé. En particulier, le choix des équipes se fait par les s
 | Joueur inactif | Au bout de **45 secondes**, le serveur passe pour lui ou joue sa première carte jouable | Sans cela, un joueur parti sans prévenir bloque trois personnes indéfiniment. |
 | Enchaînement des donnes | Récapitulatif affiché **10 secondes**, ou moins si les quatre joueurs valident | Laisse le temps de lire le décompte sans imposer d'attendre. |
 | Persistance | **Aucune** : tout est en mémoire | Les parties sont courtes et se jouent d'une traite. Une base de données serait de l'infrastructure sans usage. Conséquence assumée : un redémarrage du serveur ferme les tables en cours. |
+| Hébergement | **Vercel**, canal temps réel sous `/api/socket` | La plateforme gère désormais les WebSockets ; le même dépôt tourne aussi sur un port classique (`npm start`), ce qui couvre le réseau local. Voir les limites ci-dessous. |
+| Absence déclarée | La table s'arrête, **trois minutes au plus** | Sans cela, s'éloigner deux minutes revenait à se faire jouer ses cartes. Seul l'absent peut reprendre ; la limite protège les trois autres. |
 | Tables vides | Recyclées au bout de **15 minutes** sans aucun joueur connecté | Évite l'accumulation en mémoire tout en laissant le temps de revenir. |
 | Entrées réseau | Validées à la frontière : pseudo, code, siège, couleur, carte, options | Le moteur suppose un domaine clos. Une couleur d'atout inventée ou un siège hors bornes le faisaient sortir de ce domaine et figeaient la table ; on refuse donc avant d'entrer. |
 | Rafales | Cinq tables par socket et par minute, 500 tables au total, messages plafonnés à 16 Ko | Garde-fous simples contre l'épuisement mémoire, sans infrastructure supplémentaire. |
@@ -52,6 +54,16 @@ Tout le reste est figé. En particulier, le choix des équipes se fait par les s
 | Cadence des animations | L'affichage **retarde volontairement** sur l'état du serveur | Le serveur vide le pli dès la quatrième carte posée. Les `sync` passent par une file qui retient chaque étape le temps de son animation, sinon tout se téléporterait. |
 | Coups pendant une animation | **Cartes neutralisées** tant que l'affichage n'a pas rattrapé | Proposer un coup qui sera refusé est pire que de faire patienter une seconde. |
 | Mouvement réduit | `prefers-reduced-motion` respecté | Les animations de déplacement sont neutralisées, la durée de lecture d'un pli reste. |
+
+## Limites connues de l'hébergement en fonctions
+
+L'état des tables vit dans la mémoire du processus. Trois conséquences, assumées pour un jeu entre amis :
+
+- **un redéploiement ferme les tables en cours** ;
+- **une montée en charge pourrait scinder une table** entre deux instances, chaque moitié ne voyant plus l'autre. À l'échelle de quelques tables simultanées, une seule instance sert tout le monde ;
+- **une connexion est recyclée au bout de cinq minutes**. Le client se réinscrit tout seul à la reprise et retrouve son siège, sa main et le score : la coupure est invisible.
+
+Le jour où ces limites gênent, la réponse n'est pas une base de données mais un hébergement à processus persistant (`npm start` sur Fly, Railway ou Render) : le code est déjà écrit pour les deux.
 
 ## Ce qui n'est volontairement pas fait
 
