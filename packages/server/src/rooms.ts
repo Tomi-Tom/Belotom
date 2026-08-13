@@ -42,6 +42,11 @@ const NEXT_DEAL_DELAY_MS = 10_000;
 /** Une table sans aucun joueur connecté est recyclée au bout de ce délai. */
 const EMPTY_ROOM_TTL_MS = 15 * 60_000;
 /**
+ * Délai avant qu'un robot ne prenne la main d'un joueur déconnecté. Assez long
+ * pour absorber une coupure de réseau, assez court pour ne pas figer la table.
+ */
+const STAND_IN_DELAY_MS = 15_000;
+/**
  * Durée maximale d'une absence. Au-delà, la partie reprend seule : mieux vaut
  * jouer une carte à la place d'un joueur parti que bloquer trois personnes.
  */
@@ -72,6 +77,9 @@ interface ServerPlayer {
   away: boolean;
   /** Une place tenue par un robot : aucun socket, joué par le serveur. */
   isBot: boolean;
+  /** Un robot joue temporairement à la place de ce joueur déconnecté. */
+  standIn: boolean;
+  standInTimer: NodeJS.Timeout | null;
   disconnectedAt: number | null;
 }
 
@@ -204,6 +212,13 @@ export class RoomManager {
       existing.name = sanitizeName(name);
       room.emptySince = null;
       this.sessions.set(socketId, { code: room.code, playerId: existing.id });
+      if (existing.standIn) {
+        this.noticeAll(room, `${existing.name} est de retour et reprend sa main`, 'info');
+      }
+      this.endStandIn(existing);
+      // Le retour d'un joueur réveille la table : minuteries et robots
+      // repartent, y compris si plus personne n'était connecté.
+      this.armTimers(room);
       this.broadcast(room, []);
       return { code: room.code, playerId: existing.id, token: existing.token };
     }
@@ -250,6 +265,8 @@ export class RoomManager {
       ready: false,
       away: false,
       isBot: true,
+      standIn: false,
+      standInTimer: null,
       disconnectedAt: null,
     });
     this.broadcast(room, []);
@@ -374,18 +391,7 @@ export class RoomManager {
     const player = room.players.find((candidate) => candidate.id === session.playerId);
     if (!player) return;
 
-    room.players = room.players.filter((candidate) => candidate !== player);
-    if (room.pausedBy === player.id) this.resume(room);
-    if (room.status === 'playing') {
-      // Une table de belote ne se joue pas à trois : la partie est abandonnée.
-      this.abortGame(room, `${player.name} a quitté la table`);
-    }
-    if (room.players.length === 0) {
-      this.destroy(room);
-      return;
-    }
-    if (room.hostId === player.id) room.hostId = room.players[0]!.id;
-    this.broadcast(room, []);
+    this.removePlayer(room, player);
   }
 
   disconnect(socketId: string): void {
@@ -399,8 +405,12 @@ export class RoomManager {
     if (!player) return;
     player.socketId = null;
     player.disconnectedAt = Date.now();
-    // En lobby, une déconnexion libère la place ; en partie, le siège est gardé
-    // le temps que le joueur revienne.
+    // En partie, le siège est gardé : un robot joue le temps que le joueur
+    // revienne, plutôt que de laisser la table attendre dans le vide.
+    if (room.status === 'playing') {
+      player.standInTimer = setTimeout(() => this.beginStandIn(room, player), STAND_IN_DELAY_MS);
+    }
+    // En lobby, une déconnexion libère simplement la place.
     if (room.status === 'lobby') {
       room.players = room.players.filter((candidate) => candidate !== player);
       if (room.players.length === 0) {
@@ -412,6 +422,8 @@ export class RoomManager {
     if (room.players.every((candidate) => candidate.socketId === null)) {
       room.emptySince = Date.now();
     }
+    // Plus personne pour regarder : on suspend minuteries et robots.
+    this.armTimers(room);
     this.broadcast(room, []);
   }
 
@@ -431,14 +443,7 @@ export class RoomManager {
     if (!room) return;
     const player = room.players.find((candidate) => candidate.id === session.playerId);
     if (!player) return;
-    room.players = room.players.filter((candidate) => candidate !== player);
-    if (room.status === 'playing') this.abortGame(room, `${player.name} a quitté la table`);
-    if (room.players.length === 0) {
-      this.destroy(room);
-      return;
-    }
-    if (room.hostId === player.id) room.hostId = room.players[0]!.id;
-    this.broadcast(room, []);
+    this.removePlayer(room, player);
   }
 
   private throttleCreation(socketId: string): void {
@@ -463,6 +468,8 @@ export class RoomManager {
       ready: false,
       away: false,
       isBot: false,
+      standIn: false,
+      standInTimer: null,
       disconnectedAt: null,
     };
     room.players.push(player);
@@ -486,26 +493,39 @@ export class RoomManager {
   /** Recalcule les minuteries et diffuse le nouvel état après chaque action. */
   private afterGameChange(room: Room, events: GameEvent[]): void {
     const game = room.game!;
-    this.clearTimers(room);
-
-    if (room.pausedBy) {
-      this.broadcast(room, events);
-      return;
-    }
-
-    if (game.status === 'finished') {
-      room.status = 'finished';
-    } else if (game.deal.phase === 'over') {
+    if (game.status === 'finished') room.status = 'finished';
+    if (game.deal.phase === 'over' && game.status !== 'finished') {
       for (const player of room.players) player.ready = false;
+    }
+    this.armTimers(room);
+    this.broadcast(room, events);
+  }
+
+  /**
+   * Arme ce qui doit tourner à cet instant : rien pendant une pause, rien
+   * quand plus personne ne regarde, sinon le compte à rebours du tour et, le
+   * cas échéant, le robot dont c'est le tour.
+   */
+  private armTimers(room: Room): void {
+    this.clearTimers(room);
+    if (!room.game || room.status !== 'playing') return;
+    if (room.pausedBy || !this.hasAudience(room)) return;
+
+    if (room.game.deal.phase === 'over') {
       room.nextDealDeadline = Date.now() + NEXT_DEAL_DELAY_MS;
       room.nextDealTimer = setTimeout(() => this.beginNextDeal(room), NEXT_DEAL_DELAY_MS);
-    } else {
-      room.turnDeadline = Date.now() + TURN_TIMEOUT_MS;
-      room.turnTimer = setTimeout(() => this.autoPlay(room), TURN_TIMEOUT_MS);
-      this.scheduleBot(room);
+      return;
     }
+    room.turnDeadline = Date.now() + TURN_TIMEOUT_MS;
+    room.turnTimer = setTimeout(() => this.autoPlay(room), TURN_TIMEOUT_MS);
+    this.scheduleBot(room);
+  }
 
-    this.broadcast(room, events);
+  /** Successeur de l'hôte qui s'en va : un humain de préférence. */
+  private nextHost(room: Room, leaving: ServerPlayer): string {
+    const others = room.players.filter((candidate) => candidate !== leaving);
+    const human = others.find((candidate) => !candidate.isBot);
+    return (human ?? others[0])?.id ?? leaving.id;
   }
 
   private beginNextDeal(room: Room): void {
@@ -537,13 +557,63 @@ export class RoomManager {
     }
   }
 
-  private abortGame(room: Room, reason: string): void {
-    this.clearTimers(room);
-    this.dropPause(room);
-    room.game = null;
-    room.status = 'lobby';
-    for (const player of room.players) player.ready = false;
-    this.noticeAll(room, `Partie interrompue : ${reason}`, 'error');
+  /**
+   * Départ définitif d'un joueur.
+   *
+   * En salon, la place se libère. En partie, elle devient celle d'un robot :
+   * une belote ne se joue pas à trois, mais abandonner la partie des trois
+   * autres parce que l'un s'en va serait pire que de la finir avec un
+   * remplaçant.
+   */
+  private removePlayer(room: Room, player: ServerPlayer): void {
+    if (room.pausedBy === player.id) this.resume(room);
+    this.endStandIn(player);
+
+    if (room.status === 'playing') {
+      player.isBot = true;
+      player.socketId = null;
+      // Le jeton part avec le joueur : la place ne lui appartient plus.
+      player.token = randomUUID();
+      if (room.hostId === player.id) room.hostId = this.nextHost(room, player);
+      this.noticeAll(room, `${player.name} a quitté la table, un robot prend sa place`, 'info');
+      this.armTimers(room);
+      this.broadcast(room, []);
+      return;
+    }
+
+    room.players = room.players.filter((candidate) => candidate !== player);
+    if (room.players.length === 0) {
+      this.destroy(room);
+      return;
+    }
+    if (room.hostId === player.id) room.hostId = this.nextHost(room, player);
+    this.broadcast(room, []);
+  }
+
+  /** Un robot prend la main du joueur déconnecté. */
+  private beginStandIn(room: Room, player: ServerPlayer): void {
+    player.standInTimer = null;
+    if (player.socketId !== null || room.status !== 'playing') return;
+    player.standIn = true;
+    this.noticeAll(room, `${player.name} est déconnecté, un robot joue à sa place`, 'info');
+    this.armTimers(room);
+    this.broadcast(room, []);
+  }
+
+  private endStandIn(player: ServerPlayer): void {
+    if (player.standInTimer) clearTimeout(player.standInTimer);
+    player.standInTimer = null;
+    player.standIn = false;
+  }
+
+  /** Un siège piloté par le serveur : robot en titre ou remplaçant. */
+  private isAutomated(player: ServerPlayer | undefined): boolean {
+    return Boolean(player && (player.isBot || player.standIn));
+  }
+
+  /** Au moins un joueur suit la partie depuis un écran. */
+  private hasAudience(room: Room): boolean {
+    return room.players.some((player) => player.socketId !== null);
   }
 
   /**
@@ -555,8 +625,7 @@ export class RoomManager {
     if (!room.game || room.status !== 'playing' || room.pausedBy) return;
     const { deal } = room.game;
     if (deal.phase === 'over') return;
-    const player = room.players.find((candidate) => candidate.seat === deal.turn);
-    if (!player?.isBot) return;
+    if (!this.isAutomated(room.players.find((candidate) => candidate.seat === deal.turn))) return;
     room.botTimer = setTimeout(() => this.playBot(room), thinkingDelay(Math.random));
   }
 
@@ -566,7 +635,7 @@ export class RoomManager {
     const { deal } = room.game;
     const seat = deal.turn;
     const player = room.players.find((candidate) => candidate.seat === seat);
-    if (!player?.isBot || deal.phase === 'over') return;
+    if (!this.isAutomated(player) || deal.phase === 'over') return;
 
     const view = viewFor(room.game, seat);
     try {
@@ -597,12 +666,8 @@ export class RoomManager {
     room.pauseUntil = null;
     if (room.pauseTimer) clearTimeout(room.pauseTimer);
     room.pauseTimer = null;
-    if (room.game && room.status === 'playing') {
-      // Recalcule l'échéance du tour et diffuse dans la foulée.
-      this.afterGameChange(room, []);
-    } else {
-      this.broadcast(room, []);
-    }
+    this.armTimers(room);
+    this.broadcast(room, []);
   }
 
   private dropPause(room: Room): void {
@@ -645,11 +710,12 @@ export class RoomManager {
       id: player.id,
       name: player.name,
       seat: player.seat,
-      connected: player.isBot || player.socketId !== null,
+      connected: player.isBot || player.standIn || player.socketId !== null,
       isHost: player.id === room.hostId,
       readyForNextDeal: player.ready,
       away: player.away,
       isBot: player.isBot,
+      standIn: player.standIn,
     }));
     return {
       code: room.code,
@@ -700,6 +766,7 @@ export class RoomManager {
   private destroy(room: Room): void {
     this.clearTimers(room);
     this.dropPause(room);
+    for (const player of room.players) this.endStandIn(player);
     this.rooms.delete(room.code);
   }
 

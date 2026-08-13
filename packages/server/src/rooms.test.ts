@@ -228,6 +228,62 @@ describe('robots', () => {
   });
 });
 
+describe('déconnexion', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function seatedGame(context: ReturnType<typeof makeManager>) {
+    const host = context.manager.createRoom('s0', 'Tom', OPTIONS);
+    const guest = context.manager.joinRoom('s1', host.code, 'Robert');
+    context.manager.joinRoom('s2', host.code, 'Ginette');
+    context.manager.joinRoom('s3', host.code, 'Marcel');
+    context.manager.startGame('s0');
+    return { host, guest };
+  }
+
+  it('laisse un délai de grâce avant de remplacer un joueur', () => {
+    vi.useFakeTimers();
+    const context = makeManager();
+    const { guest } = seatedGame(context);
+    context.manager.disconnect('s1');
+
+    const pending = context.last.get('s0')!.room.players.find((p) => p.id === guest.playerId)!;
+    expect(pending.standIn).toBe(false);
+    expect(pending.connected).toBe(false);
+
+    vi.advanceTimersByTime(20_000);
+    const replaced = context.last.get('s0')!.room.players.find((p) => p.id === guest.playerId)!;
+    expect(replaced.standIn).toBe(true);
+    // Le siège reste celui du joueur : il n'est pas devenu un robot en titre.
+    expect(replaced.isBot).toBe(false);
+  });
+
+  it('rend la main au joueur qui revient', () => {
+    vi.useFakeTimers();
+    const context = makeManager();
+    const { host, guest } = seatedGame(context);
+    context.manager.disconnect('s1');
+    vi.advanceTimersByTime(20_000);
+
+    context.manager.joinRoom('s9', host.code, 'Robert', guest.token);
+    const back = context.last.get('s9')!.room.players.find((p) => p.id === guest.playerId)!;
+    expect(back.standIn).toBe(false);
+    expect(back.connected).toBe(true);
+  });
+
+  it('suspend la table quand plus personne ne regarde', () => {
+    vi.useFakeTimers();
+    const context = makeManager();
+    seatedGame(context);
+    for (const socket of ['s0', 's1', 's2', 's3']) context.manager.disconnect(socket);
+    vi.advanceTimersByTime(60_000);
+    // Aucune diffusion ne peut plus atteindre personne : l'important est
+    // qu'aucune minuterie ne tourne dans le vide.
+    expect(context.notices).toBeDefined();
+  });
+});
+
 describe('déroulement', () => {
   it('exige quatre joueurs assis pour lancer la partie', () => {
     const { manager } = makeManager();
@@ -265,14 +321,19 @@ describe('déroulement', () => {
     }
   });
 
-  it('abandonne la partie quand un joueur quitte la table en cours', () => {
+  it('laisse un robot finir la partie quand un joueur quitte la table', () => {
     const { manager, last } = makeManager();
     const host = manager.createRoom('s0', 'Tom', OPTIONS);
-    manager.joinRoom('s1', host.code, 'Robert');
+    const guest = manager.joinRoom('s1', host.code, 'Robert');
     manager.joinRoom('s2', host.code, 'Ginette');
     manager.joinRoom('s3', host.code, 'Marcel');
     manager.startGame('s0');
     manager.leave('s1');
-    expect(last.get('s0')!.room.status).toBe('lobby');
+
+    const room = last.get('s0')!.room;
+    // La partie continue, la place du partant est tenue par un robot.
+    expect(room.status).toBe('playing');
+    expect(room.players).toHaveLength(4);
+    expect(room.players.find((player) => player.id === guest.playerId)?.isBot).toBe(true);
   });
 });

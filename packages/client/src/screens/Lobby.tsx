@@ -204,6 +204,11 @@ function SeatRow({
           HÔTE
         </span>
       )}
+      {player.standIn && (
+        <span className="text-[10px] font-bold" style={{ color: 'var(--color-danger)' }}>
+          REMPLACÉ
+        </span>
+      )}
       {!player.connected && (
         <span className="text-[10px] font-bold" style={{ color: 'var(--color-danger)' }}>
           ABSENT

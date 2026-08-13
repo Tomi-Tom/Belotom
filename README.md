@@ -36,7 +36,7 @@ npm install
 npm run dev          # serveur sur :3001 + client sur :5173
 ```
 
-Puis ouvrir http://localhost:5173. Pour jouer à moins de quatre, le salon propose **« + Robot »** sur chaque place libre : les robots sont tenus par le serveur, ils ne voient que leur propre main et jouent tout seuls.
+Puis ouvrir http://localhost:5173. Pour jouer à moins de quatre, le salon propose **« + Robot »** sur chaque place libre : les robots sont tenus par le serveur, ils ne voient que leur propre main et jouent tout seuls. Un robot prend aussi la main d'un joueur déconnecté au bout de quinze secondes, et la lui rend dès son retour.
 
 ## En ligne
 

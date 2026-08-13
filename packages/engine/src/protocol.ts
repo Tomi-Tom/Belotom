@@ -24,6 +24,8 @@ export interface PlayerInfo {
   away: boolean;
   /** Vrai quand la place est tenue par un robot. */
   isBot: boolean;
+  /** Vrai quand un robot joue à la place d'un joueur déconnecté. */
+  standIn: boolean;
 }
 
 export interface RoomView {
