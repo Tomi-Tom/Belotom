@@ -77,6 +77,9 @@ export const startGame = () => run(() => request<'room:start', null>('room:start
 
 export const rematch = () => run(() => request<'room:rematch', null>('room:rematch', {}));
 
+export const setAway = (away: boolean) =>
+  run(() => request<'room:away', null>('room:away', { away }));
+
 export const playCard = (card: Card) =>
   runOnce(() => request<'game:play', null>('game:play', { card }));
 

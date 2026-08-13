@@ -237,6 +237,60 @@ export function GameOver({
   );
 }
 
+/** Table en pause : quelqu'un s'est absenté, personne ne joue à sa place. */
+export function PausedOverlay({
+  room,
+  isMe,
+  onResume,
+}: {
+  room: RoomView;
+  isMe: boolean;
+  onResume: () => void;
+}) {
+  const seconds = useCountdown(room.pauseUntil);
+  const who = room.players.find((player) => player.id === room.pausedBy)?.name ?? 'Un joueur';
+  const minutes = seconds === null ? null : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+  return (
+    <Backdrop>
+      <motion.div
+        initial={{ y: 20, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={SPRING.badge}
+        className="glass w-[min(24rem,92vw)] rounded-3xl p-7 text-center"
+      >
+        <p className="text-4xl" aria-hidden>
+          ⏸
+        </p>
+        <h2 className="mt-3 text-2xl font-bold">
+          {isMe ? 'Vous vous êtes absenté' : `${who} s’est absenté`}
+        </h2>
+        <p className="mt-2 text-sm" style={{ color: 'var(--text-mid)' }}>
+          La partie attend. Personne ne joue à sa place.
+        </p>
+        {minutes && (
+          <p className="tnum mt-4 text-3xl font-bold" style={{ color: 'var(--gold)' }}>
+            {minutes}
+          </p>
+        )}
+        <p className="mt-1 text-xs" style={{ color: 'var(--text-lo)' }}>
+          reprise automatique
+        </p>
+        {isMe && (
+          <button
+            type="button"
+            onClick={onResume}
+            className="mt-6 w-full rounded-2xl px-4 py-3 text-sm font-bold text-black transition hover:brightness-110"
+            style={{ background: 'var(--gold)' }}
+          >
+            Je suis de retour
+          </button>
+        )}
+      </motion.div>
+    </Backdrop>
+  );
+}
+
 function Backdrop({ children }: { children: React.ReactNode }) {
   return (
     <motion.div

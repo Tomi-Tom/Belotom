@@ -20,6 +20,8 @@ export interface PlayerInfo {
   isHost: boolean;
   /** Vrai quand le joueur a validé la fin de manche et attend la suivante. */
   readyForNextDeal: boolean;
+  /** Vrai quand le joueur s'est déclaré absent et a mis la table en pause. */
+  away: boolean;
 }
 
 export interface RoomView {
@@ -34,6 +36,10 @@ export interface RoomView {
   turnDurationMs: number;
   /** Horodatage (ms) du passage automatique à la donne suivante. */
   nextDealDeadline: number | null;
+  /** Identifiant public du joueur qui a mis la table en pause, s'il y en a un. */
+  pausedBy: string | null;
+  /** Horodatage (ms) de la reprise automatique après une pause. */
+  pauseUntil: number | null;
 }
 
 export interface SyncPayload {
@@ -75,6 +81,8 @@ export interface ClientToServerEvents {
   /** Ramène une table dont la partie est finie au salon, pour une revanche. */
   'room:rematch': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
   'room:leave': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
+  /** Met la table en pause le temps d'une absence, ou reprend la partie. */
+  'room:away': (payload: { away: boolean }, ack: (result: Ack<null>) => void) => void;
   'game:bid': (
     payload: { action: 'take' | 'pass'; suit?: Suit },
     ack: (result: Ack<null>) => void,

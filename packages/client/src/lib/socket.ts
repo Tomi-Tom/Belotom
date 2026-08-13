@@ -6,10 +6,23 @@ import type { Ack, ClientToServerEvents, ServerToClientEvents } from '@belotom/e
 
 export type BelotomSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
-// En développement, Vite relaie /socket.io vers le serveur ; en production le
-// client est servi par ce même serveur. Dans les deux cas, l'origine courante
-// est la bonne cible.
-export const socket: BelotomSocket = io({ autoConnect: true, transports: ['websocket', 'polling'] });
+/**
+ * Chemin du canal temps réel.
+ *
+ * En développement, Vite relaie `/socket.io` vers le serveur local. En
+ * production, la même origine sert le client ; le chemin est configurable par
+ * `VITE_SOCKET_PATH` pour les hébergements en fonctions, où le canal vit sous
+ * la route de la fonction (`/api/socket/socket.io`).
+ */
+const path = import.meta.env.VITE_SOCKET_PATH ?? '/socket.io';
+
+// `websocket` d'abord : le repli en long-polling ne survit pas à un
+// hébergement sans état partagé entre requêtes.
+export const socket: BelotomSocket = io({
+  path,
+  autoConnect: true,
+  transports: ['websocket'],
+});
 
 type Events = ClientToServerEvents;
 

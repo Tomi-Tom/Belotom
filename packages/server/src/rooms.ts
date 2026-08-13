@@ -38,6 +38,11 @@ const TURN_TIMEOUT_MS = 45_000;
 const NEXT_DEAL_DELAY_MS = 10_000;
 /** Une table sans aucun joueur connecté est recyclée au bout de ce délai. */
 const EMPTY_ROOM_TTL_MS = 15 * 60_000;
+/**
+ * Durée maximale d'une absence. Au-delà, la partie reprend seule : mieux vaut
+ * jouer une carte à la place d'un joueur parti que bloquer trois personnes.
+ */
+const PAUSE_MS = 3 * 60_000;
 /** Garde-fous contre la création de tables en boucle. */
 const MAX_ROOMS = 500;
 const MAX_ROOMS_PER_SOCKET_PER_MINUTE = 5;
@@ -58,6 +63,7 @@ interface ServerPlayer {
   seat: Seat | null;
   socketId: string | null;
   ready: boolean;
+  away: boolean;
   disconnectedAt: number | null;
 }
 
@@ -72,6 +78,9 @@ interface Room {
   turnDeadline: number | null;
   nextDealTimer: NodeJS.Timeout | null;
   nextDealDeadline: number | null;
+  pausedBy: string | null;
+  pauseUntil: number | null;
+  pauseTimer: NodeJS.Timeout | null;
   emptySince: number | null;
 }
 
@@ -154,6 +163,9 @@ export class RoomManager {
       turnDeadline: null,
       nextDealTimer: null,
       nextDealDeadline: null,
+      pausedBy: null,
+      pauseUntil: null,
+      pauseTimer: null,
       emptySince: null,
     };
     const player = this.addPlayer(room, socketId, sanitizeName(name));
@@ -244,6 +256,33 @@ export class RoomManager {
     this.broadcast(room, []);
   }
 
+  /**
+   * Absence déclarée : la table s'arrête au lieu de jouer à la place du joueur.
+   * Seul l'absent peut reprendre, et la pause se lève d'elle-même au bout de
+   * trois minutes pour ne pas retenir les autres indéfiniment.
+   */
+  setAway(socketId: string, away: boolean): void {
+    const { room, player } = this.requireSession(socketId);
+    if (room.status !== 'playing') throw new RoomError('Aucune partie en cours');
+
+    if (away) {
+      if (room.pausedBy) throw new RoomError('La partie est déjà en pause');
+      player.away = true;
+      room.pausedBy = player.id;
+      room.pauseUntil = Date.now() + PAUSE_MS;
+      this.clearTimers(room);
+      room.pauseTimer = setTimeout(() => this.resume(room), PAUSE_MS);
+      this.noticeAll(room, `${player.name} s’absente un instant`, 'info');
+      this.broadcast(room, []);
+      return;
+    }
+
+    if (room.pausedBy !== player.id) {
+      throw new RoomError('Seul le joueur absent peut reprendre la partie');
+    }
+    this.resume(room);
+  }
+
   bid(socketId: string, action: 'take' | 'pass', suit?: Suit): void {
     if (action !== 'take' && action !== 'pass') throw new RoomError('Enchère invalide');
     const chosen = suit === undefined ? undefined : sanitizeSuit(suit);
@@ -289,6 +328,7 @@ export class RoomManager {
     if (!player) return;
 
     room.players = room.players.filter((candidate) => candidate !== player);
+    if (room.pausedBy === player.id) this.resume(room);
     if (room.status === 'playing') {
       // Une table de belote ne se joue pas à trois : la partie est abandonnée.
       this.abortGame(room, `${player.name} a quitté la table`);
@@ -374,6 +414,7 @@ export class RoomManager {
       seat,
       socketId,
       ready: false,
+      away: false,
       disconnectedAt: null,
     };
     room.players.push(player);
@@ -398,6 +439,11 @@ export class RoomManager {
   private afterGameChange(room: Room, events: GameEvent[]): void {
     const game = room.game!;
     this.clearTimers(room);
+
+    if (room.pausedBy) {
+      this.broadcast(room, events);
+      return;
+    }
 
     if (game.status === 'finished') {
       room.status = 'finished';
@@ -444,10 +490,36 @@ export class RoomManager {
 
   private abortGame(room: Room, reason: string): void {
     this.clearTimers(room);
+    this.dropPause(room);
     room.game = null;
     room.status = 'lobby';
     for (const player of room.players) player.ready = false;
     this.noticeAll(room, `Partie interrompue : ${reason}`, 'error');
+  }
+
+  /** Lève la pause et relance les minuteries de jeu. */
+  private resume(room: Room): void {
+    if (!room.pausedBy) return;
+    const player = room.players.find((candidate) => candidate.id === room.pausedBy);
+    if (player) player.away = false;
+    room.pausedBy = null;
+    room.pauseUntil = null;
+    if (room.pauseTimer) clearTimeout(room.pauseTimer);
+    room.pauseTimer = null;
+    if (room.game && room.status === 'playing') {
+      // Recalcule l'échéance du tour et diffuse dans la foulée.
+      this.afterGameChange(room, []);
+    } else {
+      this.broadcast(room, []);
+    }
+  }
+
+  private dropPause(room: Room): void {
+    if (room.pauseTimer) clearTimeout(room.pauseTimer);
+    room.pauseTimer = null;
+    room.pausedBy = null;
+    room.pauseUntil = null;
+    for (const player of room.players) player.away = false;
   }
 
   private clearTimers(room: Room): void {
@@ -483,6 +555,7 @@ export class RoomManager {
       connected: player.socketId !== null,
       isHost: player.id === room.hostId,
       readyForNextDeal: player.ready,
+      away: player.away,
     }));
     return {
       code: room.code,
@@ -493,6 +566,8 @@ export class RoomManager {
       turnDeadline: room.turnDeadline,
       turnDurationMs: TURN_TIMEOUT_MS,
       nextDealDeadline: room.nextDealDeadline,
+      pausedBy: room.pausedBy,
+      pauseUntil: room.pauseUntil,
     };
   }
 
@@ -530,6 +605,7 @@ export class RoomManager {
 
   private destroy(room: Room): void {
     this.clearTimers(room);
+    this.dropPause(room);
     this.rooms.delete(room.code);
   }
 

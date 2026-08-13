@@ -6,10 +6,10 @@ import { BiddingPanel } from '../components/BiddingPanel.js';
 import { Hand } from '../components/Hand.js';
 import { Hud } from '../components/Hud.js';
 import { LastTrick } from '../components/LastTrick.js';
-import { DealSummary, GameOver } from '../components/Overlays.js';
+import { DealSummary, GameOver, PausedOverlay } from '../components/Overlays.js';
 import { SeatPanel } from '../components/SeatPanel.js';
 import { TrickArea } from '../components/TrickArea.js';
-import { bid, leaveRoom, playCard, readyForNextDeal, rematch } from '../lib/actions.js';
+import { bid, leaveRoom, playCard, readyForNextDeal, rematch, setAway } from '../lib/actions.js';
 import { positionOf, useMetrics } from '../lib/layout.js';
 import { refusalReason } from '../lib/refusal.js';
 import { useStore } from '../lib/store.js';
@@ -39,7 +39,7 @@ export function Table({ room }: { room: RoomView }) {
   const isHost = room.players.find((player) => player.id === playerId)?.isHost ?? false;
   const trickCards = heldTrick ? heldTrick.cards : deal.trick;
   const myTurn = deal.turn === mySeat && deal.phase === 'playing' && !syncing;
-  const dealOver = deal.phase === 'over' && game.status === 'playing';
+  const dealOver = deal.phase === 'over' && game.status === 'playing' && !room.pausedBy;
 
   const seatOf = (position: 'left' | 'top' | 'right'): Seat => {
     const delta = { right: 1, top: 2, left: 3 }[position];
@@ -77,7 +77,13 @@ export function Table({ room }: { room: RoomView }) {
 
   return (
     <div className="felt relative flex h-full flex-col overflow-hidden">
-      <Hud room={room} game={game} compact={metrics.compact} onLeave={() => void leaveRoom()} />
+      <Hud
+        room={room}
+        game={game}
+        compact={metrics.compact}
+        onLeave={() => void leaveRoom()}
+        onAway={() => void setAway(true)}
+      />
 
       {/* Sur mobile l'encart du dernier pli devient un bandeau sous la barre de
           score : il reste visible en permanence, sans empiéter sur le tapis. */}
@@ -163,6 +169,14 @@ export function Table({ room }: { room: RoomView }) {
       </footer>
 
       <AnimatePresence>
+        {room.pausedBy && (
+          <PausedOverlay
+            key="paused"
+            room={room}
+            isMe={room.pausedBy === playerId}
+            onResume={() => void setAway(false)}
+          />
+        )}
         {dealOver && (
           <DealSummary
             key="summary"

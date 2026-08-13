@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "VITE_SOCKET_PATH=/api/socket/socket.io npm run build -w @belotom/client",
+  "outputDirectory": "packages/client/dist",
+  "functions": {
+    "api/socket.ts": {
+      "maxDuration": 300
+    }
+  },
+  "rewrites": [{ "source": "/api/socket/socket.io/:path*", "destination": "/api/socket" }]
+}

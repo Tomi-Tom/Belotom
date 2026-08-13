@@ -25,6 +25,7 @@ export function App() {
   const pushNotice = useStore((state) => state.pushNotice);
   const connected = useStore((state) => state.connected);
   const [code, setCode] = useState(readCode);
+  const [sessionEpoch, setSessionEpoch] = useState(0);
   const queue = useMemo(() => createSyncQueue(), []);
 
   useEffect(() => {
@@ -41,7 +42,13 @@ export function App() {
     const onSync = (payload: SyncPayload) => queue.push(payload);
     const onNotice = ({ message, tone }: { message: string; tone: 'info' | 'error' }) =>
       pushNotice(message, tone);
-    const onConnect = () => setConnected(true);
+    // Chaque reconnexion ouvre un socket neuf, que le serveur ne rattache à
+    // aucun joueur : il faut se réinscrire à la table, sinon on reste connecté
+    // sans plus rien recevoir. `sessionEpoch` déclenche cette reprise.
+    const onConnect = () => {
+      setConnected(true);
+      setSessionEpoch((epoch) => epoch + 1);
+    };
     const onDisconnect = () => setConnected(false);
 
     socket.on('sync', onSync);
@@ -57,14 +64,14 @@ export function App() {
     };
   }, [queue, pushNotice, setConnected]);
 
-  // Reprise automatique : on ne rejoint tout seul que si l'on a déjà une place
-  // à cette table et un pseudo connu.
+  // Reprise automatique, au chargement comme après une coupure : on ne rejoint
+  // tout seul que si l'on a déjà une place à cette table et un pseudo connu.
   useEffect(() => {
-    if (!connected || room || !code) return;
+    if (!connected || !code) return;
     const name = loadName();
     if (!name || !loadToken(code)) return;
     void joinRoom(code, name);
-  }, [connected, room, code]);
+  }, [connected, code, sessionEpoch]);
 
   const screen = !room ? (
     <Home initialCode={code} />

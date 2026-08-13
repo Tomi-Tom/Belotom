@@ -124,6 +124,49 @@ describe('garde-fous de ressources', () => {
   });
 });
 
+describe('absence', () => {
+  function seatedGame() {
+    const context = makeManager();
+    const host = context.manager.createRoom('s0', 'Tom', OPTIONS);
+    const guest = context.manager.joinRoom('s1', host.code, 'Robert');
+    context.manager.joinRoom('s2', host.code, 'Ginette');
+    context.manager.joinRoom('s3', host.code, 'Marcel');
+    context.manager.startGame('s0');
+    return { ...context, host, guest };
+  }
+
+  it('arrête le compte à rebours du tour quand un joueur s’absente', () => {
+    const { manager, last, guest } = seatedGame();
+    manager.setAway('s1', true);
+    const view = last.get('s0')!.room;
+    expect(view.pausedBy).toBe(guest.playerId);
+    expect(view.turnDeadline).toBeNull();
+    expect(view.players.find((player) => player.id === guest.playerId)?.away).toBe(true);
+  });
+
+  it('réserve la reprise au joueur absent', () => {
+    const { manager } = seatedGame();
+    manager.setAway('s1', true);
+    expect(() => manager.setAway('s0', false)).toThrow(/absent/);
+    manager.setAway('s1', false);
+  });
+
+  it('relance le compte à rebours au retour', () => {
+    const { manager, last } = seatedGame();
+    manager.setAway('s1', true);
+    manager.setAway('s1', false);
+    const view = last.get('s0')!.room;
+    expect(view.pausedBy).toBeNull();
+    expect(view.turnDeadline).not.toBeNull();
+  });
+
+  it('refuse une seconde pause tant que la première dure', () => {
+    const { manager } = seatedGame();
+    manager.setAway('s1', true);
+    expect(() => manager.setAway('s2', true)).toThrow(/déjà en pause/);
+  });
+});
+
 describe('déroulement', () => {
   it('exige quatre joueurs assis pour lancer la partie', () => {
     const { manager } = makeManager();

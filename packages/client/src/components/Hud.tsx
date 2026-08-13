@@ -11,9 +11,10 @@ interface HudProps {
   game: GameView;
   compact: boolean;
   onLeave: () => void;
+  onAway: () => void;
 }
 
-export function Hud({ room, game, compact, onLeave }: HudProps) {
+export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
   const theme = useStore((state) => state.deckTheme);
   const setTheme = useStore((state) => state.setDeckTheme);
   const pushNotice = useStore((state) => state.pushNotice);
@@ -98,6 +99,17 @@ export function Hud({ room, game, compact, onLeave }: HudProps) {
 
   const buttons = (
     <div className="flex items-center gap-2">
+      {game.status === 'playing' && !room.pausedBy && (
+        <button
+          type="button"
+          onClick={onAway}
+          className="glass grid size-11 place-items-center rounded-xl text-base transition hover:brightness-125"
+          title="M’absenter — la table vous attend au lieu de jouer à votre place"
+        >
+          <span aria-hidden>⏸</span>
+          <span className="sr-only">M’absenter</span>
+        </button>
+      )}
       <button
         type="button"
         onClick={() => setTheme(theme === 'classic' ? 'four' : 'classic')}
