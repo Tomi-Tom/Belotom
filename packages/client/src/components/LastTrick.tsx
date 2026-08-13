@@ -9,6 +9,7 @@ import {
   type Suit,
 } from '@belotom/engine';
 
+import { SPRING } from '../anim/tokens.js';
 import { positionOf } from '../lib/layout.js';
 import { Card } from './Card.js';
 
@@ -91,7 +92,7 @@ export function LastTrick({
                     card={played.card}
                     width={width}
                     trump={trump !== null && suitOf(played.card) === trump}
-                    transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+                    transition={SPRING.collect}
                     style={
                       won
                         ? { boxShadow: '0 0 0 2px var(--gold), var(--shadow-card)' }

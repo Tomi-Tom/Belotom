@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 
 import { teamOf, type PlayerInfo, type Seat, type Suit } from '@belotom/engine';
 
+import { DEAL_STAGGER, SPRING } from '../anim/tokens.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import type { Position } from '../lib/layout.js';
 import { useStore } from '../lib/store.js';
@@ -55,7 +56,7 @@ export function SeatPanel({
         <motion.span
           initial={{ scale: 0.5, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 420, damping: 20 }}
+          transition={SPRING.badge}
           className="flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-[11px] leading-none font-bold tracking-[0.04em]"
           style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}
         >
@@ -143,7 +144,7 @@ export function SeatPanel({
               }}
               initial={{ opacity: 0, scale: 0.7 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ type: 'spring', stiffness: 340, damping: 30, delay: index * 0.055 }}
+              transition={{ ...SPRING.card, delay: index * DEAL_STAGGER }}
             />
           );
         })}

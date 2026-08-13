@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { teamOf, type DealResult, type GameView, type RoomView, type TeamId } from '@belotom/engine';
 
+import { ANNOUNCEMENT_MS, NOTICE_MS, SPRING } from '../anim/tokens.js';
 import { suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
 
@@ -258,7 +259,7 @@ export function Announcements() {
   useEffect(() => {
     if (announcements.length === 0) return;
     const last = announcements[announcements.length - 1]!;
-    const id = setTimeout(() => dismiss(last.id), 2200);
+    const id = setTimeout(() => dismiss(last.id), ANNOUNCEMENT_MS);
     return () => clearTimeout(id);
   }, [announcements, dismiss]);
 
@@ -275,7 +276,7 @@ export function Announcements() {
             initial={{ y: -16, opacity: 0, scale: 0.9 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: -10, opacity: 0, scale: 0.95 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+            transition={SPRING.badge}
             className="glass rounded-full px-4 py-1.5 text-center"
             style={
               announcement.tone === 'gold'
@@ -304,7 +305,7 @@ export function Notices() {
   useEffect(() => {
     if (notices.length === 0) return;
     const first = notices[0]!;
-    const id = setTimeout(() => dismiss(first.id), 3600);
+    const id = setTimeout(() => dismiss(first.id), NOTICE_MS);
     return () => clearTimeout(id);
   }, [notices, dismiss]);
 

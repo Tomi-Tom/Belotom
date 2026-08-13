@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 
 import { teamOf, type GameView, type RoomView } from '@belotom/engine';
 
+import { SPRING } from '../anim/tokens.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
 
@@ -188,7 +189,7 @@ function ScoreCell({
         key={value}
         initial={{ scale: 1.25 }}
         animate={{ scale: 1 }}
-        transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+        transition={SPRING.score}
         className="tnum block text-[28px] leading-none font-bold"
       >
         {value}

@@ -21,15 +21,8 @@ import {
   type SyncPayload,
 } from '@belotom/engine';
 
+import { HOLD } from '../anim/tokens.js';
 import { loadDeckTheme, saveDeckTheme, type DeckTheme } from './identity.js';
-
-/** Temps pendant lequel chaque étape reste lisible avant la suivante. */
-export const HOLD = {
-  dealStart: 1200,
-  contract: 850,
-  trick: 1500,
-  belote: 700,
-} as const;
 
 export interface Notice {
   id: number;

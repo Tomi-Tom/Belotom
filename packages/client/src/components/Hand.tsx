@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { sortHand, suitOf, type Card as CardId, type Suit } from '@belotom/engine';
 
+import { DEAL_STAGGER, REFUSAL_SHAKE_MS, SPRING } from '../anim/tokens.js';
 import { fanTransform } from '../lib/layout.js';
 import { Card } from './Card.js';
 
@@ -39,7 +40,7 @@ export function Hand({
 
   const refuse = (card: CardId) => {
     setRefused(card);
-    setTimeout(() => setRefused((current) => (current === card ? null : current)), 420);
+    setTimeout(() => setRefused((current) => (current === card ? null : current)), REFUSAL_SHAKE_MS);
     onRefuse(card);
   };
 
@@ -81,12 +82,7 @@ export function Hand({
               // Aucune sortie : la carte jouée doit voyager vers le centre par
               // son `layoutId`, pas s'effacer sur place.
               whileHover={isPlayable ? { y: lift - 22, scale: 1.04, zIndex: 40 } : undefined}
-              transition={{
-                type: 'spring',
-                stiffness: 340,
-                damping: 30,
-                delay: index * 0.055,
-              }}
+              transition={{ ...SPRING.card, delay: index * DEAL_STAGGER }}
             />
           );
         })}

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 
 import { suitOf, type Card as CardId, type PlayedCard, type Seat, type Suit } from '@belotom/engine';
 
+import { SPRING } from '../anim/tokens.js';
 import { suitLabel, suitSymbol } from '../lib/cards.js';
 import { positionOf, type Position } from '../lib/layout.js';
 import { Card, CardBack } from './Card.js';
@@ -142,7 +143,7 @@ export function TrickArea({
                 opacity: 1,
                 scale: isWinner ? 1.08 : 1,
               }}
-              transition={{ type: 'spring', stiffness: 280, damping: 26 }}
+              transition={SPRING.flight}
             >
               <Card
                 card={played.card}
