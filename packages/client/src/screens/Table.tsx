@@ -74,6 +74,7 @@ export function Table({ room }: { room: RoomView }) {
       deadline={room.turnDeadline}
       turnDurationMs={room.turnDurationMs}
       dealOrder={dealOrder(seat)}
+      firstSpeaker={deal.phase === 'bidding' && seat === nextSeat(deal.dealer)}
       beloteHere={deal.beloteSeat === seat}
     />
   );
@@ -148,7 +149,7 @@ export function Table({ room }: { room: RoomView }) {
           {seatPanel(seatOf('right'))}
         </div>
 
-        <div style={{ gridArea: '2 / 2 / 3 / 3' }} className="grid place-items-center">
+        <div style={{ gridArea: '2 / 2 / 3 / 3' }} className="relative grid place-items-center">
           <TrickArea
             cards={trickCards}
             mySeat={mySeat}
@@ -157,23 +158,27 @@ export function Table({ room }: { room: RoomView }) {
             dealKey={dealKey}
             winner={heldTrick ? heldTrick.winner : null}
             winnerPoints={heldTrick?.points ?? 0}
-            turnedCard={deal.phase === 'bidding' ? deal.turnedCard : null}
           />
-        </div>
 
-        <AnimatePresence>
-          {deal.phase === 'bidding' && (
-            <motion.div key="bidding" className="absolute bottom-2 z-90">
-              <BiddingPanel
-                game={game}
-                players={room.players}
-                onBid={(action, suit) => void bid(action, suit)}
-                onPreviewSuit={setHoveredSuit}
-                busy={deal.turn !== mySeat || syncing}
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
+          {/* Le panneau d'enchères tient dans la case centrale : assez grand
+              pour porter la décision, mais il ne recouvre ni le joueur d'en
+              face ni la main, qu'il faut consulter en même temps. */}
+          <AnimatePresence>
+            {deal.phase === 'bidding' && (
+              <motion.div key="bidding" className="absolute inset-0 z-90 grid place-items-center">
+                <BiddingPanel
+                  game={game}
+                  players={room.players}
+                  cardWidth={metrics.trick * 0.9}
+                  compact={metrics.compact}
+                  onBid={(action, suit) => void bid(action, suit)}
+                  onPreviewSuit={setHoveredSuit}
+                  busy={deal.turn !== mySeat || syncing}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </main>
 
       <footer className="relative z-60 flex shrink-0 flex-col items-center pb-4">

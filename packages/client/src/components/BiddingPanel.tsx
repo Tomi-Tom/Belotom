@@ -2,12 +2,18 @@ import { motion } from 'motion/react';
 
 import { suitOf, SUITS, type GameView, type PlayerInfo, type Suit } from '@belotom/engine';
 
+import { DEAL_DURATION_MS, SPRING } from '../anim/tokens.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
+import { Card, CardBack } from './Card.js';
 
 interface BiddingPanelProps {
   game: GameView;
   players: readonly PlayerInfo[];
+  /** Largeur de la carte retournée présentée dans le panneau. */
+  cardWidth: number;
+  /** En petit écran, le panneau s'empile au lieu de s'étaler. */
+  compact: boolean;
   onBid: (action: 'take' | 'pass', suit?: Suit) => void;
   /**
    * Signale la couleur que le joueur envisage, pour que sa main la lui montre.
@@ -18,7 +24,24 @@ interface BiddingPanelProps {
   busy: boolean;
 }
 
-export function BiddingPanel({ game, players, onBid, onPreviewSuit, busy }: BiddingPanelProps) {
+/**
+ * Panneau d'enchères, au centre du tapis.
+ *
+ * C'est la seule décision de la manche, et elle se prend en regardant deux
+ * choses : la carte retournée et sa propre main. Le panneau accueille donc le
+ * talon et la retourne — inutile de les laisser derrière lui — et occupe le
+ * centre sans jamais descendre sur la main, qu'il faut pouvoir consulter en
+ * même temps.
+ */
+export function BiddingPanel({
+  game,
+  players,
+  cardWidth,
+  compact,
+  onBid,
+  onPreviewSuit,
+  busy,
+}: BiddingPanelProps) {
   const theme = useStore((state) => state.deckTheme);
   const { deal } = game;
   const myTurn = deal.turn === game.seat;
@@ -26,90 +49,126 @@ export function BiddingPanel({ game, players, onBid, onPreviewSuit, busy }: Bidd
   const turnedSuit = deal.turnedCard ? suitOf(deal.turnedCard) : null;
 
   return (
-    // Une seule ligne : le panneau vit au bas du tapis, sous la carte
-    // retournée, et empiler les libellés le ferait grimper jusqu'à elle.
     <motion.div
-      initial={{ y: 24, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      exit={{ y: 16, opacity: 0 }}
-      className="glass flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-2xl px-5 py-3"
+      initial={{ y: 20, opacity: 0, scale: 0.96 }}
+      animate={{ y: 0, opacity: 1, scale: 1 }}
+      exit={{ y: 12, opacity: 0, scale: 0.98 }}
+      transition={SPRING.spotlight}
+      // Talon à gauche, décision à droite : côte à côte, le panneau reste bas
+      // et ne vient jamais recouvrir le joueur d'en face.
+      className={`glass flex items-center rounded-3xl ${
+        compact ? 'flex-col gap-3 px-5 py-4' : 'gap-6 px-7 py-5'
+      }`}
+      style={{ boxShadow: '0 0 0 1px var(--gold), 0 30px 70px -24px rgb(0 0 0 / 0.75)' }}
     >
-      <span className="text-[11px] font-bold tracking-[0.09em]" style={{ color: 'var(--text-lo)' }}>
-        ENCHÈRES · {deal.round === 1 ? '1ᵉʳ TOUR' : '2ᵉ TOUR'}
-      </span>
-
-      {!myTurn && (
-        <span className="text-sm" style={{ color: 'var(--text-mid)' }}>
-          <strong style={{ color: 'var(--text-hi)' }}>{speaker}</strong> réfléchit…
-        </span>
-      )}
-
-      {myTurn && deal.round === 1 && turnedSuit && (
-        <div className="flex items-center gap-2">
-          <span className="text-sm" style={{ color: 'var(--text-mid)' }}>
-            Prendre à <strong style={{ color: 'var(--text-hi)' }}>{suitLabel(turnedSuit)}</strong> ?
-          </span>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => onBid('pass')}
-            className="rounded-xl px-4 py-2 text-sm font-semibold transition hover:brightness-125 disabled:opacity-50"
-            style={{ background: 'var(--color-surface-3)' }}
-          >
-            Passer
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => onBid('take')}
-            className="flex items-center gap-1.5 rounded-xl px-5 py-2 text-sm font-bold text-black transition hover:brightness-110 disabled:opacity-50"
-            style={{ background: 'var(--gold)' }}
-          >
-            Prendre
-            <span
-              className="grid size-6 place-items-center rounded-md bg-white text-lg leading-none"
-              style={{ color: suitColor(turnedSuit, theme) }}
-            >
-              {suitSymbol(turnedSuit)}
-            </span>
-          </button>
+      {/* Le talon et la carte proposée : ce sur quoi porte la décision. */}
+      <div className="flex shrink-0 items-center gap-3">
+        <div className="relative">
+          <CardBack width={cardWidth * 0.92} style={{ rotate: -5 }} />
+          <CardBack
+            width={cardWidth * 0.92}
+            className="absolute inset-0"
+            style={{ rotate: 4, x: 3, y: 2 }}
+          />
         </div>
-      )}
+        {deal.turnedCard && (
+          <motion.div
+            initial={{ rotateY: 180, opacity: 0 }}
+            animate={{ rotateY: 0, opacity: 1 }}
+            transition={{
+              duration: 0.55,
+              delay: DEAL_DURATION_MS / 1000,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            style={{ transformStyle: 'preserve-3d' }}
+          >
+            <Card card={deal.turnedCard} width={cardWidth} />
+          </motion.div>
+        )}
+      </div>
 
-      {myTurn && deal.round === 2 && (
-        <div className="flex items-center gap-2">
-          <span className="text-sm" style={{ color: 'var(--text-mid)' }}>
-            Choisir un atout
-          </span>
-          {SUITS.filter((suit) => suit !== turnedSuit).map((suit) => (
+      <div className="flex flex-col items-center gap-3">
+        <span className="text-[12px] font-bold tracking-[0.14em]" style={{ color: 'var(--gold)' }}>
+          ENCHÈRES · {deal.round === 1 ? 'PREMIER TOUR' : 'SECOND TOUR'}
+        </span>
+
+        {!myTurn && (
+          <p className="text-base" style={{ color: 'var(--text-mid)' }}>
+            <strong style={{ color: 'var(--text-hi)' }}>{speaker}</strong> réfléchit…
+          </p>
+        )}
+
+        {myTurn && deal.round === 1 && turnedSuit && (
+          <>
+            <p className="text-lg" style={{ color: 'var(--text-mid)' }}>
+              Prendre à <strong style={{ color: 'var(--text-hi)' }}>{suitLabel(turnedSuit)}</strong> ?
+            </p>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onBid('pass')}
+                className="rounded-2xl px-7 py-3 text-base font-semibold transition hover:brightness-125 disabled:opacity-50"
+                style={{ background: 'var(--color-surface-3)' }}
+              >
+                Passer
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onBid('take')}
+                className="flex items-center gap-2 rounded-2xl px-8 py-3 text-base font-bold text-black transition hover:brightness-110 disabled:opacity-50"
+                style={{ background: 'var(--gold)' }}
+              >
+                Prendre
+                <span
+                  className="grid size-8 place-items-center rounded-lg bg-white text-2xl leading-none"
+                  style={{ color: suitColor(turnedSuit, theme) }}
+                >
+                  {suitSymbol(turnedSuit)}
+                </span>
+              </button>
+            </div>
+          </>
+        )}
+
+        {myTurn && deal.round === 2 && (
+          <>
+            <p className="text-lg" style={{ color: 'var(--text-mid)' }}>
+              Choisissez un atout
+            </p>
+            <div className="flex items-center gap-3">
+              {SUITS.filter((suit) => suit !== turnedSuit).map((suit) => (
+                <button
+                  key={suit}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onBid('take', suit)}
+                  onMouseEnter={() => onPreviewSuit?.(suit)}
+                  onMouseLeave={() => onPreviewSuit?.(null)}
+                  onFocus={() => onPreviewSuit?.(suit)}
+                  onBlur={() => onPreviewSuit?.(null)}
+                  title={`Prendre à ${suitLabel(suit)}`}
+                  className="grid size-16 place-items-center rounded-2xl bg-white text-4xl leading-none transition hover:scale-105 disabled:opacity-50"
+                  style={{ color: suitColor(suit, theme) }}
+                >
+                  {suitSymbol(suit)}
+                  <span className="sr-only">Prendre à {suitLabel(suit)}</span>
+                </button>
+              ))}
+            </div>
             <button
-              key={suit}
               type="button"
               disabled={busy}
-              onClick={() => onBid('take', suit)}
-              onMouseEnter={() => onPreviewSuit?.(suit)}
-              onMouseLeave={() => onPreviewSuit?.(null)}
-              onFocus={() => onPreviewSuit?.(suit)}
-              onBlur={() => onPreviewSuit?.(null)}
-              title={`Prendre à ${suitLabel(suit)}`}
-              className="grid size-12 place-items-center rounded-xl bg-white text-3xl leading-none transition hover:scale-105 disabled:opacity-50"
-              style={{ color: suitColor(suit, theme) }}
+              onClick={() => onBid('pass')}
+              className="rounded-2xl px-7 py-2.5 text-base font-semibold transition hover:brightness-125 disabled:opacity-50"
+              style={{ background: 'var(--color-surface-3)' }}
             >
-              {suitSymbol(suit)}
-              <span className="sr-only">Prendre à {suitLabel(suit)}</span>
+              Passer
             </button>
-          ))}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => onBid('pass')}
-            className="rounded-xl px-4 py-2 text-sm font-semibold transition hover:brightness-125 disabled:opacity-50"
-            style={{ background: 'var(--color-surface-3)' }}
-          >
-            Passer
-          </button>
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </motion.div>
   );
 }

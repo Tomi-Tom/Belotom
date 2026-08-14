@@ -29,6 +29,8 @@ interface SeatPanelProps {
   turnDurationMs: number;
   /** Rang du siège dans l'ordre de service, pour cadencer la distribution. */
   dealOrder: number;
+  /** Vrai pour le joueur qui ouvre le tour de parole. */
+  firstSpeaker: boolean;
   beloteHere: boolean;
 }
 
@@ -45,6 +47,7 @@ export function SeatPanel({
   deadline,
   turnDurationMs,
   dealOrder,
+  firstSpeaker,
   beloteHere,
 }: SeatPanelProps) {
   const theme = useStore((state) => state.deckTheme);
@@ -55,6 +58,20 @@ export function SeatPanel({
 
   const badges = (
     <div className="flex flex-wrap items-center justify-center gap-1">
+      {/* Qui parle en premier décide de tout l'ordre des enchères : le jeton
+          évite d'avoir à retrouver le donneur pour le déduire. */}
+      {firstSpeaker && (
+        <motion.span
+          initial={{ scale: 0.5, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={SPRING.badge}
+          className="rounded-full px-2 py-0.5 text-[11px] leading-none font-bold"
+          style={{ background: 'var(--color-surface-1)', color: 'var(--text-hi)' }}
+          title="Ouvre le tour de parole"
+        >
+          1ᵉʳ
+        </motion.span>
+      )}
       {isTaker && trump && (
         <motion.span
           initial={{ scale: 0.5, opacity: 0 }}

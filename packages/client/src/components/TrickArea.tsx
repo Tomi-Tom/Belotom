@@ -1,11 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react';
 
-import { suitOf, type Card as CardId, type PlayedCard, type Seat, type Suit } from '@belotom/engine';
+import { suitOf, type PlayedCard, type Seat, type Suit } from '@belotom/engine';
 
-import { DEAL_DURATION_MS, SPRING } from '../anim/tokens.js';
+import { SPRING } from '../anim/tokens.js';
 import { suitLabel, suitSymbol } from '../lib/cards.js';
 import { positionOf, type Position } from '../lib/layout.js';
-import { Card, CardBack } from './Card.js';
+import { Card } from './Card.js';
 
 /** Léger désaxement par siège : on suggère l'orientation sans rendre illisible. */
 const TILT: Record<Position, number> = { bottom: 2, right: -7, top: -3, left: 7 };
@@ -20,8 +20,6 @@ interface TrickAreaProps {
   winner: Seat | null;
   /** Points du pli qu'on vient de remporter, à envoyer vers son gagnant. */
   winnerPoints: number;
-  /** Paquet et carte retournée, visibles pendant les enchères. */
-  turnedCard: CardId | null;
 }
 
 export function TrickArea({
@@ -32,7 +30,6 @@ export function TrickArea({
   dealKey,
   winner,
   winnerPoints,
-  turnedCard,
 }: TrickAreaProps) {
   const reach = { x: width * 1.02, y: width * 0.94 };
 
@@ -85,44 +82,6 @@ export function TrickArea({
           )}
         </AnimatePresence>
       </div>
-
-      <AnimatePresence>
-        {turnedCard && (
-          <Centered key="talon" z={30}>
-            {/* Décalé vers le haut : le panneau d'enchères occupe le bas du
-                tapis, et la retourne ne doit pas passer dessous. */}
-            <motion.div
-              className="flex items-center gap-3"
-              initial={{ opacity: 0, scale: 0.9, y: -width * 0.2 }}
-              animate={{ opacity: 1, scale: 1, y: -width * 0.2 }}
-              exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.24 } }}
-            >
-              <div className="relative">
-                <CardBack width={width * 0.9} style={{ rotate: -4 }} />
-                <CardBack
-                  width={width * 0.9}
-                  className="absolute inset-0"
-                  style={{ rotate: 3, x: 2, y: 2 }}
-                />
-              </div>
-              {/* La retourne ne se dévoile qu'une fois les vingt cartes
-                  servies : c'est elle qui ouvre les enchères. */}
-              <motion.div
-                initial={{ rotateY: 180, opacity: 0 }}
-                animate={{ rotateY: 0, opacity: 1 }}
-                transition={{
-                  duration: 0.55,
-                  delay: DEAL_DURATION_MS / 1000,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                style={{ transformStyle: 'preserve-3d' }}
-              >
-                <Card card={turnedCard} width={width} />
-              </motion.div>
-            </motion.div>
-          </Centered>
-        )}
-      </AnimatePresence>
 
       <AnimatePresence>
         {winner !== null && (
