@@ -12,6 +12,7 @@
 
 import { pointsOf, strengthOf, suitOf, SUITS, type Card, type Suit } from './cards.js';
 import { masterIndex, partnerOf } from './rules.js';
+import type { Rng } from './types.js';
 import type { GameView } from './views.js';
 
 /** Somme des points d'honneur d'une main si `suit` devenait l'atout. */
@@ -23,30 +24,43 @@ function trumpStrength(hand: readonly Card[], suit: Suit): number {
 
 /** Seuils de prise, en points d'atout dans la main. */
 const TAKE_THRESHOLD = { first: 30, second: 28 } as const;
+/**
+ * Amplitude du flottement appliqué aux seuils.
+ *
+ * Un seuil fixe se remonte : voir un robot prendre au premier tour révélerait
+ * exactement ce qu'il tient. Le flottement ne rend pas le robot meilleur, il
+ * l'empêche d'être un livre ouvert.
+ */
+const THRESHOLD_JITTER = 10;
 
-export function chooseBid(view: GameView): { action: 'take' | 'pass'; suit?: Suit } {
+export function chooseBid(
+  view: GameView,
+  rng: Rng = Math.random,
+): { action: 'take' | 'pass'; suit?: Suit } {
   const turned = view.deal.turnedCard;
   if (!turned) return { action: 'pass' };
   const turnedSuit = suitOf(turned);
 
+  const jitter = (rng() - 0.5) * THRESHOLD_JITTER;
+
   if (view.deal.round === 1) {
     // La retourne compte : elle rejoindra la main du preneur.
     const strength = trumpStrength([...view.hand, turned], turnedSuit);
-    return strength >= TAKE_THRESHOLD.first ? { action: 'take' } : { action: 'pass' };
+    return strength >= TAKE_THRESHOLD.first + jitter ? { action: 'take' } : { action: 'pass' };
   }
 
-  let best: { suit: Suit; strength: number } | null = null;
+  let richest: { suit: Suit; strength: number } | null = null;
   for (const suit of SUITS) {
     if (suit === turnedSuit) continue;
     const strength = trumpStrength(view.hand, suit);
-    if (!best || strength > best.strength) best = { suit, strength };
+    if (!richest || strength > richest.strength) richest = { suit, strength };
   }
-  return best && best.strength >= TAKE_THRESHOLD.second
-    ? { action: 'take', suit: best.suit }
+  return richest && richest.strength >= TAKE_THRESHOLD.second + jitter
+    ? { action: 'take', suit: richest.suit }
     : { action: 'pass' };
 }
 
-export function chooseCard(view: GameView): Card {
+export function chooseCard(view: GameView, rng: Rng = Math.random): Card {
   const { deal, playable } = view;
   const trump = deal.trump;
   if (playable.length === 0) throw new Error('Aucune carte jouable');
@@ -58,8 +72,8 @@ export function chooseCard(view: GameView): Card {
   if (deal.trick.length === 0) {
     // À l'entame, on sort ses cartes sûres : as et dix hors atout.
     const safe = playable.filter((card) => suitOf(card) !== trump && value(card) >= 10);
-    if (safe.length > 0) return [...safe].sort((a, b) => value(b) - value(a))[0]!;
-    return [...playable].sort((a, b) => strength(a) - strength(b))[0]!;
+    if (safe.length > 0) return best(safe, value, rng);
+    return best(playable, (card) => -strength(card), rng);
   }
 
   const master = deal.trick[masterIndex(deal.trick, trump)]!;
@@ -68,8 +82,7 @@ export function chooseCard(view: GameView): Card {
   if (master.seat === partnerOf(view.seat)) {
     // Le partenaire tient le pli : on lui donne des points sans se démunir.
     const gifts = playable.filter((card) => suitOf(card) !== trump);
-    const pool = gifts.length > 0 ? gifts : playable;
-    return [...pool].sort((a, b) => value(b) - value(a))[0]!;
+    return best(gifts.length > 0 ? gifts : playable, value, rng);
   }
 
   const led = suitOf(deal.trick[0]!.card);
@@ -77,9 +90,30 @@ export function chooseCard(view: GameView): Card {
   // On ne dépense une carte maîtresse que si le pli en vaut la peine, ou si
   // l'on n'a de toute façon que des cartes gagnantes.
   if (winning.length > 0 && (pot >= 10 || winning.length === playable.length)) {
-    return [...winning].sort((a, b) => strength(a) - strength(b))[0]!;
+    return best(winning, (card) => -strength(card), rng);
   }
-  return [...playable].sort((a, b) => value(a) - value(b) || strength(a) - strength(b))[0]!;
+  return best(playable, (card) => -(value(card) * 100 + strength(card)), rng);
+}
+
+/**
+ * Meilleure carte selon `score`, au hasard entre ex æquo.
+ *
+ * Départager toujours dans le même sens rendrait la main du robot lisible :
+ * entre deux cartes de valeur égale, le choix ne doit rien apprendre.
+ */
+function best(cards: readonly Card[], score: (card: Card) => number, rng: Rng): Card {
+  let top = -Infinity;
+  let ties: Card[] = [];
+  for (const card of cards) {
+    const value = score(card);
+    if (value > top) {
+      top = value;
+      ties = [card];
+    } else if (value === top) {
+      ties.push(card);
+    }
+  }
+  return ties[Math.floor(rng() * ties.length)] ?? cards[0]!;
 }
 
 /** `card` bat-elle la carte maîtresse du pli ? */

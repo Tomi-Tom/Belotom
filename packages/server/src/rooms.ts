@@ -62,6 +62,12 @@ const MAX_ROOMS = 500;
 const MAX_ROOMS_PER_ORIGIN_PER_MINUTE = 5;
 /** Tables simultanées tolérées depuis une même origine. */
 const MAX_ROOMS_PER_ORIGIN = 8;
+/**
+ * Tentatives d'entrée tolérées par minute. Le jeton de reconnexion fait
+ * 122 bits, la force brute est illusoire ; ce plafond évite surtout qu'un
+ * client emballé ne martèle le serveur.
+ */
+const MAX_JOINS_PER_ORIGIN_PER_MINUTE = 40;
 
 /** Noms des robots, dans l'ordre où ils s'installent. */
 const BOT_NAMES = ['Robert', 'Ginette', 'Marcel', 'Odette', 'Suzanne', 'Gaston'];
@@ -108,6 +114,8 @@ interface Room {
   pauseUntil: number | null;
   pauseTimer: NodeJS.Timeout | null;
   botTimer: NodeJS.Timeout | null;
+  /** Temps de tour restant, mis de côté le temps d'une pause. */
+  turnRemainingMs: number | null;
   /** Origine de la création, pour le bridage. */
   origin: string;
   emptySince: number | null;
@@ -170,8 +178,10 @@ export class RoomManager {
   private readonly rooms = new Map<string, Room>();
   /** socketId -> table et joueur, pour retrouver le contexte sans le client. */
   private readonly sessions = new Map<string, { code: string; playerId: string }>();
-  /** socketId -> horodatages des tables créées, pour brider les rafales. */
+  /** origine -> horodatages des tables créées, pour brider les rafales. */
   private readonly creations = new Map<string, number[]>();
+  /** origine -> horodatages des tentatives d'entrée. */
+  private readonly joins = new Map<string, number[]>();
 
   constructor(private readonly emitter: Emitter) {
     setInterval(() => this.sweep(), 60_000).unref();
@@ -205,6 +215,7 @@ export class RoomManager {
       pauseUntil: null,
       pauseTimer: null,
       botTimer: null,
+      turnRemainingMs: null,
       origin,
       emptySince: null,
     };
@@ -215,7 +226,14 @@ export class RoomManager {
     return { code: room.code, playerId: player.id, token: player.token };
   }
 
-  joinRoom(socketId: string, code: string, name: string, token?: string): JoinResult {
+  joinRoom(
+    socketId: string,
+    code: string,
+    name: string,
+    token?: string,
+    origin: string = socketId,
+  ): JoinResult {
+    this.throttleJoin(origin);
     const room = this.requireRoom(code);
     const existing =
       typeof token === 'string' && token.length > 0
@@ -231,7 +249,9 @@ export class RoomManager {
       }
       existing.socketId = socketId;
       existing.disconnectedAt = null;
-      existing.name = sanitizeName(name);
+      // Deux joueurs qui portent le même nom à la même table, c'est une
+      // confusion offerte : on garde l'ancien pseudo plutôt que de l'accepter.
+      existing.name = this.availableName(room, existing, sanitizeName(name));
       room.emptySince = null;
       this.sessions.set(socketId, { code: room.code, playerId: existing.id });
       if (existing.standIn) {
@@ -321,6 +341,9 @@ export class RoomManager {
     const { room, player } = this.requireSession(socketId);
     if (player.id !== room.hostId) throw new RoomError('Seul l’hôte peut lancer la partie');
     if (room.status === 'playing') throw new RoomError('La partie est déjà lancée');
+    // Une pause oubliée d'une partie précédente gèlerait la nouvelle.
+    this.dropPause(room);
+    room.turnRemainingMs = null;
     const seated = room.players.filter((candidate) => candidate.seat !== null);
     if (seated.length !== 4) throw new RoomError('Il faut quatre joueurs assis');
 
@@ -344,6 +367,8 @@ export class RoomManager {
     if (player.id !== room.hostId) throw new RoomError('Seul l’hôte peut lancer une revanche');
     if (room.status !== 'finished') throw new RoomError('La partie n’est pas terminée');
     this.clearTimers(room);
+    this.dropPause(room);
+    room.turnRemainingMs = null;
     room.game = null;
     room.status = 'lobby';
     for (const candidate of room.players) candidate.ready = false;
@@ -356,6 +381,7 @@ export class RoomManager {
    * trois minutes pour ne pas retenir les autres indéfiniment.
    */
   setAway(socketId: string, away: boolean): void {
+    if (typeof away !== 'boolean') throw new RoomError('Demande d’absence invalide');
     const { room, player } = this.requireSession(socketId);
     if (room.status !== 'playing') throw new RoomError('Aucune partie en cours');
 
@@ -368,6 +394,10 @@ export class RoomManager {
       player.away = true;
       room.pausedBy = player.id;
       room.pauseUntil = Date.now() + PAUSE_MS;
+      // On met le sablier de côté : s'absenter ne doit pas rendre du temps de
+      // réflexion, sinon la pause devient une réserve d'analyse illimitée.
+      room.turnRemainingMs =
+        room.turnDeadline === null ? null : Math.max(2_000, room.turnDeadline - Date.now());
       this.clearTimers(room);
       room.pauseTimer = setTimeout(() => this.resume(room), PAUSE_MS);
       this.noticeAll(room, `${player.name} s’absente un instant`, 'info');
@@ -404,6 +434,7 @@ export class RoomManager {
   /** Le joueur a lu le récapitulatif de manche et veut enchaîner. */
   markReady(socketId: string): void {
     const { room, player } = this.requireSession(socketId);
+    if (room.pausedBy) throw new RoomError('La partie est en pause');
     if (!room.game || room.game.deal.phase !== 'over' || room.status !== 'playing') return;
     player.ready = true;
     const waiting = room.players.filter(
@@ -438,6 +469,9 @@ export class RoomManager {
     if (!player) return;
     player.socketId = null;
     player.disconnectedAt = Date.now();
+    // Une pause n'a de sens que si celui qui l'a demandée est là pour revenir :
+    // parti, il ne peut plus retenir les trois autres.
+    if (room.pausedBy === player.id) this.resume(room);
     // En partie, le siège est gardé : un robot joue le temps que le joueur
     // revienne, plutôt que de laisser la table attendre dans le vide.
     if (room.status === 'playing') {
@@ -477,6 +511,16 @@ export class RoomManager {
     const player = room.players.find((candidate) => candidate.id === session.playerId);
     if (!player) return;
     this.removePlayer(room, player);
+  }
+
+  private throttleJoin(origin: string): void {
+    const now = Date.now();
+    const recent = (this.joins.get(origin) ?? []).filter((at) => now - at < 60_000);
+    if (recent.length >= MAX_JOINS_PER_ORIGIN_PER_MINUTE) {
+      throw new RoomError('Trop de tentatives, patientez un instant');
+    }
+    recent.push(now);
+    this.joins.set(origin, recent);
   }
 
   private throttleCreation(origin: string): void {
@@ -519,6 +563,9 @@ export class RoomManager {
 
   private runAction(room: Room, action: Parameters<typeof applyAction>[1]): void {
     if (!room.game || room.status !== 'playing') throw new RoomError('Aucune partie en cours');
+    // Les autres sont derrière un voile pendant la pause : celui qui l'a
+    // demandée ne doit pas continuer à jouer pour autant.
+    if (room.pausedBy) throw new RoomError('La partie est en pause');
     try {
       const step = applyAction(room.game, action);
       room.game = step.state;
@@ -555,8 +602,10 @@ export class RoomManager {
       room.nextDealTimer = setTimeout(() => this.beginNextDeal(room), NEXT_DEAL_DELAY_MS);
       return;
     }
-    room.turnDeadline = Date.now() + TURN_TIMEOUT_MS;
-    room.turnTimer = setTimeout(() => this.autoPlay(room), TURN_TIMEOUT_MS);
+    const budget = room.turnRemainingMs ?? TURN_TIMEOUT_MS;
+    room.turnRemainingMs = null;
+    room.turnDeadline = Date.now() + budget;
+    room.turnTimer = setTimeout(() => this.autoPlay(room), budget);
     this.scheduleBot(room);
   }
 
@@ -786,6 +835,14 @@ export class RoomManager {
     return { room, player };
   }
 
+  /** Renvoie `wanted` s'il ne double aucun autre joueur, sinon le nom actuel. */
+  private availableName(room: Room, player: ServerPlayer, wanted: string): string {
+    const taken = room.players.some(
+      (candidate) => candidate !== player && candidate.name === wanted,
+    );
+    return taken ? player.name : wanted;
+  }
+
   private requireSeat(room: Room, player: ServerPlayer): Seat {
     if (player.seat === null) throw new RoomError('Vous êtes spectateur');
     return player.seat;
@@ -811,10 +868,12 @@ export class RoomManager {
 
   private sweep(): void {
     const now = Date.now();
-    for (const [origin, stamps] of this.creations) {
-      const recent = stamps.filter((at) => now - at < 60_000);
-      if (recent.length === 0) this.creations.delete(origin);
-      else this.creations.set(origin, recent);
+    for (const attempts of [this.creations, this.joins]) {
+      for (const [origin, stamps] of attempts) {
+        const recent = stamps.filter((at) => now - at < 60_000);
+        if (recent.length === 0) attempts.delete(origin);
+        else attempts.set(origin, recent);
+      }
     }
     for (const room of [...this.rooms.values()]) {
       // On recalcule ici plutôt que de se fier au seul chemin de déconnexion :

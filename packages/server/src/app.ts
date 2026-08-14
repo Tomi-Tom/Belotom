@@ -99,7 +99,9 @@ export function createBelotomServer(): HttpServer {
     });
 
     socket.on('room:join', (payload, ack) => {
-      handle(ack, () => manager.joinRoom(socket.id, payload.code, payload.name, payload.token));
+      handle(ack, () =>
+        manager.joinRoom(socket.id, payload.code, payload.name, payload.token, originOf(socket)),
+      );
     });
 
     socket.on('room:seat', (payload, ack) => {

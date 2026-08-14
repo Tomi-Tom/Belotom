@@ -132,6 +132,51 @@ describe('nuisance', () => {
     context.manager.setAway('s2', true);
   });
 
+  it('interdit de jouer pendant qu’on a mis la table en pause', () => {
+    const context = makeManager();
+    seatedGame(context);
+    const avant = context.last.get('s0')!.game!.deal;
+    context.manager.setAway('s0', true);
+
+    // Sans ce garde-fou, celui qui met les autres derrière un voile continue
+    // de jouer, et s'offre un temps de réflexion illimité.
+    const seat = avant.turn;
+    const socket = ['s0', 's1', 's2', 's3'][seat]!;
+    expect(() => context.manager.bid(socket, 'pass')).toThrow(/en pause/);
+    expect(() => context.manager.markReady(socket)).toThrow(/en pause/);
+  });
+
+  it('ne recharge pas le temps de réflexion en s’absentant', () => {
+    const context = makeManager();
+    seatedGame(context);
+    const initial = context.last.get('s0')!.room.turnDeadline!;
+
+    context.manager.setAway('s1', true);
+    context.manager.setAway('s1', false);
+
+    // Le sablier reprend là où il s'était arrêté, à quelques millisecondes.
+    const reprise = context.last.get('s0')!.room.turnDeadline!;
+    expect(reprise - initial).toBeLessThan(1_000);
+  });
+
+  it('libère la table quand l’absent se déconnecte', () => {
+    const context = makeManager();
+    seatedGame(context);
+    context.manager.setAway('s1', true);
+    expect(context.last.get('s0')!.room.pausedBy).not.toBeNull();
+
+    context.manager.disconnect('s1');
+    // Parti, il ne peut plus retenir les trois autres : le remplaçant prendra
+    // la main au bout du délai de grâce.
+    expect(context.last.get('s0')!.room.pausedBy).toBeNull();
+  });
+
+  it('refuse une demande d’absence qui n’est pas un booléen', () => {
+    const context = makeManager();
+    seatedGame(context);
+    expect(() => context.manager.setAway('s1', 'true' as never)).toThrow(/invalide/);
+  });
+
   it('réserve les robots à l’hôte', () => {
     const { manager } = makeManager();
     const host = manager.createRoom('s0', 'Tom', OPTIONS);
