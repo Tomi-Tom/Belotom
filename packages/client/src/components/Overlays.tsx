@@ -6,6 +6,7 @@ import { teamOf, type DealResult, type GameView, type RoomView, type TeamId } fr
 import { ANNOUNCEMENT_MS, NOTICE_MS, SPOTLIGHT_MS, SPRING } from '../anim/tokens.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
+import { BackToHub } from './BackToHub.js';
 import { TimerBar } from './TimerBar.js';
 
 /**
@@ -281,6 +282,12 @@ export function GameOver({
               L’hôte peut lancer une revanche.
             </p>
           )}
+        </div>
+
+        {/* La partie est finie : c'est le moment où l'on veut pouvoir repartir
+            vers un autre jeu sans passer par la barre d'adresse. */}
+        <div className="mt-4 flex justify-center">
+          <BackToHub />
         </div>
       </motion.div>
     </Backdrop>
