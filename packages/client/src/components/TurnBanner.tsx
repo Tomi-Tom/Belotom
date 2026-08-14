@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { teamOf, type PlayerInfo, type Seat } from '@belotom/engine';
 
 import { SPRING } from '../anim/tokens.js';
+import { TimerBar } from './TimerBar.js';
 
 interface TurnBannerProps {
   /** Siège qui doit parler ou jouer. */
@@ -13,6 +14,9 @@ interface TurnBannerProps {
   active: boolean;
   /** Aux enchères on parle, ensuite on joue : le bandeau le dit. */
   bidding: boolean;
+  /** Échéance du tour courant, pour la barre de temps. */
+  deadline: number | null;
+  turnDurationMs: number;
 }
 
 /**
@@ -22,13 +26,21 @@ interface TurnBannerProps {
  * table : quand c'est à soi, le regard est sur ses cartes. Le bandeau met la
  * réponse là où l'oeil se trouve déjà.
  */
-export function TurnBanner({ turn, mySeat, players, active, bidding }: TurnBannerProps) {
+export function TurnBanner({
+  turn,
+  mySeat,
+  players,
+  active,
+  bidding,
+  deadline,
+  turnDurationMs,
+}: TurnBannerProps) {
   const mine = turn === mySeat;
   const player = players.find((candidate) => candidate.seat === turn);
   const accent = teamOf(turn) === teamOf(mySeat) ? 'var(--color-us)' : 'var(--color-them)';
 
   return (
-    <div className="flex h-9 items-center justify-center" aria-live="polite">
+    <div className="flex h-14 flex-col items-center justify-center gap-1.5" aria-live="polite">
       <AnimatePresence mode="wait">
         {active && (
           <motion.div
@@ -60,6 +72,18 @@ export function TurnBanner({ turn, mySeat, players, active, bidding }: TurnBanne
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* La barre se remplit jusqu'à l'échéance du tour : le temps qui passe
+          se perçoit du coin de l'oeil, sans quitter ses cartes des yeux. */}
+      {active && (
+        <TimerBar
+          deadline={deadline}
+          totalMs={turnDurationMs}
+          accent={mine ? 'var(--gold)' : accent}
+          width={mine ? 210 : 170}
+          label={mine ? 'Temps restant pour jouer' : `Temps restant pour ${player?.name ?? 'le joueur'}`}
+        />
+      )}
     </div>
   );
 }

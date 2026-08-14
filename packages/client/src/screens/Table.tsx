@@ -183,6 +183,8 @@ export function Table({ room }: { room: RoomView }) {
           players={room.players}
           active={deal.phase !== 'over' && !room.pausedBy && game.status === 'playing'}
           bidding={deal.phase === 'bidding'}
+          deadline={room.turnDeadline}
+          turnDurationMs={room.turnDurationMs}
         />
         {seatPanel(mySeat)}
         <Hand

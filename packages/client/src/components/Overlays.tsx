@@ -6,6 +6,15 @@ import { teamOf, type DealResult, type GameView, type RoomView, type TeamId } fr
 import { ANNOUNCEMENT_MS, NOTICE_MS, SPOTLIGHT_MS, SPRING } from '../anim/tokens.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
+import { TimerBar } from './TimerBar.js';
+
+/**
+ * Durées côté serveur, reprises ici pour situer le remplissage des barres.
+ * Le serveur reste maître de l'échéance : ces valeurs ne servent qu'à savoir
+ * quelle part du chemin est déjà parcourue.
+ */
+const NEXT_DEAL_TOTAL_MS = 10_000;
+const PAUSE_TOTAL_MS = 3 * 60_000;
 
 const RESULT_LABELS: Record<DealResult['kind'], string> = {
   'no-bid': 'Personne n’a pris',
@@ -102,6 +111,16 @@ export function DealSummary({
             ? `En attente des autres… ${countdown ?? ''}`
             : `Donne suivante ${countdown ? `(${countdown})` : ''}`}
         </button>
+        {room.nextDealDeadline !== null && (
+          <div className="mt-2">
+            <TimerBar
+              deadline={room.nextDealDeadline}
+              totalMs={NEXT_DEAL_TOTAL_MS}
+              accent="var(--gold)"
+              label="Temps avant la donne suivante"
+            />
+          </div>
+        )}
       </motion.div>
     </Backdrop>
   );
@@ -307,6 +326,14 @@ export function PausedOverlay({
         <p className="mt-1 text-xs" style={{ color: 'var(--text-lo)' }}>
           reprise automatique
         </p>
+        <div className="mt-3">
+          <TimerBar
+            deadline={room.pauseUntil}
+            totalMs={PAUSE_TOTAL_MS}
+            accent="var(--gold)"
+            label="Temps avant la reprise automatique"
+          />
+        </div>
         {isMe && (
           <button
             type="button"
