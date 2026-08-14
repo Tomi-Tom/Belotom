@@ -108,11 +108,61 @@ describe('identité et reconnexion', () => {
   });
 });
 
+describe('nuisance', () => {
+  function seatedGame(context: ReturnType<typeof makeManager>) {
+    const host = context.manager.createRoom('s0', 'Tom', OPTIONS);
+    context.manager.joinRoom('s1', host.code, 'Robert');
+    context.manager.joinRoom('s2', host.code, 'Ginette');
+    context.manager.joinRoom('s3', host.code, 'Marcel');
+    context.manager.startGame('s0');
+    return host;
+  }
+
+  it('plafonne les absences pour qu’un joueur ne gèle pas la table', () => {
+    const context = makeManager();
+    seatedGame(context);
+    // Deux allers-retours passent, le troisième est refusé : sans plafond, un
+    // seul joueur retiendrait les trois autres indéfiniment.
+    for (let i = 0; i < 2; i += 1) {
+      context.manager.setAway('s1', true);
+      context.manager.setAway('s1', false);
+    }
+    expect(() => context.manager.setAway('s1', true)).toThrow(/épuisé/);
+    // Son partenaire garde les siennes.
+    context.manager.setAway('s2', true);
+  });
+
+  it('réserve les robots à l’hôte', () => {
+    const { manager } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    manager.joinRoom('s1', host.code, 'Robert');
+    // Sans ce garde-fou, un invité retire un robot juste avant le lancement et
+    // empêche la partie de démarrer.
+    expect(() => manager.addBot('s1', 2)).toThrow(/hôte/);
+    manager.addBot('s0', 2);
+    expect(() => manager.removeBot('s1', 2)).toThrow(/hôte/);
+  });
+});
+
 describe('garde-fous de ressources', () => {
   it('bride la création de tables en rafale par un même socket', () => {
     const { manager } = makeManager();
     for (let i = 0; i < 5; i += 1) manager.createRoom('spam', `Tom${i}`, OPTIONS);
     expect(() => manager.createRoom('spam', 'Tom', OPTIONS)).toThrow(/Trop de tables/);
+  });
+
+  it('bride sur l’origine, pas sur le socket : en changer ne relance pas le compteur', () => {
+    const { manager } = makeManager();
+    // Ouvrir un socket neuf ne coûte rien : le bridage doit suivre la
+    // connexion réelle, sinon un seul attaquant sature toutes les tables.
+    for (let i = 0; i < 5; i += 1) {
+      manager.createRoom(`socket-${i}`, `Tom${i}`, OPTIONS, '203.0.113.7');
+    }
+    expect(() => manager.createRoom('socket-neuf', 'Tom', OPTIONS, '203.0.113.7')).toThrow(
+      /Trop de tables/,
+    );
+    // Une autre origine reste servie normalement.
+    manager.createRoom('socket-autre', 'Zoé', OPTIONS, '203.0.113.8');
   });
 
   it('détache le socket de sa table précédente quand il en crée une autre', () => {

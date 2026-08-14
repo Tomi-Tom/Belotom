@@ -79,9 +79,23 @@ export function createBelotomServer(): HttpServer {
     }
   }
 
+  /**
+   * Ce qui identifie durablement l'auteur d'une requête. Derrière un proxy,
+   * l'adresse du socket est celle du proxy : c'est l'en-tête de transfert qui
+   * porte le client. Sert uniquement à brider les rafales.
+   */
+  function originOf(socket: { id: string; handshake: { address: string; headers: Record<string, unknown> } }): string {
+    const forwarded = socket.handshake.headers['x-forwarded-for'];
+    const first = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+    if (typeof first === 'string' && first.length > 0) return first.split(',')[0]!.trim();
+    return socket.handshake.address || socket.id;
+  }
+
   io.on('connection', (socket) => {
     socket.on('room:create', (payload, ack) => {
-      handle(ack, () => manager.createRoom(socket.id, payload.name, payload.options));
+      handle(ack, () =>
+        manager.createRoom(socket.id, payload.name, payload.options, originOf(socket)),
+      );
     });
 
     socket.on('room:join', (payload, ack) => {

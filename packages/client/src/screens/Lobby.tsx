@@ -79,6 +79,7 @@ export function Lobby({ room }: { room: RoomView }) {
                     accent={team.accent}
                     player={room.players.find((candidate) => candidate.seat === seat)}
                     isMe={room.players.find((candidate) => candidate.seat === seat)?.id === playerId}
+                    isHost={isHost}
                   />
                 ))}
               </div>
@@ -132,11 +133,14 @@ function SeatRow({
   accent,
   player,
   isMe,
+  isHost,
 }: {
   seat: Seat;
   accent: string;
   player: PlayerInfo | undefined;
   isMe: boolean;
+  /** Composer la table — robots compris — revient à l'hôte. */
+  isHost: boolean;
 }) {
   if (!player) {
     return (
@@ -155,15 +159,17 @@ function SeatRow({
           </span>
           S’asseoir ici
         </button>
-        <button
-          type="button"
-          onClick={() => void addBot(seat)}
-          className="rounded-2xl px-3 py-2.5 text-xs font-semibold transition hover:brightness-125"
-          style={{ background: 'var(--color-surface-2)', color: 'var(--text-mid)' }}
-          title="Compléter la table avec un robot"
-        >
-          + Robot
-        </button>
+        {isHost && (
+          <button
+            type="button"
+            onClick={() => void addBot(seat)}
+            className="rounded-2xl px-3 py-2.5 text-xs font-semibold transition hover:brightness-125"
+            style={{ background: 'var(--color-surface-2)', color: 'var(--text-mid)' }}
+            title="Compléter la table avec un robot"
+          >
+            + Robot
+          </button>
+        )}
       </div>
     );
   }
@@ -188,15 +194,17 @@ function SeatRow({
           <span className="text-[10px] font-bold" style={{ color: 'var(--text-lo)' }}>
             ROBOT
           </span>
-          <button
-            type="button"
-            onClick={() => void removeBot(seat)}
-            className="grid size-6 place-items-center rounded-full text-xs transition hover:brightness-150"
-            style={{ background: 'var(--color-surface-3)', color: 'var(--text-mid)' }}
-            title="Retirer ce robot"
-          >
-            ×<span className="sr-only">Retirer le robot</span>
-          </button>
+          {isHost && (
+            <button
+              type="button"
+              onClick={() => void removeBot(seat)}
+              className="grid size-6 place-items-center rounded-full text-xs transition hover:brightness-150"
+              style={{ background: 'var(--color-surface-3)', color: 'var(--text-mid)' }}
+              title="Retirer ce robot"
+            >
+              ×<span className="sr-only">Retirer le robot</span>
+            </button>
+          )}
         </>
       )}
       {player.isHost && (

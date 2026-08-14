@@ -51,9 +51,17 @@ const STAND_IN_DELAY_MS = 15_000;
  * jouer une carte à la place d'un joueur parti que bloquer trois personnes.
  */
 const PAUSE_MS = 3 * 60_000;
+/**
+ * Nombre d'absences accordées à un joueur pour une partie. Sans plafond, un
+ * seul joueur peut geler la table indéfiniment en enchaînant les pauses, et
+ * prendre les trois autres en otage.
+ */
+const MAX_PAUSES_PER_GAME = 2;
 /** Garde-fous contre la création de tables en boucle. */
 const MAX_ROOMS = 500;
-const MAX_ROOMS_PER_SOCKET_PER_MINUTE = 5;
+const MAX_ROOMS_PER_ORIGIN_PER_MINUTE = 5;
+/** Tables simultanées tolérées depuis une même origine. */
+const MAX_ROOMS_PER_ORIGIN = 8;
 
 /** Noms des robots, dans l'ordre où ils s'installent. */
 const BOT_NAMES = ['Robert', 'Ginette', 'Marcel', 'Odette', 'Suzanne', 'Gaston'];
@@ -77,6 +85,8 @@ interface ServerPlayer {
   away: boolean;
   /** Une place tenue par un robot : aucun socket, joué par le serveur. */
   isBot: boolean;
+  /** Absences qu'il reste à ce joueur pour la partie en cours. */
+  pausesLeft: number;
   /** Un robot joue temporairement à la place de ce joueur déconnecté. */
   standIn: boolean;
   standInTimer: NodeJS.Timeout | null;
@@ -98,6 +108,8 @@ interface Room {
   pauseUntil: number | null;
   pauseTimer: NodeJS.Timeout | null;
   botTimer: NodeJS.Timeout | null;
+  /** Origine de la création, pour le bridage. */
+  origin: string;
   emptySince: number | null;
 }
 
@@ -165,9 +177,18 @@ export class RoomManager {
     setInterval(() => this.sweep(), 60_000).unref();
   }
 
-  createRoom(socketId: string, name: string, options: GameOptions): JoinResult {
+  createRoom(
+    socketId: string,
+    name: string,
+    options: GameOptions,
+    /**
+     * Ce qui identifie l'auteur au-delà du socket : une adresse, en général.
+     * Le bridage porte là-dessus, car ouvrir un socket neuf ne coûte rien.
+     */
+    origin: string = socketId,
+  ): JoinResult {
     this.detach(socketId);
-    this.throttleCreation(socketId);
+    this.throttleCreation(origin);
     if (this.rooms.size >= MAX_ROOMS) throw new RoomError('Trop de tables ouvertes, réessayez plus tard');
     const room: Room = {
       code: this.freshCode(),
@@ -184,6 +205,7 @@ export class RoomManager {
       pauseUntil: null,
       pauseTimer: null,
       botTimer: null,
+      origin,
       emptySince: null,
     };
     const player = this.addPlayer(room, socketId, sanitizeName(name));
@@ -247,7 +269,10 @@ export class RoomManager {
   addBot(socketId: string, requested: Seat): void {
     const seat = sanitizeSeat(requested);
     if (seat === null) throw new RoomError('Siège invalide');
-    const { room } = this.requireSession(socketId);
+    const { room, player } = this.requireSession(socketId);
+    // Composer la table est une décision d'hôte : sans ce garde-fou, n'importe
+    // qui peut retirer un robot juste avant le lancement et bloquer la partie.
+    if (player.id !== room.hostId) throw new RoomError('Seul l’hôte gère les robots');
     if (room.status === 'playing') throw new RoomError('La partie est en cours');
     if (room.players.length >= 4) throw new RoomError('Cette table est complète');
     if (room.players.some((player) => player.seat === seat)) {
@@ -264,6 +289,7 @@ export class RoomManager {
       socketId: null,
       ready: false,
       away: false,
+      pausesLeft: MAX_PAUSES_PER_GAME,
       isBot: true,
       standIn: false,
       standInTimer: null,
@@ -274,7 +300,8 @@ export class RoomManager {
 
   removeBot(socketId: string, requested: Seat): void {
     const seat = sanitizeSeat(requested);
-    const { room } = this.requireSession(socketId);
+    const { room, player } = this.requireSession(socketId);
+    if (player.id !== room.hostId) throw new RoomError('Seul l’hôte gère les robots');
     if (room.status === 'playing') throw new RoomError('La partie est en cours');
     const bot = room.players.find((player) => player.seat === seat && player.isBot);
     if (!bot) throw new RoomError('Aucun robot à cette place');
@@ -300,7 +327,10 @@ export class RoomManager {
     const step = createGame(room.options, SEATS[randomInt(0, 4)]!, rng);
     room.game = step.state;
     room.status = 'playing';
-    for (const candidate of room.players) candidate.ready = false;
+    for (const candidate of room.players) {
+      candidate.ready = false;
+      candidate.pausesLeft = MAX_PAUSES_PER_GAME;
+    }
     this.afterGameChange(room, step.events);
   }
 
@@ -331,6 +361,10 @@ export class RoomManager {
 
     if (away) {
       if (room.pausedBy) throw new RoomError('La partie est déjà en pause');
+      if (player.pausesLeft <= 0) {
+        throw new RoomError('Vous avez épuisé vos pauses pour cette partie');
+      }
+      player.pausesLeft -= 1;
       player.away = true;
       room.pausedBy = player.id;
       room.pauseUntil = Date.now() + PAUSE_MS;
@@ -395,7 +429,6 @@ export class RoomManager {
   }
 
   disconnect(socketId: string): void {
-    this.creations.delete(socketId);
     const session = this.sessions.get(socketId);
     if (!session) return;
     this.sessions.delete(socketId);
@@ -446,14 +479,19 @@ export class RoomManager {
     this.removePlayer(room, player);
   }
 
-  private throttleCreation(socketId: string): void {
+  private throttleCreation(origin: string): void {
     const now = Date.now();
-    const recent = (this.creations.get(socketId) ?? []).filter((at) => now - at < 60_000);
-    if (recent.length >= MAX_ROOMS_PER_SOCKET_PER_MINUTE) {
+    const recent = (this.creations.get(origin) ?? []).filter((at) => now - at < 60_000);
+    if (recent.length >= MAX_ROOMS_PER_ORIGIN_PER_MINUTE) {
       throw new RoomError('Trop de tables créées, patientez une minute');
     }
     recent.push(now);
-    this.creations.set(socketId, recent);
+    this.creations.set(origin, recent);
+    // Une même origine ne peut pas non plus accaparer les tables vivantes.
+    const held = [...this.rooms.values()].filter((room) => room.origin === origin).length;
+    if (held >= MAX_ROOMS_PER_ORIGIN) {
+      throw new RoomError('Trop de tables ouvertes depuis cette connexion');
+    }
   }
 
   private addPlayer(room: Room, socketId: string, name: string): ServerPlayer {
@@ -467,6 +505,7 @@ export class RoomManager {
       socketId,
       ready: false,
       away: false,
+      pausesLeft: MAX_PAUSES_PER_GAME,
       isBot: false,
       standIn: false,
       standInTimer: null,
@@ -772,6 +811,11 @@ export class RoomManager {
 
   private sweep(): void {
     const now = Date.now();
+    for (const [origin, stamps] of this.creations) {
+      const recent = stamps.filter((at) => now - at < 60_000);
+      if (recent.length === 0) this.creations.delete(origin);
+      else this.creations.set(origin, recent);
+    }
     for (const room of [...this.rooms.values()]) {
       // On recalcule ici plutôt que de se fier au seul chemin de déconnexion :
       // une table peut se vider par des chemins moins évidents.
