@@ -1,0 +1,59 @@
+# Les règles de belote et les garde-fous du serveur sont couverts par des
+# tests ; encore faut-il qu'ils tournent. Ici, à chaque poussée.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Le moteur est compilé d'abord : serveur et client se vérifient contre
+      # ce qui sera réellement chargé à l'exécution, pas contre ses sources.
+      - name: Vérification des types
+        run: npm run typecheck
+
+      - name: Tests du moteur et du serveur
+        run: npm test
+
+      - name: Build du client
+        run: npm run build -w @belotom/client
+
+  # Une partie complète, jouée par quatre clients Socket.IO sur un serveur
+  # réel : c'est le seul test qui traverse le protocole de bout en bout.
+  end-to-end:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build -w @belotom/engine
+
+      - name: Démarrer le serveur
+        run: |
+          npm start &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:3001/health && exit 0
+            sleep 1
+          done
+          echo "Le serveur n'a pas démarré" && exit 1
+
+      - name: Jouer une partie de bout en bout
+        run: npm run smoke -w @belotom/server
