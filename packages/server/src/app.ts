@@ -18,6 +18,8 @@ import { Server } from 'socket.io';
 import type { Ack, ClientToServerEvents, ServerToClientEvents } from '@belotom/engine';
 
 import { RoomError, RoomManager } from './rooms.js';
+import { Hub } from './hub.js';
+import { mountChannel } from './ws-node.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const clientDist = join(here, '..', '..', 'client', 'dist');
@@ -92,6 +94,19 @@ export function createBelotomServer(): HttpServer {
   });
 
   probe = () => ({ sockets: io.engine.clientsCount, rooms: manager.size() });
+
+  // Le canal natif, à côté de Socket.IO et non à sa place, et **éteint par
+  // défaut**.
+  //
+  // Les deux transports ont chacun leur gestionnaire et donc leurs tables :
+  // une table ouverte sur l'un est invisible depuis l'autre. Tant que la
+  // bascule n'est pas faite, on n'ouvre le canal natif que sur demande
+  // explicite — ce que font les essais, et rien d'autre.
+  if (process.env.BELOTOM_NATIVE_CHANNEL === '1') {
+    const hub = new Hub();
+    hub.serve(new RoomManager(hub));
+    mountChannel(httpServer, hub);
+  }
 
   /** Enveloppe commune : toute erreur métier revient au client via l'accusé. */
   function handle<T>(ack: ((result: Ack<T>) => void) | undefined, run: () => T): void {

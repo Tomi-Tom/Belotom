@@ -218,7 +218,10 @@ export class RoomManager {
   private readonly joins = new Map<string, number[]>();
 
   constructor(private readonly emitter: Emitter) {
-    setInterval(() => this.sweep(), 60_000).unref();
+    // `unref` n'existe pas partout : dans un Worker, `setInterval` rend un
+    // nombre. On l'appelle donc si — et seulement si — l'hôte le propose.
+    const sweeper: unknown = setInterval(() => this.sweep(), 60_000);
+    (sweeper as { unref?: () => void }).unref?.();
   }
 
   createRoom(

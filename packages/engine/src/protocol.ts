@@ -70,6 +70,14 @@ export interface SyncPayload {
   events: GameEvent[];
 }
 
+/**
+ * Chemin du canal WebSocket natif.
+ *
+ * Distinct de celui de Socket.IO pour que les deux transports cohabitent le
+ * temps de la bascule.
+ */
+export const CHANNEL_PATH = '/ws';
+
 export type Ack<T> =
   | { ok: true; data: T }
   | { ok: false; error: string };

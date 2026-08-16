@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "belotom-salon",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  // `node:crypto` est utilisé par le gestionnaire de tables.
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [{ "name": "SALON", "class_name": "Salon" }]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      // Le palier gratuit n'ouvre que les objets adossés à SQLite.
+      "new_sqlite_classes": ["Salon"]
+    }
+  ],
+  "observability": { "enabled": true }
+}

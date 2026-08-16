@@ -2,7 +2,15 @@
 
 import { io, type ManagerOptions, type Socket, type SocketOptions } from 'socket.io-client';
 
-import type { Ack, ClientToServerEvents, ServerToClientEvents } from '@belotom/engine';
+import {
+  Channel,
+  CHANNEL_PATH,
+  type Ack,
+  type ChannelEvents,
+  type ClientToServerEvents,
+  type ServerToClientEvents,
+  type SocketLike,
+} from '@belotom/engine';
 
 export type BelotomSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -53,7 +61,79 @@ const options: Partial<ManagerOptions & SocketOptions> = {
   randomizationFactor: 0.3,
 };
 
-export const socket: BelotomSocket = serverUrl === '' ? io(options) : io(serverUrl, options);
+/**
+ * L'adresse du canal WebSocket natif, s'il doit remplacer Socket.IO.
+ *
+ * C'est la sortie des deux maux mesurés en production, et pour la même raison :
+ * le canal pointe vers un Durable Object, qui est **unique** — donc toutes les
+ * tables au même endroit — et **sans invocation** — donc aucune connexion
+ * bornée dans le temps.
+ *
+ * Vide, rien ne change : on reste sur Socket.IO.
+ */
+const channelUrl = (import.meta.env.VITE_CHANNEL_URL ?? '') as string;
+
+/** Ce dont l'application a besoin, et que les deux transports savent offrir. */
+export interface GameConnection {
+  readonly connected: boolean;
+  on: <E extends keyof ChannelEvents>(event: E, handler: ChannelEvents[E]) => void;
+  off: <E extends keyof ChannelEvents>(event: E, handler: ChannelEvents[E]) => void;
+  /**
+   * Coupure et réouverture volontaires.
+   *
+   * L'application s'en sert pour forcer une reprise propre. Avec Socket.IO
+   * c'était surtout un moyen de retomber sur un autre processus ; derrière un
+   * Durable Object il n'y en a qu'un, et le geste redevient ce qu'il prétend
+   * être — une reconnexion.
+   */
+  disconnect: () => void;
+  connect: () => void;
+}
+
+/**
+ * Adapte le `WebSocket` du navigateur à ce que le canal attend.
+ *
+ * Les signatures ne coïncident pas tout à fait — le navigateur passe un
+ * évènement là où le canal n'attend rien — et la charge utile n'arrive pas
+ * toujours en texte.
+ */
+function adapt(url: string): SocketLike {
+  const raw = new WebSocket(url);
+  const like: SocketLike = {
+    send: (data) => {
+      raw.send(data);
+    },
+    close: () => {
+      raw.close();
+    },
+    onopen: null,
+    onclose: null,
+    onmessage: null,
+    onerror: null,
+  };
+  raw.onopen = () => like.onopen?.();
+  raw.onclose = () => like.onclose?.();
+  raw.onerror = () => like.onerror?.();
+  raw.onmessage = (event: MessageEvent) => {
+    like.onmessage?.({ data: String(event.data) });
+  };
+  return like;
+}
+
+/** Le navigateur exige un schéma WebSocket : `https` devient `wss`. */
+function absolute(base: string): string {
+  const url = new URL(base);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  url.pathname = CHANNEL_PATH;
+  return url.toString();
+}
+
+const native = channelUrl === '' ? null : new Channel(() => adapt(absolute(channelUrl)));
+
+const legacy: BelotomSocket | null =
+  native === null ? (serverUrl === '' ? io(options) : io(serverUrl, options)) : null;
+
+export const socket: GameConnection = (native ?? legacy) as unknown as GameConnection;
 
 type Events = ClientToServerEvents;
 
@@ -81,8 +161,11 @@ export function request<E extends keyof Events, T>(
   event: E,
   payload: Parameters<Events[E]>[0],
 ): Promise<T> {
+  if (native !== null) return native.request<T>(event as string, payload);
+
+  const io_ = legacy as BelotomSocket;
   return new Promise((resolve, reject) => {
-    if (!socket.connected) {
+    if (!io_.connected) {
       reject(new Error('Connexion perdue — on se reconnecte'));
       return;
     }
@@ -93,7 +176,7 @@ export function request<E extends keyof Events, T>(
       reject(new Error('Le serveur ne répond pas'));
     }, ACK_TIMEOUT_MS);
 
-    (socket.emit as (name: E, data: unknown, ack: (result: Ack<T>) => void) => void)(
+    (io_.emit.bind(io_) as (name: E, data: unknown, ack: (result: Ack<T>) => void) => void)(
       event,
       payload,
       (result) => {
