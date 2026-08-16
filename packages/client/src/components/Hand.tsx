@@ -1,9 +1,10 @@
 import { AnimatePresence } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { sortHand, suitOf, type Card as CardId, type Suit } from '@belotom/engine';
 
-import { DEAL, dealDelay, REFUSAL_SHAKE_MS, SPRING } from '../anim/tokens.js';
+import { DEAL, DEAL_DURATION_MS, REFUSAL_SHAKE_MS } from '../anim/tokens.js';
+import { CLEAR_MS, cardTransition } from '../lib/handAnimation.js';
 import { fanTransform } from '../lib/layout.js';
 import { Card } from './Card.js';
 
@@ -47,10 +48,54 @@ export function Hand({
   // Pendant les encheres, `trump` est encore nul : la couleur envisagee tient
   // sa place, pour l'ordre de la main comme pour le lisere dore.
   const shownTrump = trump ?? previewSuit;
-  const ordered = sortHand(cards, shownTrump);
   const playableSet = new Set(playable);
   // Le refus se voit autant qu'il se lit : la carte tressaute sur place.
   const [refused, setRefused] = useState<CardId | null>(null);
+
+  /**
+   * La main se vide avant de se remplir.
+   *
+   * Une redonne remplaçait huit cartes par huit autres dans le même souffle :
+   * les anciennes disparaissaient d'un coup pendant que les nouvelles
+   * arrivaient, et l'on voyait un éventail se déchirer plutôt qu'un pli se
+   * ramasser. On garde donc l'ancienne main le temps qu'elle descende hors du
+   * cadre — le geste de quelqu'un qui rassemble ses cartes avant de rendre le
+   * paquet — et la distribution ne commence qu'après.
+   */
+  const [shown, setShown] = useState({ key: dealKey, cards });
+  const [clearing, setClearing] = useState(false);
+
+  useEffect(() => {
+    if (dealKey === shown.key) {
+      setShown({ key: dealKey, cards });
+      return;
+    }
+    setClearing(true);
+    const timer = setTimeout(() => {
+      setShown({ key: dealKey, cards });
+      setClearing(false);
+    }, CLEAR_MS);
+    return () => clearTimeout(timer);
+  }, [dealKey, cards, shown.key]);
+
+  /**
+   * Le délai de distribution ne vaut que pour la distribution.
+   *
+   * Il était appliqué à *toutes* les animations de la carte, y compris au
+   * réordonnancement du second tour d'enchères : survoler une couleur faisait
+   * attendre à chaque carte son rang de service — jusqu'à quatre dixièmes de
+   * seconde — avant de bouger. L'éventail se réorganisait alors par saccades,
+   * carte après carte, au lieu de glisser d'un bloc.
+   */
+  const [dealing, setDealing] = useState(true);
+
+  useEffect(() => {
+    setDealing(true);
+    const timer = setTimeout(() => setDealing(false), DEAL_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [shown.key]);
+
+  const ordered = sortHand(shown.cards, shownTrump);
 
   const refuse = (card: CardId) => {
     setRefused(card);
@@ -82,8 +127,11 @@ export function Hand({
           const isPlayable = playableSet.has(card);
           return (
             <Card
-              key={`${dealKey}:${card}`}
-              layoutId={`${dealKey}:${card}`}
+              key={`${shown.key}:${card}`}
+              layoutId={`${shown.key}:${card}`}
+              // Le suivi de position est explicite : c'est lui qui fait glisser
+              // les cartes vers leur nouveau rang quand l'atout envisagé change.
+              layout
               card={card}
               width={width}
               trump={shownTrump !== null && suitOf(card) === shownTrump}
@@ -104,18 +152,22 @@ export function Hand({
                 rotate: 0,
                 rotateY: -75,
               }}
-              animate={{
-                y: lift,
-                opacity: 1,
-                scale: 1,
-                rotate: angle,
-                rotateY: 0,
-                x: refused === card ? [0, -7, 7, -5, 5, 0] : 0,
-              }}
+              animate={
+                clearing
+                  ? { y: width * 0.5, opacity: 0, scale: 0.9, rotate: angle * 0.4, rotateY: 0 }
+                  : {
+                      y: lift,
+                      opacity: 1,
+                      scale: 1,
+                      rotate: angle,
+                      rotateY: 0,
+                      x: refused === card ? [0, -7, 7, -5, 5, 0] : 0,
+                    }
+              }
               // Aucune sortie : la carte jouée doit voyager vers le centre par
               // son `layoutId`, pas s'effacer sur place.
               whileHover={isPlayable ? { y: lift - 22, scale: 1.04, zIndex: 40 } : undefined}
-              transition={{ ...SPRING.card, delay: dealDelay(dealOrder, index) }}
+              transition={cardTransition({ clearing, dealing }, index, dealOrder)}
             />
           );
         })}
