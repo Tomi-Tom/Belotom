@@ -224,7 +224,14 @@
   .help-veil {
     position: fixed;
     inset: 0;
-    z-index: 70;
+    /*
+     * Au-dessus de tout, y compris de la modale d'enchères (z-90) et des
+     * annonces. C'est une consultation, pas une étape du jeu : on l'ouvre
+     * précisément quand une décision est posée devant soi et qu'on ne sait plus
+     * ce que vaut un neuf d'atout. Une aide qui passe sous la question à
+     * laquelle elle répond ne sert à rien.
+     */
+    z-index: 200;
     display: grid;
     place-items: center;
     padding: 1rem;
@@ -387,5 +394,31 @@
     color: var(--text-mid);
     font-size: 0.86rem;
     line-height: 1.45;
+  }
+
+  /**
+   * « Prendre cette place », sur le siège d'un robot.
+   *
+   * Il remplace l'étiquette « robot » plutôt que de s'ajouter à côté : sur un
+   * siège, la place est comptée, et deux éléments là où il en tenait un
+   * décalent la pile de cartes. Le libellé dit déjà que c'est un robot.
+   */
+  .seat-take {
+    padding: 0.15rem 0.5rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #000;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: filter 140ms ease, transform 120ms ease;
+  }
+
+  .seat-take:hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
   }
 }

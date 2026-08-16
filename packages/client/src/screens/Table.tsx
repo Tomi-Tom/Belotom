@@ -12,7 +12,15 @@ import { Scoreboard } from '../components/Scoreboard.js';
 import { SeatPanel } from '../components/SeatPanel.js';
 import { TurnBanner } from '../components/TurnBanner.js';
 import { TrickArea } from '../components/TrickArea.js';
-import { bid, leaveRoom, playCard, readyForNextDeal, rematch, setAway } from '../lib/actions.js';
+import {
+  bid,
+  leaveRoom,
+  playCard,
+  readyForNextDeal,
+  rematch,
+  setAway,
+  takeSeat,
+} from '../lib/actions.js';
 import { positionOf, seatAt, useMetrics } from '../lib/layout.js';
 import { refusalReason } from '../lib/refusal.js';
 import { useStore } from '../lib/store.js';
@@ -82,6 +90,13 @@ export function Table({ room }: { room: RoomView }) {
       isDealer={deal.dealer === seat}
       firstSpeaker={deal.phase === 'bidding' && seat === nextSeat(deal.dealer)}
       beloteHere={deal.beloteSeat === seat}
+      // Un spectateur choisit sa place parmi les robots, en connaissance de
+      // cause : il a le tapis et les scores sous les yeux.
+      onTakeSeat={
+        watching && room.players.find((player) => player.seat === seat)?.isBot === true
+          ? () => void takeSeat(seat)
+          : undefined
+      }
     />
   );
 
@@ -200,8 +215,10 @@ export function Table({ room }: { room: RoomView }) {
         {seatPanel(mySeat)}
         {watching ? (
           <p className="spectator-note">
-            <span aria-hidden="true">👁</span> Vous regardez la partie. Les mains restent cachées —
-            un spectateur qui voit les cartes n’est plus un spectateur.
+            <span aria-hidden="true">👁</span>{' '}
+            {room.players.some((player) => player.isBot)
+              ? 'Vous regardez la partie. Pour jouer, prenez la place d’un robot : le bouton est sur son siège.'
+              : 'Vous regardez la partie. Les mains restent cachées — un spectateur qui voit les cartes n’est plus un spectateur.'}
           </p>
         ) : (
         <Hand

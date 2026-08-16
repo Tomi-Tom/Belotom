@@ -511,20 +511,59 @@ describe('spectateurs et remplacement', () => {
     expect(seen?.game?.deal.handCounts).toHaveLength(4);
   });
 
-  it('laisse un humain prendre la place d’un robot en pleine partie', () => {
+  it('fait regarder d’abord, avant de laisser choisir sa place', () => {
+    // On entrait d'office à la place du premier robot venu. Avec deux robots à
+    // table, cela revenait à hériter d'une main au hasard sans avoir vu le
+    // tapis : on regarde, puis on choisit.
     const { manager, last } = makeManager();
     const host = manager.createRoom('s0', 'Tom', OPTIONS);
     manager.joinRoom('s1', host.code, 'Robert');
-    manager.joinRoom('s2', host.code, 'Ginette');
+    manager.addBot('s0', 2);
     manager.addBot('s0', 3);
     manager.startGame('s0');
 
     const late = manager.joinRoom('s9', host.code, 'Tardif');
-    // Il reprend la main du robot : même siège, même donne.
-    expect(late.token).not.toBe('');
+    expect(late.token).toBe('');
+    const watching = last.get('s9');
+    expect(watching?.game?.spectating).toBe(true);
+    // Les deux robots sont toujours là : rien n'a été pris à sa place.
+    expect(watching?.room.players.filter((player) => player.isBot)).toHaveLength(2);
+    // Et il se voit dans la liste des spectateurs.
+    expect(watching?.room.spectators.map((entry) => entry.name)).toContain('Tardif');
+  });
+
+  it('laisse un spectateur prendre la place du robot qu’il désigne', () => {
+    const { manager, last } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    manager.joinRoom('s1', host.code, 'Robert');
+    manager.addBot('s0', 2);
+    manager.addBot('s0', 3);
+    manager.startGame('s0');
+    manager.joinRoom('s9', host.code, 'Tardif');
+
+    const taken = manager.takeSeat('s9', 3);
+    expect(taken.token).not.toBe('');
+
     const seen = last.get('s9');
+    expect(seen?.game?.spectating).toBe(false);
+    expect(seen?.game?.seat).toBe(3);
     expect(seen?.game?.hand.length).toBeGreaterThan(0);
-    expect(seen?.room.players.some((player) => player.isBot)).toBe(false);
+    // Le siège choisi n'est plus un robot ; l'autre l'est resté.
+    expect(seen?.room.players.filter((player) => player.isBot)).toHaveLength(1);
+    // Et il a quitté le banc de touche.
+    expect(seen?.room.spectators).toHaveLength(0);
+  });
+
+  it('refuse de prendre une place tenue par un humain', () => {
+    const { manager } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    manager.joinRoom('s1', host.code, 'Robert');
+    manager.addBot('s0', 2);
+    manager.addBot('s0', 3);
+    manager.startGame('s0');
+    manager.joinRoom('s9', host.code, 'Tardif');
+
+    expect(() => manager.takeSeat('s9', 0)).toThrow(RoomError);
   });
 
   it('mélange les équipes, et seul l’hôte le peut', () => {

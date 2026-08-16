@@ -44,6 +44,22 @@ export interface RoomView {
   pausedBy: string | null;
   /** Horodatage (ms) de la reprise automatique après une pause. */
   pauseUntil: number | null;
+  /**
+   * Ceux qui regardent sans jouer.
+   *
+   * Diffusé à tout le monde : savoir qu'on est observé fait partie de la table.
+   * Le contraire — des spectateurs invisibles — serait désagréable pour les
+   * joueurs et inutile pour les curieux, qui ne se verraient pas eux-mêmes.
+   */
+  spectators: SpectatorInfo[];
+  /** Combien de personnes peuvent regarder en même temps. */
+  maxSpectators: number;
+}
+
+/** Un spectateur, vu de la table : un nom, et rien de plus. */
+export interface SpectatorInfo {
+  id: string;
+  name: string;
 }
 
 export interface SyncPayload {
@@ -83,6 +99,18 @@ export interface ClientToServerEvents {
   /** Installe un robot sur une place libre, pour compléter la table. */
   /** Redistribue les places au hasard, donc les équipes. Hôte seulement. */
   'room:shuffle': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
+  /**
+   * Un spectateur prend la place d'un robot, qu'il désigne.
+   *
+   * Rejoindre une partie en cours se fait toujours en spectateur : on voit le
+   * tapis, les scores et qui joue mal avant de choisir. Prendre une place au
+   * hasard, comme c'était fait, revenait à hériter d'une main sans savoir si
+   * elle valait mieux que celle d'à côté.
+   */
+  'room:take-seat': (
+    payload: { seat: Seat },
+    ack: (result: Ack<JoinResult>) => void,
+  ) => void;
   /**
    * Qui répond, et depuis quand.
    *

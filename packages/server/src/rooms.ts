@@ -305,15 +305,13 @@ export class RoomManager {
       return { code: room.code, playerId: existing.id, token: existing.token };
     }
 
-    // Une partie en cours n'accepte pas n'importe qui — mais s'il reste un
-    // robot à table, un humain vaut mieux que lui. Prendre sa place est le seul
-    // moyen d'entrer dans une partie commencée, et c'est aussi ce qui permet de
-    // revenir quand on a fermé son onglet sans jeton.
-    if (room.status === 'playing') {
-      const bot = room.players.find((candidate) => candidate.isBot);
-      if (bot !== undefined) return this.replaceBot(room, bot, socketId, sanitizeName(name));
-      return this.watch(room, socketId, sanitizeName(name));
-    }
+    // Une partie en cours s'observe avant de s'y asseoir.
+    //
+    // On entrait d'office à la place du premier robot venu. C'est le mauvais
+    // ordre : quand il y a plusieurs robots, hériter d'une main au hasard sans
+    // avoir vu le tapis ni les scores revient à jouer une partie qu'on n'a pas
+    // choisie. On regarde donc, et `takeSeat` sert à choisir sa place.
+    if (room.status === 'playing') return this.watch(room, socketId, sanitizeName(name));
 
     if (room.players.length >= 4) {
       // La table est pleine mais la partie n'a pas commencé : on regarde.
@@ -323,6 +321,32 @@ export class RoomManager {
     const player = this.addPlayer(room, socketId, sanitizeName(name));
     this.broadcast(room, []);
     return { code: room.code, playerId: player.id, token: player.token };
+  }
+
+  /**
+   * Un spectateur s'assoit à la place d'un robot qu'il a désigné.
+   *
+   * C'est le seul chemin vers un siège en cours de partie, et il part toujours
+   * du banc de touche : on a vu la table avant de choisir.
+   */
+  takeSeat(socketId: string, requested: Seat): JoinResult {
+    const seat = sanitizeSeat(requested);
+    if (seat === null) throw new RoomError('Siège invalide');
+
+    const session = this.sessions.get(socketId);
+    if (!session) throw new RoomError('Vous n’êtes à aucune table');
+    const room = this.rooms.get(session.code);
+    if (!room) throw new RoomError('Cette table n’existe plus');
+
+    const watcher = room.spectators.find((entry) => entry.socketId === socketId);
+    if (!watcher) throw new RoomError('Seuls les spectateurs peuvent prendre une place');
+
+    const target = room.players.find((candidate) => candidate.seat === seat);
+    if (!target) throw new RoomError('Cette place n’existe pas');
+    if (!target.isBot) throw new RoomError('Cette place est tenue par un joueur');
+
+    room.spectators = room.spectators.filter((entry) => entry !== watcher);
+    return this.replaceBot(room, target, socketId, watcher.name);
   }
 
   /**
@@ -1012,6 +1036,8 @@ export class RoomManager {
     return {
       code: room.code,
       status: room.status,
+      spectators: room.spectators.map((watcher) => ({ id: watcher.id, name: watcher.name })),
+      maxSpectators: MAX_SPECTATORS,
       options: room.options,
       hostId: room.hostId,
       players,

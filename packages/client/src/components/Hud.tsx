@@ -104,6 +104,19 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
         <ThemeGlyph theme={theme} />
         <span className="sr-only">Changer le jeu de cartes</span>
       </button>
+      {/* Savoir qu'on est regardé fait partie de la table : des spectateurs
+          invisibles seraient désagréables pour les joueurs et inutiles pour les
+          curieux, qui ne se verraient pas eux-mêmes. */}
+      {room.spectators.length > 0 && (
+        <span
+          className="glass grid h-11 place-items-center rounded-xl px-3 text-xs font-semibold"
+          title={`Regardent : ${room.spectators.map((watcher) => watcher.name).join(', ')}`}
+        >
+          <span>
+            <span aria-hidden="true">👁</span> {room.spectators.length}
+          </span>
+        </span>
+      )}
       {/* L'aide vit à côté des autres réglages : c'est un outil de table, pas
           une action de jeu. */}
       <HelpButton />

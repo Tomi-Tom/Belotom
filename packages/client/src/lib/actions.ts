@@ -83,6 +83,22 @@ export const chooseSeat = (seat: Seat | null) =>
  * refaire les paires, et elle évite la conversation pénible de qui joue avec
  * qui.
  */
+/**
+ * Prendre la place d'un robot, en pleine partie.
+ *
+ * Réservé à ceux qui regardent : on entre en spectateur, on voit le tapis et
+ * les scores, puis on choisit son siège. Le jeton rendu est celui de la place,
+ * il remplace celui — vide — du spectateur.
+ */
+export async function takeSeat(seat: Seat): Promise<void> {
+  const result = await run(() =>
+    request<'room:take-seat', JoinResult>('room:take-seat', { seat }),
+  );
+  if (!result) return;
+  saveToken(result.code, result.token);
+  useStore.getState().setPlayerId(result.playerId);
+}
+
 export const shuffleSeats = () =>
   run(() => request<'room:shuffle', null>('room:shuffle', {}));
 

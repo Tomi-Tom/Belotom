@@ -36,6 +36,14 @@ interface SeatPanelProps {
   /** Vrai pour le joueur qui ouvre le tour de parole. */
   firstSpeaker: boolean;
   beloteHere: boolean;
+  /**
+   * Ce siège peut être pris par celui qui regarde.
+   *
+   * Renseigné pour un spectateur devant une place tenue par un robot. C'est ce
+   * qui permet de choisir *laquelle* : avec deux robots à table, prendre au
+   * hasard revient à hériter d'une main sans avoir vu le tapis.
+   */
+  onTakeSeat?: (() => void) | undefined;
 }
 
 export function SeatPanel({
@@ -55,6 +63,7 @@ export function SeatPanel({
   isDealer,
   firstSpeaker,
   beloteHere,
+  onTakeSeat,
 }: SeatPanelProps) {
   const theme = useStore((state) => state.deckTheme);
   const ally = teamOf(seat) === teamOf(mySeat);
@@ -122,11 +131,16 @@ export function SeatPanel({
           BELOTE
         </span>
       )}
-      {player?.isBot && (
-        <span className="text-[11px] font-semibold" style={{ color: 'var(--text-lo)' }}>
-          robot
-        </span>
-      )}
+      {player?.isBot === true &&
+        (onTakeSeat ? (
+          <button type="button" className="seat-take" onClick={onTakeSeat}>
+            Prendre cette place
+          </button>
+        ) : (
+          <span className="text-[11px] font-semibold" style={{ color: 'var(--text-lo)' }}>
+            robot
+          </span>
+        ))}
       {player?.standIn && (
         <span className="text-[11px] font-semibold" style={{ color: 'var(--color-danger)' }}>
           déco · robot

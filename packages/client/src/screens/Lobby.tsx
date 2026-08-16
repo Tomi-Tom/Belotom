@@ -114,6 +114,15 @@ export function Lobby({ room }: { room: RoomView }) {
           )}
         </section>
 
+        {room.spectators.length > 0 && (
+          <p className="text-center text-xs" style={{ color: 'var(--text-lo)' }}>
+            <span aria-hidden="true">👁</span>{' '}
+            {room.spectators.map((watcher) => watcher.name).join(', ')}{' '}
+            {room.spectators.length > 1 ? 'regardent' : 'regarde'} — la table est complète, ils
+            prendront la place d’un robot s’il y en a un.
+          </p>
+        )}
+
         {/*
           Mélanger les équipes est une décision d'hôte, comme les robots et les
           réglages. Le bouton vit à côté du lancement parce que c'est le dernier

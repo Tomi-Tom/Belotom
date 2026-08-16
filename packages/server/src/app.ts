@@ -146,6 +146,10 @@ export function createBelotomServer(): HttpServer {
       }));
     });
 
+    socket.on('room:take-seat', (payload, ack) => {
+      handle(ack, () => manager.takeSeat(socket.id, payload.seat));
+    });
+
     socket.on('room:shuffle', (_payload, ack) => {
       handle(ack, () => {
         manager.shuffleSeats(socket.id);
