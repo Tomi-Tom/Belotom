@@ -38,6 +38,19 @@ ensemble, ce qui décrit le premier symptôme au mot près.
 Le processus, lui, survit : il répondait encore à `538s` de vie. Ce n'est donc
 pas le serveur qui meurt, c'est chaque connexion qui atteint son plafond.
 
+### La concurrence, pas le hasard
+
+Une première mesure avait donné six connexions sur un seul processus, ce qui
+semblait innocenter la plateforme. C'était un coup de chance, et il fallait le
+corriger : en **séquentiel** — une connexion, une seconde et demie d'attente, la
+suivante — dix tentatives sur dix réussissent, parce que l'instance chaude est
+réutilisée tant qu'elle est libre. Dès que les connexions arrivent **ensemble**,
+d'autres processus démarrent.
+
+C'est exactement pourquoi le bug paraît capricieux : il ne se reproduit pas
+quand on teste seul, et il frappe quand quatre amis cliquent sur le lien en même
+temps. L'intermittence n'est pas du hasard, c'est de la concurrence.
+
 ### Sous la charge, il y a autant de processus que de joueurs
 
 Vingt-quatre connexions ouvertes d'un seul coup :
@@ -71,6 +84,14 @@ La moindre coupure — dont celle de trois cent quinze secondes, qui arrive tout
 seule — détruisait la table avant que quiconque n'arrive. Le délai de quinze
 minutes prévu pour les tables vides n'avait jamais l'occasion de s'appliquer.
 
+### Le premier symptôme déclenche le second
+
+Les deux ne sont pas seulement de la même cause, ils s'enchaînent. À la coupure
+des trois cent quinze secondes, le client se reconnecte — mais ce nouveau
+handshake peut atterrir sur une **autre** instance, où la table n'existe pas. Le
+joueur lit alors « aucune table avec ce code » pour la partie qu'il était en
+train de jouer, et se retrouve à l'accueil.
+
 ## Ce qui est corrigé
 
 | Correction | Effet |
@@ -80,6 +101,7 @@ minutes prévu pour les tables vides n'avait jamais l'occasion de s'appliquer.
 | Le client **réessaie** sa reprise au lieu d'abandonner au premier échec | Plus d'écran mort après un recyclage |
 | `request()` refuse d'émettre sur un socket fermé, et un accusé tardif ne résout plus une promesse déjà rejetée | Une action ne part plus deux fois |
 | La reconnexion repart en 250 ms au lieu d'une seconde, plafonnée à trois | La coupure de cinq minutes devient un clignotement |
+| Au troisième échec de reprise, la connexion est **rouverte** au lieu d'être réessayée | Refait le tirage du processus, et retombe souvent sur celui qui détient la table |
 
 Ces corrections rendent le jeu utilisable. Elles ne suppriment pas la cause.
 

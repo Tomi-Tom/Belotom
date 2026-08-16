@@ -77,6 +77,17 @@ export function App() {
    *
    * Les essais s'espacent, et s'arrêtent après une dizaine de secondes : au
    * delà, ce n'est plus un hoquet, et harceler le serveur n'y changerait rien.
+   *
+   * Un détail décide de tout : au troisième échec, on **rouvre la connexion**
+   * au lieu de réessayer dessus. Tant que le serveur vit en fonctions, chaque
+   * connexion peut atterrir sur un processus différent, chacun avec ses propres
+   * tables en mémoire. Insister sur le même socket, c'est redemander la même
+   * table au même processus qui ne l'a pas, aussi souvent qu'on veut. Rouvrir
+   * refait le tirage, et retombe souvent sur celui qui la détient.
+   *
+   * C'est un pansement, et il est assumé comme tel : il rattrape les
+   * conséquences d'un hébergement qui éclate l'état, il ne le recolle pas.
+   * Voir `docs/RESEAU.md`.
    */
   useEffect(() => {
     if (!connected || !code) return;
@@ -85,6 +96,7 @@ export function App() {
 
     let alive = true;
     let attempt = 0;
+    let reshuffled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
 
     const tryJoin = (): void => {
@@ -93,6 +105,16 @@ export function App() {
         if (!alive || joined) return;
         attempt += 1;
         if (attempt > 5) return;
+
+        if (attempt === 3 && !reshuffled) {
+          // On refait le tirage du processus. La reconnexion déclenche
+          // `onConnect`, donc un nouveau `sessionEpoch`, donc une reprise
+          // propre : il n'y a rien à replanifier ici.
+          reshuffled = true;
+          socket.disconnect();
+          socket.connect();
+          return;
+        }
         timer = setTimeout(tryJoin, 400 * attempt + 400);
       });
     };
