@@ -6,6 +6,7 @@
  * plateforme qui gère elle-même l'écoute.
  */
 
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { createServer, type Server as HttpServer } from 'node:http';
 import { dirname, join } from 'node:path';
@@ -31,10 +32,34 @@ const clientDist = join(here, '..', '..', 'client', 'dist');
  */
 export const SOCKET_PATH = process.env.VERCEL ? '/api/socket' : '/socket.io';
 
+/**
+ * Empreinte de ce processus, tirée une fois au chargement du module.
+ *
+ * Elle sert à répondre à une question qu'on ne peut pas poser autrement : est-ce
+ * que deux requêtes successives tombent sur le même processus ? Un hébergement
+ * en fonctions peut en démarrer plusieurs, et l'état des tables vit en mémoire.
+ * Sans ce repère, un joueur qui « ne trouve pas la table » et un joueur
+ * « déconnecté sans raison » ressemblent à deux bugs différents, alors que
+ * c'est le même.
+ */
+const INSTANCE_ID = randomUUID().slice(0, 8);
+const BOOTED_AT = Date.now();
+
 export function createBelotomServer(): HttpServer {
   const app = express();
-  app.get('/health', (_request, response) => {
-    response.json({ ok: true });
+  // La route est posée avant que `io` et `manager` n'existent, parce qu'Express
+  // veut le catch-all en dernier. On passe donc par une sonde remplaçable.
+  let probe: () => { sockets: number; rooms: number } = () => ({ sockets: 0, rooms: 0 });
+
+  // Deux chemins pour la même sonde : en hébergement classique la racine
+  // suffit, en fonctions seule la route de la fonction est acheminée jusqu'ici.
+  app.get(['/health', '/api/socket/health'], (_request, response) => {
+    response.json({
+      ok: true,
+      instance: INSTANCE_ID,
+      uptimeSec: Math.round((Date.now() - BOOTED_AT) / 1000),
+      ...probe(),
+    });
   });
 
   // Quand le client buildé est là, le même processus le sert : une seule
@@ -65,6 +90,8 @@ export function createBelotomServer(): HttpServer {
       io.to(socketId).emit('notice', { message, tone });
     },
   });
+
+  probe = () => ({ sockets: io.engine.clientsCount, rooms: manager.size() });
 
   /** Enveloppe commune : toute erreur métier revient au client via l'accusé. */
   function handle<T>(ack: ((result: Ack<T>) => void) | undefined, run: () => T): void {
@@ -107,6 +134,21 @@ export function createBelotomServer(): HttpServer {
     socket.on('room:seat', (payload, ack) => {
       handle(ack, () => {
         manager.setSeat(socket.id, payload.seat);
+        return null;
+      });
+    });
+
+    socket.on('debug:instance', (_payload, ack) => {
+      handle(ack, () => ({
+        instance: INSTANCE_ID,
+        uptimeSec: Math.round((Date.now() - BOOTED_AT) / 1000),
+        ...probe(),
+      }));
+    });
+
+    socket.on('room:shuffle', (_payload, ack) => {
+      handle(ack, () => {
+        manager.shuffleSeats(socket.id);
         return null;
       });
     });

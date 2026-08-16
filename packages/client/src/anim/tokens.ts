@@ -15,8 +15,12 @@
 import type { Transition } from 'motion/react';
 
 export const SPRING = {
-  /** Entrée d'une carte en main, et retour à sa place dans l'éventail. */
-  card: { type: 'spring', stiffness: 340, damping: 30 },
+  /**
+   * Entrée d'une carte en main, et retour à sa place dans l'éventail.
+   * Volontairement raide : une carte qu'on distribue claque sur le tapis, elle
+   * ne s'y pose pas en flottant.
+   */
+  card: { type: 'spring', stiffness: 520, damping: 34 },
   /** Vol d'une carte vers le centre de la table. */
   flight: { type: 'spring', stiffness: 280, damping: 26 },
   /** Ramassage du pli vers l'encart du dernier pli. */
@@ -29,14 +33,21 @@ export const SPRING = {
   spotlight: { type: 'spring', stiffness: 260, damping: 24 },
 } satisfies Record<string, Transition>;
 
-/** Distribution : la table se sert paquet par paquet, comme à la main. */
+/**
+ * Distribution : la table se sert paquet par paquet, comme à la main.
+ *
+ * Les écarts sont serrés à dessein. Une distribution qui prend son temps est
+ * jolie la première fois et pesante les vingt suivantes : ce qu'on veut lire,
+ * c'est le sens du service — qui donne, qui est servi d'abord — pas chaque
+ * carte une par une. Le geste doit rester perceptible, pas contemplatif.
+ */
 export const DEAL = {
   /** Écart entre deux cartes d'un même paquet, en secondes. */
-  card: 0.055,
+  card: 0.025,
   /** Écart entre deux joueurs servis. */
-  seat: 0.19,
+  seat: 0.075,
   /** Respiration entre la première salve (trois cartes) et la seconde (deux). */
-  packet: 0.14,
+  packet: 0.06,
   /** Distance parcourue par une carte depuis le paquet, en fraction de sa largeur. */
   travel: 2.6,
 } as const;
@@ -57,8 +68,11 @@ export function dealDelay(seatOrder: number, index: number): number {
   return packetBase + seatOrder * DEAL.seat + within * DEAL.card;
 }
 
-/** Durée totale d'une distribution complète, marge comprise, en millisecondes. */
-export const DEAL_DURATION_MS = (dealDelay(3, 4) + 0.5) * 1000;
+/**
+ * Durée totale d'une distribution complète, marge comprise, en millisecondes.
+ * La marge couvre le temps que le ressort de la dernière carte se pose.
+ */
+export const DEAL_DURATION_MS = (dealDelay(3, 4) + 0.35) * 1000;
 
 /**
  * Temps pendant lequel chaque étape reste lisible avant que la suivante ne
@@ -66,11 +80,11 @@ export const DEAL_DURATION_MS = (dealDelay(3, 4) + 0.5) * 1000;
  */
 export const HOLD = {
   /** Le temps que les vingt cartes soient servies et la retourne dévoilée. */
-  dealStart: DEAL_DURATION_MS + 700,
+  dealStart: DEAL_DURATION_MS + 600,
   /** Qui a pris, et à quelle couleur : l'information de la manche. */
   contract: 1600,
   /** Le complément de distribution après la prise. */
-  handsCompleted: 900,
+  handsCompleted: 600,
   /** Regarder qui remporte le pli avant qu'il ne soit ramassé. */
   trick: 1700,
   /** Belote et rebelote méritent leur seconde. */

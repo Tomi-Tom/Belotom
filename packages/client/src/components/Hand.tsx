@@ -68,14 +68,21 @@ export function Hand({
       aria-label="Votre main"
     >
       {/* Pas de `initial={false}` : la toute première donne doit se distribuer
-          comme les suivantes, y compris après une reconnexion. */}
+          comme les suivantes, y compris après une reconnexion.
+
+          La clé porte le numéro de donne, et pas seulement la carte : sans
+          cela, une carte redonnée à l'identique — ce qui arrive à chaque
+          redonne, et systématiquement quand personne n'a pris — resterait
+          montée d'une donne sur l'autre et ne repartirait jamais du paquet. On
+          voyait alors une distribution à moitié jouée, avec des trous dans
+          l'éventail. */}
       <AnimatePresence>
         {ordered.map((card, index) => {
           const { angle, lift, offset } = fanTransform(index, ordered.length, width);
           const isPlayable = playableSet.has(card);
           return (
             <Card
-              key={card}
+              key={`${dealKey}:${card}`}
               layoutId={`${dealKey}:${card}`}
               card={card}
               width={width}

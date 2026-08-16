@@ -2,7 +2,15 @@ import { motion } from 'motion/react';
 
 import { type PlayerInfo, type RoomView, type Seat } from '@belotom/engine';
 
-import { addBot, chooseSeat, leaveRoom, removeBot, startGame, updateOptions } from '../lib/actions.js';
+import {
+  addBot,
+  chooseSeat,
+  leaveRoom,
+  removeBot,
+  shuffleSeats,
+  startGame,
+  updateOptions,
+} from '../lib/actions.js';
 import { useStore } from '../lib/store.js';
 import { OptionsEditor } from './Home.js';
 
@@ -105,6 +113,23 @@ export function Lobby({ room }: { room: RoomView }) {
             </p>
           )}
         </section>
+
+        {/*
+          Mélanger les équipes est une décision d'hôte, comme les robots et les
+          réglages. Le bouton vit à côté du lancement parce que c'est le dernier
+          geste avant de commencer : on regarde qui joue avec qui, et on relance
+          les dés si la paire ne plaît à personne.
+        */}
+        {isHost && seated >= 2 && (
+          <button
+            type="button"
+            onClick={() => void shuffleSeats()}
+            className="rounded-2xl px-4 py-3 text-sm font-semibold transition hover:brightness-125"
+            style={{ background: 'var(--color-surface-3)' }}
+          >
+            <span aria-hidden="true">⇄</span> Mélanger les équipes
+          </button>
+        )}
 
         {isHost ? (
           <button

@@ -5,33 +5,124 @@
  * assis à sa place verrait. Il ne peut donc pas tricher, et la même fonction
  * sert au serveur comme aux scripts de test.
  *
- * L'ambition est modeste : prendre quand la main le justifie, sortir ses
- * cartes sûres, laisser les points au partenaire maître et ne pas gaspiller
- * ses atouts. De quoi compléter une table, pas de quoi gagner un tournoi.
+ * Il décide en deux temps. D'abord il lit la table : quelles cartes sont
+ * tombées, qui s'est montré dépourvu de quelle couleur. Puis, pour chaque carte
+ * jouable, il se raconte des centaines de donnes compatibles avec ce qu'il a vu
+ * et les joue jusqu'au bout (`playout.ts`) : il garde celle qui rapporte le plus
+ * en moyenne. C'est la méthode habituelle des jeux de plis — elle ne raisonne
+ * pas, elle essaie, et elle joue nettement mieux qu'un jeu de règles.
+ *
+ * Le jugement à l'ancienne subsiste dessous, en filet : si aucune donne
+ * plausible ne peut être tirée, le robot retombe sur des principes simples
+ * plutôt que sur un raisonnement bâti sur une donne impossible.
  */
 
-import { pointsOf, strengthOf, suitOf, SUITS, type Card, type Suit } from './cards.js';
-import { masterIndex, partnerOf } from './rules.js';
-import type { Rng } from './types.js';
+import {
+  pointsOf,
+  rankOf,
+  strengthOf,
+  suitOf,
+  LAST_TRICK_BONUS,
+  RANKS,
+  SUITS,
+  type Card,
+  type Rank,
+  type Suit,
+} from './cards.js';
+import { masterIndex, nextSeat, partnerOf, teamOf, type PlayedCard, type Seat } from './rules.js';
+import { run as runPlayout, sampleHands, type Constraints } from './playout.js';
+import type { BySeat, Rng } from './types.js';
 import type { GameView } from './views.js';
 
-/** Somme des points d'honneur d'une main si `suit` devenait l'atout. */
-function trumpStrength(hand: readonly Card[], suit: Suit): number {
-  return hand
-    .filter((card) => suitOf(card) === suit)
-    .reduce((total, card) => total + pointsOf(card, suit), 0);
-}
+// ── Enchères ────────────────────────────────────────────────────────────────
 
-/** Seuils de prise, en points d'atout dans la main. */
-const TAKE_THRESHOLD = { first: 30, second: 28 } as const;
 /**
- * Amplitude du flottement appliqué aux seuils.
+ * Valeur d'un atout, en « points de donne » espérés.
+ *
+ * Ce n'est pas son barème : le valet et le neuf valent bien plus que leurs 20
+ * et 14 points, parce qu'ils prennent aussi les plis des autres. À l'inverse le
+ * dix d'atout, qui se fait capturer, vaut moins que son étiquette.
+ */
+const TRUMP_VALUE: Record<Rank, number> = {
+  J: 26,
+  '9': 18,
+  A: 12,
+  '10': 9,
+  K: 6,
+  Q: 5,
+  '8': 3,
+  '7': 2,
+};
+
+/** Prime de longueur à l'atout : couper, c'est prendre les points des autres. */
+const LENGTH_BONUS = [0, 0, 2, 8, 16, 26, 34, 40, 44] as const;
+
+/**
+ * Seuil de prise, exprimé dans l'échelle de `handStrength`.
+ *
+ * Il est bien en dessous des 82 points du contrat, et ce n'est pas de la
+ * témérité : le partenaire, dont on ne sait rien, apporte sa part. La valeur
+ * est calibrée par simulation (`arena.ts`, plusieurs milliers de donnes) :
+ * c'est celle qui marque le plus de points, et elle a le bon goût de ne laisser
+ * une table de robots annuler qu'une donne sur trente — un seuil prudent en
+ * annule une sur six, et une donne annulée n'amuse personne.
+ */
+const TAKE_THRESHOLD = 40;
+
+/**
+ * Amplitude du flottement appliqué au seuil.
  *
  * Un seuil fixe se remonte : voir un robot prendre au premier tour révélerait
  * exactement ce qu'il tient. Le flottement ne rend pas le robot meilleur, il
  * l'empêche d'être un livre ouvert.
  */
-const THRESHOLD_JITTER = 10;
+const THRESHOLD_JITTER = 8;
+
+/** Ce qu'une main promet si `trump` devient l'atout, tous apports compris. */
+export function handStrength(hand: readonly Card[], trump: Suit): number {
+  const trumps = hand.filter((card) => suitOf(card) === trump);
+  let score = LENGTH_BONUS[Math.min(trumps.length, 8)]!;
+  for (const card of trumps) score += TRUMP_VALUE[rankOf(card)];
+
+  // Belote-rebelote : vingt points qui ne dépendent de personne.
+  if (trumps.some((card) => rankOf(card) === 'K') && trumps.some((card) => rankOf(card) === 'Q')) {
+    score += 20;
+  }
+
+  for (const suit of SUITS) {
+    if (suit === trump) continue;
+    const cards = hand.filter((card) => suitOf(card) === suit);
+    const ranks = new Set(cards.map((card) => rankOf(card)));
+
+    // Un as passe presque toujours au premier tour de sa couleur ; encore
+    // faut-il avoir l'atout pour le sortir avant qu'on ne le coupe.
+    if (ranks.has('A')) score += trumps.length >= 2 ? 11 : 8;
+    // Un dix ne vaut que s'il est gardé : seul, il nourrit l'adversaire.
+    if (ranks.has('10')) score += ranks.has('A') ? 8 : cards.length >= 3 ? 5 : 1;
+    if (ranks.has('K')) score += ranks.has('A') || cards.length >= 3 ? 3 : 1;
+
+    // Couper vaut mieux que fournir : une couleur absente, ou réduite à une
+    // carte, promet des plis quand on a l'atout pour en profiter.
+    if (cards.length === 0 && trumps.length >= 3) score += 9;
+    else if (cards.length === 1 && !ranks.has('A') && trumps.length >= 4) score += 4;
+  }
+
+  return score;
+}
+
+/**
+ * Sièges dans l'ordre de parole, en partant du voisin du donneur.
+ * Recalculé ici plutôt qu'importé du moteur : le robot n'a droit qu'à la vue.
+ */
+function speakingOrder(dealer: Seat): Seat[] {
+  return [0, 1, 2, 3].map((offset) => ((dealer + 1 + offset) % 4) as Seat);
+}
+
+/** Le partenaire a-t-il déjà passé dans le tour d'enchères en cours ? */
+function partnerHasPassed(view: GameView): boolean {
+  const spoken = speakingOrder(view.deal.dealer).slice(0, view.deal.passes);
+  return spoken.includes(partnerOf(view.seat));
+}
 
 export function chooseBid(
   view: GameView,
@@ -41,58 +132,332 @@ export function chooseBid(
   if (!turned) return { action: 'pass' };
   const turnedSuit = suitOf(turned);
 
-  const jitter = (rng() - 0.5) * THRESHOLD_JITTER;
+  let threshold = TAKE_THRESHOLD + (rng() - 0.5) * THRESHOLD_JITTER;
+  // Un partenaire qui a passé a annoncé sa faiblesse : il faudra porter le
+  // contrat presque seul.
+  if (partnerHasPassed(view)) threshold += 9;
+  // Dernier à parler au second tour : passer condamne la donne. Le rabais reste
+  // mesuré, car chuter coûte 162 points quand une donne annulée n'en coûte aucun.
+  if (view.deal.round === 2 && view.deal.passes === 3) threshold -= 5;
 
   if (view.deal.round === 1) {
-    // La retourne compte : elle rejoindra la main du preneur.
-    const strength = trumpStrength([...view.hand, turned], turnedSuit);
-    return strength >= TAKE_THRESHOLD.first + jitter ? { action: 'take' } : { action: 'pass' };
+    // La retourne compte : elle rejoindra la main du preneur, comme atout.
+    return handStrength([...view.hand, turned], turnedSuit) >= threshold
+      ? { action: 'take' }
+      : { action: 'pass' };
   }
 
-  let richest: { suit: Suit; strength: number } | null = null;
+  // Au second tour aussi la retourne rejoint la main du preneur, mais comme
+  // carte ordinaire : elle ne pèse plus que par ce qu'elle vaut hors atout.
+  let best: { suit: Suit; strength: number } | null = null;
   for (const suit of SUITS) {
     if (suit === turnedSuit) continue;
-    const strength = trumpStrength(view.hand, suit);
-    if (!richest || strength > richest.strength) richest = { suit, strength };
+    const strength = handStrength([...view.hand, turned], suit);
+    if (!best || strength > best.strength) best = { suit, strength };
   }
-  return richest && richest.strength >= TAKE_THRESHOLD.second + jitter
-    ? { action: 'take', suit: richest.suit }
+  return best && best.strength >= threshold
+    ? { action: 'take', suit: best.suit }
     : { action: 'pass' };
 }
 
+// ── Lecture de la table ─────────────────────────────────────────────────────
+
+/** Ce que le robot a retenu de la donne en cours. */
+interface Table {
+  trump: Suit;
+  me: Seat;
+  partner: Seat;
+  /** Cartes hors circulation de son point de vue : tombées, ou dans sa main. */
+  seen: Set<Card>;
+  /** Couleurs dont un siège s'est montré dépourvu. */
+  voids: BySeat<Set<Suit>>;
+}
+
+/**
+ * Reconstitue la mémoire de la donne.
+ *
+ * Deux déductions y sont faites, celles que fait aussi un joueur attentif : ne
+ * pas fournir la couleur demandée, c'est ne plus en avoir ; se défausser alors
+ * qu'un adversaire tient le pli, c'est ne plus avoir d'atout — la règle
+ * obligeait à couper, ou au moins à sous-couper.
+ */
+function readTable(view: GameView): Table {
+  const trump = view.deal.trump!;
+  const seen = new Set<Card>(view.hand);
+  const voids: BySeat<Set<Suit>> = [new Set(), new Set(), new Set(), new Set()];
+
+  const record = (cards: readonly PlayedCard[]): void => {
+    for (const played of cards) seen.add(played.card);
+    if (cards.length === 0) return;
+    const led = suitOf(cards[0]!.card);
+    for (let index = 1; index < cards.length; index += 1) {
+      const { seat, card } = cards[index]!;
+      if (suitOf(card) === led) continue;
+      voids[seat].add(led);
+      if (suitOf(card) === trump) continue;
+      const master = cards[masterIndex(cards.slice(0, index), trump)]!;
+      if (master.seat !== partnerOf(seat)) voids[seat].add(trump);
+    }
+  };
+
+  for (const trick of view.deal.tricks) record(trick.cards);
+  record(view.deal.trick);
+
+  return { trump, me: view.seat, partner: partnerOf(view.seat), seen, voids };
+}
+
+/** Cartes d'une couleur encore réparties entre les trois autres mains. */
+function outstanding(table: Table, suit: Suit): Card[] {
+  return RANKS.map((rank) => `${rank}${suit}` as Card).filter((card) => !table.seen.has(card));
+}
+
+/** Aucune carte encore en circulation ne bat celle-ci dans sa couleur. */
+function isMaster(table: Table, card: Card): boolean {
+  const strength = strengthOf(card, table.trump);
+  return outstanding(table, suitOf(card)).every(
+    (other) => strengthOf(other, table.trump) < strength,
+  );
+}
+
+/** Sièges adverses. */
+function opponentsOf(table: Table): Seat[] {
+  return ([0, 1, 2, 3] as Seat[]).filter((seat) => seat % 2 !== table.me % 2);
+}
+
+/** Un adversaire peut-il encore couper cette couleur ? */
+function canBeRuffed(table: Table, suit: Suit): boolean {
+  if (suit === table.trump) return false;
+  if (outstanding(table, table.trump).length === 0) return false;
+  // On ne compte que les coupes avérées : un adversaire qui n'a pas encore
+  // montré son jeu peut tout aussi bien fournir.
+  return opponentsOf(table).some(
+    (seat) => table.voids[seat].has(suit) && !table.voids[seat].has(table.trump),
+  );
+}
+
+/** `card` bat-elle la carte maîtresse du pli ? */
+function beats(card: Card, master: Card, led: Suit, trump: Suit): boolean {
+  const cardIsTrump = suitOf(card) === trump;
+  const masterIsTrump = suitOf(master) === trump;
+  if (cardIsTrump !== masterIsTrump) return cardIsTrump;
+  if (!cardIsTrump && suitOf(card) !== led) return false;
+  return strengthOf(card, trump) > strengthOf(master, trump);
+}
+
+/**
+ * Ce que coûte de se séparer d'une carte, indépendamment du pli en cours.
+ *
+ * Un atout se garde : il prendra un pli plus tard. Une carte maîtresse aussi,
+ * mais elle ne vaut que ce qu'elle rapportera. Le reste ne coûte presque rien.
+ */
+function tempo(table: Table, card: Card): number {
+  if (suitOf(card) === table.trump) return 2 + strengthOf(card, table.trump) * 1.7;
+  if (isMaster(table, card)) return 3 + pointsOf(card, table.trump) * 0.5;
+  return strengthOf(card, table.trump) * 0.35;
+}
+
+// ── Jeu de la carte ─────────────────────────────────────────────────────────
+
+/** Prime accordée au fait de garder la main : on choisit l'entame suivante. */
+const LEAD_BONUS = 3;
+
+/**
+ * Nombre de donnes imaginaires jouées à chaque coup, toutes cartes confondues.
+ *
+ * Le budget est réparti entre les cartes jouables : huit cartes au premier pli
+ * se partagent le même effort que deux au dernier. Au-delà, le gain mesuré en
+ * arène cesse d'être discernable du bruit ; en deçà, le tirage tranche mal. À
+ * ce niveau, un coup coûte quelques millisecondes — invisible derrière le temps
+ * de réflexion simulé.
+ */
+const PLAYOUT_BUDGET = 480;
+/** En dessous, le tirage ne dit plus rien : autant s'en remettre au jugement. */
+const MIN_SAMPLES = 6;
+
 export function chooseCard(view: GameView, rng: Rng = Math.random): Card {
   const { deal, playable } = view;
-  const trump = deal.trump;
   if (playable.length === 0) throw new Error('Aucune carte jouable');
-  if (playable.length === 1 || trump === null) return playable[0]!;
+  if (playable.length === 1 || deal.trump === null) return playable[0]!;
 
-  const value = (card: Card): number => pointsOf(card, trump);
-  const strength = (card: Card): number => strengthOf(card, trump);
+  const table = readTable(view);
+  return search(view, table, rng) ?? judgement(view, table, rng);
+}
 
-  if (deal.trick.length === 0) {
-    // À l'entame, on sort ses cartes sûres : as et dix hors atout.
-    const safe = playable.filter((card) => suitOf(card) !== trump && value(card) >= 10);
-    if (safe.length > 0) return best(safe, value, rng);
-    return best(playable, (card) => -strength(card), rng);
+/**
+ * Choix par simulation.
+ *
+ * Pour chaque donne imaginaire compatible avec ce qu'on a vu, on essaie chacune
+ * des cartes jouables et on va au bout : la carte retenue est celle qui, en
+ * moyenne, laisse le plus de points à son camp. Renvoie `null` si aucune donne
+ * plausible n'a pu être tirée — le jugement reprend alors la main.
+ */
+function search(view: GameView, table: Table, rng: Rng): Card | null {
+  const { playable } = view;
+  const samples = Math.max(MIN_SAMPLES, Math.round(PLAYOUT_BUDGET / playable.length));
+  const constraints: Constraints = {
+    trump: table.trump,
+    seen: table.seen,
+    counts: view.deal.handCounts,
+    voids: table.voids,
+    me: view.seat,
+    hand: view.hand,
+  };
+
+  const totals = new Map<Card, number>(playable.map((card) => [card, 0]));
+  let dealt = 0;
+
+  for (let sample = 0; sample < samples; sample += 1) {
+    const hands = sampleHands(constraints, rng);
+    if (!hands) continue;
+    dealt += 1;
+    for (const card of playable) {
+      const mine = hands[view.seat].filter((held) => held !== card);
+      const imagined: BySeat<Card[]> = [hands[0], hands[1], hands[2], hands[3]];
+      imagined[view.seat] = mine;
+      const points = runPlayout(
+        {
+          trump: table.trump,
+          hands: imagined,
+          trick: [...view.deal.trick, { seat: view.seat, card }],
+          turn: nextSeat(view.seat),
+          trickNumber: view.deal.trickNumber,
+        },
+        rng,
+      );
+      totals.set(card, totals.get(card)! + points[teamOf(view.seat)]);
+    }
   }
 
-  const master = deal.trick[masterIndex(deal.trick, trump)]!;
-  const pot = deal.trick.reduce((total, played) => total + value(played.card), 0);
+  if (dealt === 0) return null;
+  return best(playable, (card) => totals.get(card)!, rng);
+}
 
-  if (master.seat === partnerOf(view.seat)) {
-    // Le partenaire tient le pli : on lui donne des points sans se démunir.
-    const gifts = playable.filter((card) => suitOf(card) !== trump);
-    return best(gifts.length > 0 ? gifts : playable, value, rng);
+/** Choix au jugement, quand la simulation n'a rien à dire. */
+function judgement(view: GameView, table: Table, rng: Rng): Card {
+  return view.deal.trick.length === 0 ? lead(view, table, rng) : follow(view, table, rng);
+}
+
+/**
+ * Entame.
+ *
+ * Trois réflexes, dans cet ordre : tirer les atouts quand on tient le plus
+ * fort, encaisser ce que personne ne peut plus battre ni couper, et sinon
+ * sortir la carte la moins coûteuse sans ouvrir une couleur qu'on ne tient pas.
+ */
+function lead(view: GameView, table: Table, rng: Rng): Card {
+  const { playable } = view;
+  const trump = table.trump;
+  const myTrumps = playable.filter((card) => suitOf(card) === trump);
+
+  // Chasser l'atout : chaque atout qu'ils posent est un atout qui ne coupera
+  // plus nos as. On ne le fait qu'avec le maître en main, sinon on offre le pli.
+  if (outstanding(table, trump).length > 0 && myTrumps.length >= 2) {
+    const top = strongest(myTrumps, table);
+    if (isMaster(table, top)) return top;
   }
 
-  const led = suitOf(deal.trick[0]!.card);
-  const winning = playable.filter((card) => beats(card, master.card, led, trump));
-  // On ne dépense une carte maîtresse que si le pli en vaut la peine, ou si
-  // l'on n'a de toute façon que des cartes gagnantes.
-  if (winning.length > 0 && (pot >= 10 || winning.length === playable.length)) {
-    return best(winning, (card) => -strength(card), rng);
+  // Encaisser : une couleur maîtresse que personne ne peut plus couper.
+  const cashable = playable.filter(
+    (card) => suitOf(card) !== trump && isMaster(table, card) && !canBeRuffed(table, suitOf(card)),
+  );
+  if (cashable.length > 0) return best(cashable, (card) => pointsOf(card, trump), rng);
+
+  // Sortie de sécurité : le moins de points possible, en préservant l'atout et
+  // les couleurs où l'on garde une figure sans son maître.
+  return best(
+    playable,
+    (card) => {
+      let score = -pointsOf(card, trump) * 2.5 - strengthOf(card, trump) * 0.6;
+      if (suitOf(card) === trump) score -= 14;
+      score -= exposure(view, table, suitOf(card)) * 4;
+      return score;
+    },
+    rng,
+  );
+}
+
+/**
+ * Risque à ouvrir une couleur : les figures qu'on y garde sans en tenir le
+ * maître se feront capturer dès que l'adversaire s'en emparera.
+ */
+function exposure(view: GameView, table: Table, suit: Suit): number {
+  if (suit === table.trump) return 0;
+  let risk = 0;
+  for (const card of view.hand) {
+    if (suitOf(card) !== suit) continue;
+    const rank = rankOf(card);
+    if ((rank === 'K' || rank === 'Q' || rank === '10') && !isMaster(table, card)) risk += 1;
   }
-  return best(playable, (card) => -(value(card) * 100 + strength(card)), rng);
+  return risk;
+}
+
+/**
+ * Jeu en cours de pli.
+ *
+ * Chaque carte jouable est évaluée par l'espérance de points qu'elle laisse à
+ * la table : ce que le pli rapporte s'il nous revient, ce qu'il coûte s'il part
+ * en face, moins ce que la carte aurait valu plus tard.
+ */
+function follow(view: GameView, table: Table, rng: Rng): Card {
+  const { deal, playable } = view;
+  const trump = table.trump;
+  const trick = deal.trick;
+  const led = suitOf(trick[0]!.card);
+  const master = trick[masterIndex(trick, trump)]!;
+  const pot = trick.reduce((total, played) => total + pointsOf(played.card, trump), 0);
+  const isLast = trick.length === 3;
+  // Le quatrième à jouer est le partenaire du deuxième : il ne reste donc un
+  // allié à parler après nous que lorsqu'on répond en deuxième position.
+  const partnerToCome = trick.length === 1;
+  const derBonus = deal.trickNumber === 8 ? LAST_TRICK_BONUS : 0;
+
+  return best(
+    playable,
+    (card) => {
+      const stake = pot + pointsOf(card, trump) + derBonus;
+      let value: number;
+
+      if (beats(card, master.card, led, trump)) {
+        // On prend le pli — reste à savoir s'il tiendra jusqu'au bout.
+        const certain = isLast || unbeatable(table, card, led);
+        value = certain ? stake + LEAD_BONUS : 0.3 * stake;
+      } else if (master.seat === table.partner) {
+        // Le partenaire tient : on charge s'il est à l'abri, on retient sinon.
+        const safe = isLast || unbeatable(table, master.card, led);
+        value = safe ? stake : 0.2 * stake;
+      } else {
+        // Le pli part en face : chaque point posé dessus est un point perdu.
+        value = partnerToCome ? -0.1 * stake : -0.9 * stake;
+      }
+
+      return value - tempo(table, card);
+    },
+    rng,
+  );
+}
+
+/**
+ * Personne parmi ceux qui restent à jouer ne peut battre cette carte.
+ *
+ * On ne raisonne que sur du certain : les cartes encore en circulation, et les
+ * couleurs dont un adversaire s'est montré dépourvu. Dans le doute, on répond
+ * non — surestimer sa position coûte des plis.
+ */
+function unbeatable(table: Table, card: Card, led: Suit): boolean {
+  // `outstanding` exclut déjà les cartes posées sur le pli en cours : ne restent
+  // que celles qui dorment encore dans une main.
+  if (!isMaster(table, card)) return false;
+  if (suitOf(card) === table.trump) return true;
+  // Reste la coupe : elle ne menace que si un adversaire est dépourvu de la
+  // couleur demandée tout en gardant de l'atout.
+  return !canBeRuffed(table, led);
+}
+
+/** Carte la plus forte d'un lot, dans sa propre couleur. */
+function strongest(cards: readonly Card[], table: Table): Card {
+  return cards.reduce((top, card) =>
+    strengthOf(card, table.trump) > strengthOf(top, table.trump) ? card : top,
+  );
 }
 
 /**
@@ -116,16 +481,26 @@ function best(cards: readonly Card[], score: (card: Card) => number, rng: Rng): 
   return ties[Math.floor(rng() * ties.length)] ?? cards[0]!;
 }
 
-/** `card` bat-elle la carte maîtresse du pli ? */
-function beats(card: Card, master: Card, led: Suit, trump: Suit): boolean {
-  const cardIsTrump = suitOf(card) === trump;
-  const masterIsTrump = suitOf(master) === trump;
-  if (cardIsTrump !== masterIsTrump) return cardIsTrump;
-  if (!cardIsTrump && suitOf(card) !== led) return false;
-  return strengthOf(card, trump) > strengthOf(master, trump);
-}
+// ── Rythme ──────────────────────────────────────────────────────────────────
 
-/** Temps de réflexion simulé, pour que la table respire. */
-export function thinkingDelay(rng: () => number): number {
-  return 700 + Math.floor(rng() * 900);
+/** Temps de réflexion simulé, selon la nature de la décision, en ms. */
+const THINKING = {
+  /** Choisir l'atout engage toute la donne : on y met le temps. */
+  bid: [1600, 3000],
+  /** Poser une carte, quand il y a un choix à faire. */
+  play: [1300, 2600],
+  /** Coup forcé : il n'y a rien à décider, inutile de faire semblant. */
+  forced: [700, 1200],
+} as const;
+
+/**
+ * Temps de réflexion simulé, pour que la table respire.
+ *
+ * Un robot qui répond au quart de seconde ne se suit plus : les cartes tombent
+ * avant qu'on ait lu la précédente. Le délai n'est pas une politesse, c'est ce
+ * qui rend la partie lisible.
+ */
+export function thinkingDelay(rng: Rng, kind: keyof typeof THINKING = 'play'): number {
+  const [floor, ceiling] = THINKING[kind];
+  return floor + Math.floor(rng() * (ceiling - floor));
 }

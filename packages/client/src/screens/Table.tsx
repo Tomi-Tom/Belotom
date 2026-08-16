@@ -44,8 +44,12 @@ export function Table({ room }: { room: RoomView }) {
   const mySeat = game.seat;
   const isHost = room.players.find((player) => player.id === playerId)?.isHost ?? false;
   const trickCards = heldTrick ? heldTrick.cards : deal.trick;
-  const myTurn = deal.turn === mySeat && deal.phase === 'playing' && !syncing;
-  const myBid = deal.phase === 'bidding' && deal.turn === mySeat;
+  // Un spectateur n'a ni tour ni enchère : son siège est celui du donneur, dont
+  // il emprunte le point de vue, et sans cette garde il croirait devoir jouer
+  // les cartes de quelqu'un d'autre.
+  const watching = game.spectating;
+  const myTurn = !watching && deal.turn === mySeat && deal.phase === 'playing' && !syncing;
+  const myBid = !watching && deal.phase === 'bidding' && deal.turn === mySeat;
   // Pendant qu'il decide de prendre, le joueur voit dans sa main ce que la
   // couleur en jeu lui donnerait comme atout.
   const previewSuit: Suit | null = !myBid
@@ -74,6 +78,8 @@ export function Table({ room }: { room: RoomView }) {
       deadline={room.turnDeadline}
       turnDurationMs={room.turnDurationMs}
       dealOrder={dealOrder(seat)}
+      dealKey={dealKey}
+      isDealer={deal.dealer === seat}
       firstSpeaker={deal.phase === 'bidding' && seat === nextSeat(deal.dealer)}
       beloteHere={deal.beloteSeat === seat}
     />
@@ -192,6 +198,12 @@ export function Table({ room }: { room: RoomView }) {
           turnDurationMs={room.turnDurationMs}
         />
         {seatPanel(mySeat)}
+        {watching ? (
+          <p className="spectator-note">
+            <span aria-hidden="true">👁</span> Vous regardez la partie. Les mains restent cachées —
+            un spectateur qui voit les cartes n’est plus un spectateur.
+          </p>
+        ) : (
         <Hand
           idle={!myTurn}
           cards={game.hand}
@@ -214,6 +226,7 @@ export function Table({ room }: { room: RoomView }) {
             }
           }}
         />
+        )}
       </footer>
 
       <AnimatePresence>

@@ -29,6 +29,10 @@ interface SeatPanelProps {
   turnDurationMs: number;
   /** Rang du siège dans l'ordre de service, pour cadencer la distribution. */
   dealOrder: number;
+  /** Change à chaque donne : fait repartir les dos depuis le paquet. */
+  dealKey: number;
+  /** Vrai pour le joueur qui distribue cette donne. */
+  isDealer: boolean;
   /** Vrai pour le joueur qui ouvre le tour de parole. */
   firstSpeaker: boolean;
   beloteHere: boolean;
@@ -47,6 +51,8 @@ export function SeatPanel({
   deadline,
   turnDurationMs,
   dealOrder,
+  dealKey,
+  isDealer,
   firstSpeaker,
   beloteHere,
 }: SeatPanelProps) {
@@ -58,6 +64,21 @@ export function SeatPanel({
 
   const badges = (
     <div className="flex flex-wrap items-center justify-center gap-1">
+      {/* Le donneur explique tout le reste : d'où partent les cartes, qui parle
+          en premier, qui entamera. Sans jeton, il fallait le deviner — c'est
+          l'information la moins visible et la plus structurante de la donne. */}
+      {isDealer && (
+        <motion.span
+          initial={{ scale: 0.5, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={SPRING.badge}
+          className="rounded-full px-2 py-0.5 text-[11px] leading-none font-bold"
+          style={{ background: 'var(--color-surface-1)', color: 'var(--text-hi)' }}
+          title="Distribue cette donne"
+        >
+          DONNEUR
+        </motion.span>
+      )}
       {/* Qui parle en premier décide de tout l'ordre des enchères : le jeton
           évite d'avoir à retrouver le donneur pour le déduire. */}
       {firstSpeaker && (
@@ -182,8 +203,11 @@ export function SeatPanel({
           // pas à une main tenue.
           const spread = (index - (visible - 1) / 2) * (vertical ? 1.8 : 3.4);
           return (
+            // La clé porte le numéro de donne : à nombre de cartes égal d'une
+            // donne à l'autre, les dos resteraient sinon en place et la table
+            // n'aurait pas l'air d'être servie.
             <CardBack
-              key={index}
+              key={`${dealKey}:${index}`}
               width={backWidth}
               style={{
                 marginTop: vertical && index > 0 ? -backWidth * 1.12 : 0,

@@ -197,6 +197,18 @@ function describe(events: readonly GameEvent[], room: RoomView): Announcement[] 
   const out: Announcement[] = [];
   for (const event of events) {
     switch (event.type) {
+      // Le donneur porte un jeton à sa place tout au long de la donne, mais on
+      // le dit aussi au moment où les cartes partent : c'est là qu'on regarde
+      // le tapis, et c'est ce qui explique le sens du service.
+      case 'deal-start':
+        out.push({
+          id: nextId(),
+          text: `${nameOf(room, event.dealer)} distribue`,
+          seat: event.dealer,
+          tone: 'neutral',
+          kind: 'toast',
+        });
+        break;
       case 'contract':
         out.push({
           id: nextId(),

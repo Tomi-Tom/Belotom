@@ -64,13 +64,44 @@ export function App() {
     };
   }, [queue, pushNotice, setConnected]);
 
-  // Reprise automatique, au chargement comme après une coupure : on ne rejoint
-  // tout seul que si l'on a déjà une place à cette table et un pseudo connu.
+  /**
+   * Reprise automatique, au chargement comme après une coupure.
+   *
+   * On ne rejoint tout seul que si l'on a déjà une place à cette table et un
+   * pseudo connu. Mais surtout, on **réessaie** : la tentative était unique, et
+   * quand elle échouait — le serveur venait d'être recyclé, la table n'était
+   * pas encore reprise — le joueur restait devant un écran mort sans que rien
+   * ne se passe plus jamais. Or l'échec d'une reprise est le moment où il faut
+   * le plus insister : c'est exactement là que la partie est en train de
+   * repartir sans lui.
+   *
+   * Les essais s'espacent, et s'arrêtent après une dizaine de secondes : au
+   * delà, ce n'est plus un hoquet, et harceler le serveur n'y changerait rien.
+   */
   useEffect(() => {
     if (!connected || !code) return;
     const name = loadName();
     if (!name || !loadToken(code)) return;
-    void joinRoom(code, name);
+
+    let alive = true;
+    let attempt = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const tryJoin = (): void => {
+      if (!alive) return;
+      void joinRoom(code, name).then((joined) => {
+        if (!alive || joined) return;
+        attempt += 1;
+        if (attempt > 5) return;
+        timer = setTimeout(tryJoin, 400 * attempt + 400);
+      });
+    };
+    tryJoin();
+
+    return () => {
+      alive = false;
+      if (timer !== null) clearTimeout(timer);
+    };
   }, [connected, code, sessionEpoch]);
 
   const screen = !room ? (

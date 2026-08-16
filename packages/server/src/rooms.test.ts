@@ -97,14 +97,49 @@ describe('identité et reconnexion', () => {
     expect(last.get('s7')!.game!.hand).toEqual(handBefore);
   });
 
-  it('libère la place d’un joueur qui se déconnecte depuis le lobby', () => {
+  it('garde la place d’un joueur coupé au salon, le temps qu’il revienne', () => {
+    // Le comportement d'origine libérait la place à la seconde, et détruisait
+    // la table quand son créateur était seul à l'attendre. Une connexion tombe
+    // pour toutes sortes de raisons qui ne sont pas un départ — l'hébergement
+    // en recycle une toutes les cinq minutes de lui-même. Le créateur revenait
+    // alors sur une table disparue, et l'ami à qui il avait donné le code
+    // lisait « aucune table avec ce code ».
     const { manager } = makeManager();
     const host = manager.createRoom('s0', 'Tom', OPTIONS);
     const guest = manager.joinRoom('s1', host.code, 'Robert');
     manager.disconnect('s1');
-    // Le jeton ne sert plus à rien : la partie n'avait pas commencé.
+
     const back = manager.joinRoom('s1', host.code, 'Robert', guest.token);
-    expect(back.playerId).not.toBe(guest.playerId);
+    expect(back.playerId).toBe(guest.playerId);
+  });
+
+  it('libère tout de même la place quand l’absence dure', () => {
+    vi.useFakeTimers();
+    try {
+      const { manager } = makeManager();
+      const host = manager.createRoom('s0', 'Tom', OPTIONS);
+      const guest = manager.joinRoom('s1', host.code, 'Robert');
+      manager.disconnect('s1');
+      // Passé le sursis, la place repart : une chaise gardée par un fantôme
+      // empêche quelqu'un de s'asseoir.
+      vi.advanceTimersByTime(60_000);
+
+      const back = manager.joinRoom('s1', host.code, 'Robert', guest.token);
+      expect(back.playerId).not.toBe(guest.playerId);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ne détruit pas la table quand son créateur perd la connexion', () => {
+    // Le cas le plus courant, et le plus rageant : on ouvre une table, on
+    // envoie le code, et la connexion hoquette avant que l'ami n'arrive.
+    const { manager } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    manager.disconnect('s0');
+
+    const friend = manager.joinRoom('s1', host.code, 'Robert');
+    expect(friend.code).toBe(host.code);
   });
 });
 
@@ -430,5 +465,83 @@ describe('déroulement', () => {
     expect(room.status).toBe('playing');
     expect(room.players).toHaveLength(4);
     expect(room.players.find((player) => player.id === guest.playerId)?.isBot).toBe(true);
+  });
+});
+
+describe('spectateurs et remplacement', () => {
+  function fullTable(manager: RoomManager) {
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    manager.joinRoom('s1', host.code, 'Robert');
+    manager.joinRoom('s2', host.code, 'Ginette');
+    manager.joinRoom('s3', host.code, 'Marcel');
+    return host;
+  }
+
+  it('accueille en spectateur plutôt que de fermer la porte', () => {
+    // Un ami avec un code valide devant une table pleine méritait mieux qu'un
+    // refus sec : il peut regarder.
+    const { manager } = makeManager();
+    const host = fullTable(manager);
+    const watcher = manager.joinRoom('s4', host.code, 'Curieux');
+    expect(watcher.code).toBe(host.code);
+    // Un spectateur ne tient aucune place : son jeton ne rend rien.
+    expect(watcher.token).toBe('');
+  });
+
+  it('n’accepte pas plus de deux spectateurs', () => {
+    const { manager } = makeManager();
+    const host = fullTable(manager);
+    manager.joinRoom('s4', host.code, 'Curieux');
+    manager.joinRoom('s5', host.code, 'Curieuse');
+    expect(() => manager.joinRoom('s6', host.code, 'Detrop')).toThrow(RoomError);
+  });
+
+  it('ne montre aucune carte à un spectateur', () => {
+    const { manager, last } = makeManager();
+    const host = fullTable(manager);
+    manager.startGame('s0');
+    manager.joinRoom('s4', host.code, 'Curieux');
+
+    const seen = last.get('s4');
+    expect(seen?.game).not.toBeNull();
+    expect(seen?.game?.spectating).toBe(true);
+    expect(seen?.game?.hand).toEqual([]);
+    expect(seen?.game?.playable).toEqual([]);
+    // Et il voit bien la partie : ce n'est pas un écran vide.
+    expect(seen?.game?.deal.handCounts).toHaveLength(4);
+  });
+
+  it('laisse un humain prendre la place d’un robot en pleine partie', () => {
+    const { manager, last } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    manager.joinRoom('s1', host.code, 'Robert');
+    manager.joinRoom('s2', host.code, 'Ginette');
+    manager.addBot('s0', 3);
+    manager.startGame('s0');
+
+    const late = manager.joinRoom('s9', host.code, 'Tardif');
+    // Il reprend la main du robot : même siège, même donne.
+    expect(late.token).not.toBe('');
+    const seen = last.get('s9');
+    expect(seen?.game?.hand.length).toBeGreaterThan(0);
+    expect(seen?.room.players.some((player) => player.isBot)).toBe(false);
+  });
+
+  it('mélange les équipes, et seul l’hôte le peut', () => {
+    const { manager, last } = makeManager();
+    const host = fullTable(manager);
+    manager.setSeat('s0', 0);
+    manager.setSeat('s1', 1);
+    manager.setSeat('s2', 2);
+    manager.setSeat('s3', 3);
+
+    expect(() => manager.shuffleSeats('s1')).toThrow(RoomError);
+
+    manager.shuffleSeats('s0');
+    const seats = last.get('s0')?.room.players.map((player) => player.seat) ?? [];
+    // Toujours quatre places distinctes, mais plus dans le même ordre.
+    expect(new Set(seats).size).toBe(4);
+    expect(seats).not.toEqual([0, 1, 2, 3]);
+    expect(host.code).toHaveLength(4);
   });
 });

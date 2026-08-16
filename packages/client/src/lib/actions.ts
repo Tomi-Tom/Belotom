@@ -75,6 +75,17 @@ export async function joinRoom(code: string, name: string): Promise<string | und
 export const chooseSeat = (seat: Seat | null) =>
   run(() => request<'room:seat', null>('room:seat', { seat }));
 
+/**
+ * Mélanger les équipes.
+ *
+ * À la belote, les équipes sont les sièges : le zéro avec le deux contre le un
+ * avec le trois. Redistribuer les places au hasard est donc la seule façon de
+ * refaire les paires, et elle évite la conversation pénible de qui joue avec
+ * qui.
+ */
+export const shuffleSeats = () =>
+  run(() => request<'room:shuffle', null>('room:shuffle', {}));
+
 export const addBot = (seat: Seat) =>
   run(() => request<'room:add-bot', null>('room:add-bot', { seat }));
 

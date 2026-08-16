@@ -81,6 +81,21 @@ export interface ClientToServerEvents {
   ) => void;
   'room:seat': (payload: { seat: Seat | null }, ack: (result: Ack<null>) => void) => void;
   /** Installe un robot sur une place libre, pour compléter la table. */
+  /** Redistribue les places au hasard, donc les équipes. Hôte seulement. */
+  'room:shuffle': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
+  /**
+   * Qui répond, et depuis quand.
+   *
+   * Sert au diagnostic, pas au jeu. Un hébergement en fonctions peut démarrer
+   * plusieurs processus, chacun avec ses propres tables en mémoire : deux
+   * joueurs qui tombent sur deux processus ne se voient pas, et l'un des deux
+   * lit « aucune table avec ce code » pour une table qui existe. Sans ce
+   * renseignement, c'est indémontrable depuis l'extérieur.
+   */
+  'debug:instance': (
+    payload: Record<string, never>,
+    ack: (result: Ack<{ instance: string; uptimeSec: number; rooms: number; sockets: number }>) => void,
+  ) => void;
   'room:add-bot': (payload: { seat: Seat }, ack: (result: Ack<null>) => void) => void;
   /** Retire le robot assis à cette place. */
   'room:remove-bot': (payload: { seat: Seat }, ack: (result: Ack<null>) => void) => void;

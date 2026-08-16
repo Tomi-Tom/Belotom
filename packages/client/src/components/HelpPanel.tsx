@@ -1,0 +1,226 @@
+/**
+ * L'aide en jeu : l'ordre des cartes, leurs points, et les règles.
+ *
+ * La belote a une particularité qui déroute tous les débutants et que même les
+ * habitués vérifient : **une carte ne vaut pas la même chose selon qu'elle est
+ * à l'atout ou non**. Le valet passe de deux points à vingt, le neuf de zéro à
+ * quatorze, et l'ordre de force change avec eux. C'est exactement le genre de
+ * chose qu'on garde sur un coin de table en papier, et qui manquait ici.
+ *
+ * Le tableau n'est pas écrit à la main : il est **calculé par le moteur**, avec
+ * `pointsOf` et `strengthOf`. Une antisèche qui se trompe est pire que pas
+ * d'antisèche du tout, et une antisèche recopiée finit toujours par diverger du
+ * code qu'elle décrit. Ici, elle ne peut pas : si le barème changeait, le
+ * tableau changerait avec.
+ */
+
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useState, type JSX } from 'react';
+
+import {
+  BELOTE_BONUS,
+  LAST_TRICK_BONUS,
+  RANKS,
+  TOTAL_CARD_POINTS,
+  TOTAL_DEAL_POINTS,
+  pointsOf,
+  strengthOf,
+  type Card,
+  type Rank,
+} from '@belotom/engine';
+
+/** Le nom parlé de chaque rang : « valet », pas « J ». */
+const RANK_LABEL: Record<Rank, string> = {
+  A: 'As',
+  '10': 'Dix',
+  K: 'Roi',
+  Q: 'Dame',
+  J: 'Valet',
+  '9': 'Neuf',
+  '8': 'Huit',
+  '7': 'Sept',
+};
+
+/**
+ * L'ordre et les points d'un rang, tels que le moteur les applique.
+ *
+ * On interroge le moteur sur une couleur arbitraire — le pique — une fois comme
+ * atout, une fois comme couleur ordinaire. Le résultat ne dépend pas de la
+ * couleur choisie, seulement de son statut.
+ */
+function tableFor(asTrump: boolean): { rank: Rank; label: string; points: number }[] {
+  const trump = 'S' as const;
+  const other = 'H' as const;
+  return [...RANKS]
+    .map((rank) => {
+      const card = `${rank}${asTrump ? trump : other}` as Card;
+      return {
+        rank,
+        label: RANK_LABEL[rank],
+        points: pointsOf(card, trump),
+        strength: strengthOf(card, trump),
+      };
+    })
+    .sort((a, b) => b.strength - a.strength)
+    .map(({ rank, label, points }) => ({ rank, label, points }));
+}
+
+function Ladder({ title, hint, rows }: {
+  title: string;
+  hint: string;
+  rows: { rank: Rank; label: string; points: number }[];
+}): JSX.Element {
+  return (
+    <div className="help-ladder">
+      <h4 className="help-ladder-title">{title}</h4>
+      <p className="help-ladder-hint">{hint}</p>
+      <ol className="help-rows">
+        {rows.map((row, index) => (
+          <li key={row.rank} className={`help-row${row.points === 0 ? ' help-row--nil' : ''}`}>
+            <span className="help-rank-index">{index + 1}</span>
+            <span className="help-rank">{row.label}</span>
+            <span className="help-points tnum">
+              {row.points}
+              <span className="help-points-unit"> pt{row.points > 1 ? 's' : ''}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+const RULES: { title: string; body: string }[] = [
+  {
+    title: 'La donne',
+    body: 'Trente-deux cartes, huit par joueur, distribuées en deux fois. Une carte est retournée : c’est elle qu’on propose comme atout au premier tour.',
+  },
+  {
+    title: 'Les enchères',
+    body: 'Premier tour : chacun peut prendre à la couleur retournée. Si les quatre passent, second tour : chacun peut choisir une autre couleur. Si personne ne prend, on redonne.',
+  },
+  {
+    title: 'Fournir',
+    body: 'On doit toujours jouer la couleur demandée si on l’a. À défaut, on doit couper à l’atout — sauf si le pli appartient déjà à son partenaire.',
+  },
+  {
+    title: 'Monter',
+    body: 'Quand on coupe et que l’adversaire a déjà coupé, on doit monter au-dessus de sa coupe si on le peut. C’est la règle la plus oubliée, et le moteur la fait respecter.',
+  },
+  {
+    title: 'Belote et rebelote',
+    body: `Le roi et la dame d’atout dans la même main valent ${String(BELOTE_BONUS)} points, annoncés automatiquement quand les deux cartes sont jouées.`,
+  },
+  {
+    title: 'Le décompte',
+    body: `Les cartes valent ${String(TOTAL_CARD_POINTS)} points en tout, plus ${String(LAST_TRICK_BONUS)} au dernier pli, soit ${String(TOTAL_DEAL_POINTS)} par donne. Le preneur doit faire plus que la défense, sinon il chute et la défense prend tout.`,
+  },
+  {
+    title: 'Le capot',
+    body: 'Une équipe qui remporte les huit plis fait capot : 252 points. La belote reste acquise à qui la détient, même capoté.',
+  },
+];
+
+export function HelpPanel({ onClose }: { onClose: () => void }): JSX.Element {
+  const [tab, setTab] = useState<'cartes' | 'regles'>('cartes');
+
+  // Échap ferme, comme partout : une aide dont on ne sort pas est une gêne.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <motion.div
+      className="help-veil"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Aide"
+    >
+      <button type="button" className="help-veil-close" aria-label="Fermer l’aide" onClick={onClose} />
+
+      <motion.div
+        className="help-panel glass"
+        initial={{ opacity: 0, y: 14, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 10, scale: 0.99 }}
+        transition={{ duration: 0.18, ease: [0.2, 0.9, 0.3, 1] }}
+      >
+        <header className="help-head">
+          <div className="help-tabs" role="tablist" aria-label="Sections de l’aide">
+            {(['cartes', 'regles'] as const).map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                className={`help-tab${tab === id ? ' help-tab--on' : ''}`}
+                onClick={() => setTab(id)}
+              >
+                {id === 'cartes' ? 'Les cartes' : 'Les règles'}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="help-close" onClick={onClose} aria-label="Fermer">
+            ✕
+          </button>
+        </header>
+
+        {tab === 'cartes' ? (
+          <>
+            <div className="help-ladders">
+              <Ladder
+                title="À l’atout"
+                hint="Le valet et le neuf montent tout en haut."
+                rows={tableFor(true)}
+              />
+              <Ladder
+                title="À la couleur"
+                hint="L’ordre habituel, l’as devant."
+                rows={tableFor(false)}
+              />
+            </div>
+            <p className="help-foot">
+              {TOTAL_CARD_POINTS} points de cartes, {LAST_TRICK_BONUS} au dernier pli, soit{' '}
+              {TOTAL_DEAL_POINTS} par donne. Belote et rebelote ajoutent {BELOTE_BONUS} points.
+            </p>
+          </>
+        ) : (
+          <div className="help-rules">
+            {RULES.map((rule) => (
+              <section key={rule.title}>
+                <h4>{rule.title}</h4>
+                <p>{rule.body}</p>
+              </section>
+            ))}
+          </div>
+        )}
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/** Le bouton qui l'ouvre, et la couche qui la porte. */
+export function HelpButton(): JSX.Element {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="help-button"
+        onClick={() => setOpen(true)}
+        title="Aide — ordre des cartes et règles"
+        aria-label="Ouvrir l’aide"
+      >
+        ?
+      </button>
+      <AnimatePresence>{open && <HelpPanel onClose={() => setOpen(false)} />}</AnimatePresence>
+    </>
+  );
+}

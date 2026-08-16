@@ -2,6 +2,7 @@ import { teamOf, type GameView, type RoomView } from '@belotom/engine';
 
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
+import { HelpButton } from './HelpPanel.js';
 
 interface HudProps {
   room: RoomView;
@@ -103,6 +104,9 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
         <ThemeGlyph theme={theme} />
         <span className="sr-only">Changer le jeu de cartes</span>
       </button>
+      {/* L'aide vit à côté des autres réglages : c'est un outil de table, pas
+          une action de jeu. */}
+      <HelpButton />
       <button
         type="button"
         onClick={onLeave}

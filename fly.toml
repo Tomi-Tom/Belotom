@@ -1,0 +1,31 @@
+# Fly.io : un processus qui vit, avec des WebSockets natifs.
+#
+# Deux réglages comptent ici, et ce sont eux qui corrigent le bug.
+#
+# `auto_stop_machines = false` : la machine ne s'endort pas. Une table de belote
+# vit en mémoire ; l'endormir, c'est fermer les parties en cours.
+#
+# `min_machines_running = 1` avec une seule machine : l'état est partagé parce
+# qu'il n'y a qu'un endroit où il vit. Monter à deux machines réintroduirait
+# exactement le bug qu'on corrige, tant que les tables ne sont pas dans un
+# stockage commun.
+
+app = "belotom"
+primary_region = "cdg"
+
+[build]
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+[env]
+  PORT = "8080"

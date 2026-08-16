@@ -45,6 +45,17 @@ Tout le reste est figé. En particulier, le choix des équipes se fait par les s
 | Entrées réseau | Validées à la frontière : pseudo, code, siège, couleur, carte, options | Le moteur suppose un domaine clos. Une couleur d'atout inventée ou un siège hors bornes le faisaient sortir de ce domaine et figeaient la table ; on refuse donc avant d'entrer. |
 | Rafales | Cinq tables par socket et par minute, 500 tables au total, messages plafonnés à 16 Ko | Garde-fous simples contre l'épuisement mémoire, sans infrastructure supplémentaire. |
 
+## Robots
+
+| Sujet | Décision | Pourquoi |
+| --- | --- | --- |
+| Ce qu'ils voient | La `GameView` de leur siège, **rien d'autre** | Même barrière que pour un humain : mains adverses et talon ne quittent pas le serveur. Un robot qui triche n'est pas un adversaire, c'est un bug. |
+| Mémoire des plis | Les plis terminés sont **diffusés à tout le monde** (`DealView.tricks`) | Ces cartes ont été posées face visible : les cacher n'aurait pas rendu le robot loyal, seulement amnésique. Un joueur attentif compte les cartes, le robot aussi. |
+| Comment ils décident | **Simulation** : pour chaque carte jouable, quelques centaines de donnes compatibles avec l'observé, jouées jusqu'au bout ; on garde la carte qui rapporte le plus en moyenne | C'est la méthode habituelle des jeux de plis, et elle joue nettement mieux qu'un jeu de règles : à l'étalon « je connais les règles », l'écart est d'une trentaine de points par donne. Le coût est de quelques millisecondes, invisible derrière le temps de réflexion simulé. |
+| Jugement de secours | Un jeu de principes simples reste sous la simulation | Si aucune donne plausible ne peut être tirée, mieux vaut un réflexe correct qu'un raisonnement bâti sur une donne impossible. |
+| Seuil de prise | Calibré par simulation (`packages/engine/src/arena.ts`) | Le seuil qui marque le plus de points est aussi assez bas pour qu'une table de robots n'annule qu'une donne sur trente. Un seuil prudent joue moins bien **et** ennuie tout le monde. |
+| Temps de réflexion | **1,3 à 3 secondes** selon ce qu'il y a à décider ; un coup forcé va vite | Un robot qui répond instantanément ne se suit plus : les cartes tombent avant qu'on ait lu la précédente. Le délai n'est pas une politesse, c'est ce qui rend la partie lisible. |
+
 ## Interface
 
 | Sujet | Décision | Pourquoi |
@@ -55,6 +66,8 @@ Tout le reste est figé. En particulier, le choix des équipes se fait par les s
 | Dernier pli | **Encart permanent**, jamais une notification | La demande était de l'avoir constamment sous les yeux. Les cartes ramassées y atterrissent par animation partagée, ce qui apprend au joueur où regarder. |
 | Preneur et atout | **Badge persistant** sur l'avatar du preneur, plus un rappel dans la barre de score | Deux surfaces valent mieux qu'un message qui disparaît. |
 | Cadence des animations | L'affichage **retarde volontairement** sur l'état du serveur | Le serveur vide le pli dès la quatrième carte posée. Les `sync` passent par une file qui retient chaque étape le temps de son animation, sinon tout se téléporterait. |
+| Distribution | **Moins d'une seconde**, geste perceptible mais jamais contemplatif | Une distribution qui prend son temps est jolie la première fois et pesante les vingt suivantes. Ce qu'on veut lire, c'est le sens du service, pas chaque carte une par une. |
+| Donneur | **Jeton permanent** sur son siège, et une annonce au moment où les cartes partent | Le donneur explique tout le reste : d'où partent les cartes, qui parle en premier, qui entame. C'était l'information la moins visible et la plus structurante de la donne. |
 | Coups pendant une animation | **Cartes neutralisées** tant que l'affichage n'a pas rattrapé | Proposer un coup qui sera refusé est pire que de faire patienter une seconde. |
 | Mouvement réduit | `prefers-reduced-motion` respecté | Les animations de déplacement sont neutralisées, la durée de lecture d'un pli reste. |
 

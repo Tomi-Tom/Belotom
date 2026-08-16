@@ -76,7 +76,7 @@ export function BiddingPanel({
             initial={{ rotateY: 180, opacity: 0 }}
             animate={{ rotateY: 0, opacity: 1 }}
             transition={{
-              duration: 0.55,
+              duration: 0.42,
               delay: DEAL_DURATION_MS / 1000,
               ease: [0.22, 1, 0.36, 1],
             }}
@@ -137,7 +137,16 @@ export function BiddingPanel({
             <p className="text-lg" style={{ color: 'var(--text-mid)' }}>
               Choisissez un atout
             </p>
-            <div className="flex items-center gap-3">
+            {/*
+              Le second tour est la décision la plus lourde de la donne : on
+              s'engage sur une couleur qu'on a choisie, sans filet. Les symboles
+              étaient de la taille d'une icône de barre d'outils, à côté d'un
+              bouton « Passer » qui pesait autant. Ils occupent maintenant la
+              place de ce qu'ils décident, et portent leur nom : à cet
+              instant-là, personne ne doit avoir à deviner ce que veut dire un
+              petit trèfle noir vu de loin.
+            */}
+            <div className="flex flex-wrap items-stretch justify-center gap-2 sm:gap-3">
               {SUITS.filter((suit) => suit !== turnedSuit).map((suit) => (
                 <button
                   key={suit}
@@ -149,10 +158,13 @@ export function BiddingPanel({
                   onFocus={() => onPreviewSuit?.(suit)}
                   onBlur={() => onPreviewSuit?.(null)}
                   title={`Prendre à ${suitLabel(suit)}`}
-                  className="grid size-16 place-items-center rounded-2xl bg-white text-4xl leading-none transition hover:scale-105 disabled:opacity-50"
+                  className="suit-pick"
                   style={{ color: suitColor(suit, theme) }}
                 >
-                  {suitSymbol(suit)}
+                  <span className="suit-pick-glyph" aria-hidden="true">
+                    {suitSymbol(suit)}
+                  </span>
+                  <span className="suit-pick-name">{suitLabel(suit)}</span>
                   <span className="sr-only">Prendre à {suitLabel(suit)}</span>
                 </button>
               ))}

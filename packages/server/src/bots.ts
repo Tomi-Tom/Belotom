@@ -63,6 +63,9 @@ async function spawn(code: string, name: string): Promise<void> {
     if (game.deal.turn !== game.seat || game.deal.phase === 'over') return;
 
     acting = true;
+    // Un coup sans alternative ne se fait pas attendre.
+    const kind =
+      game.deal.phase === 'bidding' ? 'bid' : game.playable.length <= 1 ? 'forced' : 'play';
     setTimeout(() => {
       const action =
         game.deal.phase === 'bidding'
@@ -70,7 +73,7 @@ async function spawn(code: string, name: string): Promise<void> {
           : emit(socket, 'game:play', { card: chooseCard(game) });
       void action.catch((error: Error) => console.error(`${name} : ${error.message}`));
       acting = false;
-    }, thinkingDelay(Math.random));
+    }, thinkingDelay(Math.random, kind));
   });
 
   socket.on('notice', (payload) => console.log(`${name} · ${payload.message}`));

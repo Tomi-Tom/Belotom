@@ -26,6 +26,11 @@ export interface DealView {
   phase: DealPhase;
   round: BiddingRound;
   turn: Seat;
+  /**
+   * Nombre de « passe » déjà prononcés dans le tour d'enchères en cours.
+   * Chacun les a entendus : combiné au donneur, cela dit exactement qui a parlé.
+   */
+  passes: number;
   /** Retourne visible tant qu'elle n'a pas été ramassée par le preneur. */
   turnedCard: Card | null;
   trump: Suit | null;
@@ -34,6 +39,15 @@ export interface DealView {
   trickLeader: Seat;
   trick: PlayedCard[];
   trickNumber: number;
+  /**
+   * Plis déjà ramassés dans la donne, dans l'ordre.
+   *
+   * C'est de l'information strictement publique : ces cartes ont été posées
+   * face visible devant tout le monde. La diffuser permet au client d'y revenir
+   * et au robot de compter les cartes comme le ferait un joueur attentif —
+   * lui refuser cette mémoire ne le rendrait pas plus loyal, juste amnésique.
+   */
+  tricks: CompletedTrick[];
   lastTrick: CompletedTrick | null;
   /** Siège de la belote, révélé seulement après la première annonce. */
   beloteSeat: Seat | null;
@@ -58,6 +72,16 @@ export interface GameView {
   hand: Card[];
   /** Cartes jouables ici et maintenant ; vide si ce n'est pas son tour. */
   playable: Card[];
+  /**
+   * Le destinataire regarde sans jouer.
+   *
+   * Sa main est vide et le restera : un spectateur qui verrait des cartes
+   * pourrait les signaler à un joueur, et la belote se joue à quatre autour
+   * d'une table où personne ne regarde par-dessus l'épaule. Il voit tout le
+   * reste — le tapis, les plis, les scores, les annonces — parce que tout cela
+   * a été posé face visible.
+   */
+  spectating: boolean;
 }
 
 export function viewFor(state: GameState, seat: Seat): GameView {
@@ -73,11 +97,13 @@ export function viewFor(state: GameState, seat: Seat): GameView {
     seat,
     hand: [...deal.hands[seat]],
     playable: playableCards(deal, seat),
+    spectating: false,
     deal: {
       dealer: deal.dealer,
       phase: deal.phase,
       round: deal.round,
       turn: deal.turn,
+      passes: deal.passes,
       turnedCard: deal.turnedTaken ? null : deal.turnedCard,
       trump: deal.trump,
       taker: deal.taker,
@@ -85,6 +111,7 @@ export function viewFor(state: GameState, seat: Seat): GameView {
       trickLeader: deal.trickLeader,
       trick: deal.trick,
       trickNumber: deal.tricks.length + 1,
+      tricks: deal.tricks,
       lastTrick: deal.lastTrick,
       beloteSeat: deal.beloteProgress > 0 ? deal.beloteSeat : null,
       beloteProgress: deal.beloteProgress,
@@ -97,5 +124,28 @@ export function viewFor(state: GameState, seat: Seat): GameView {
       ],
       result: deal.result,
     },
+  };
+}
+
+/**
+ * Vue d'un spectateur.
+ *
+ * Construite à partir de la vue d'un siège, dont on retire tout ce qui n'était
+ * pas sur la table : la main et les cartes jouables. Le siège annoncé est celui
+ * du donneur, faute de mieux — un spectateur n'en a pas, et le client se sert de
+ * ce champ pour orienter le tapis. Il verra donc la table dans l'axe du donneur,
+ * ce qui est exactement la place d'un observateur debout derrière lui.
+ *
+ * Partir de `viewFor` plutôt que de recopier la projection est délibéré : le
+ * jour où un champ s'ajoute à la vue, il suivra ici sans qu'on y pense, et la
+ * seule chose à décider restera « faut-il le cacher ? ».
+ */
+export function spectatorView(state: GameState): GameView {
+  const seat = state.deal.dealer;
+  return {
+    ...viewFor(state, seat),
+    hand: [],
+    playable: [],
+    spectating: true,
   };
 }

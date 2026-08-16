@@ -18,6 +18,7 @@ import {
   playableCards,
   startNextDeal,
   thinkingDelay,
+  spectatorView,
   viewFor,
   DECK,
   type Card,
@@ -47,6 +48,14 @@ const EMPTY_ROOM_TTL_MS = 15 * 60_000;
  */
 const STAND_IN_DELAY_MS = 15_000;
 /**
+ * Sursis d'une place au salon après une déconnexion.
+ *
+ * Assez long pour absorber une coupure de réseau — et surtout celle que
+ * l'hébergement impose de lui-même toutes les cinq minutes — assez court pour
+ * qu'une place réellement abandonnée ne bloque personne.
+ */
+const LOBBY_GRACE_MS = 45_000;
+/**
  * Durée maximale d'une absence. Au-delà, la partie reprend seule : mieux vaut
  * jouer une carte à la place d'un joueur parti que bloquer trois personnes.
  */
@@ -58,6 +67,9 @@ const PAUSE_MS = 3 * 60_000;
  */
 const MAX_PAUSES_PER_GAME = 2;
 /** Garde-fous contre la création de tables en boucle. */
+/** Deux spectateurs par table : au-delà, ce n'est plus une table (R-spect). */
+const MAX_SPECTATORS = 2;
+
 const MAX_ROOMS = 500;
 const MAX_ROOMS_PER_ORIGIN_PER_MINUTE = 5;
 /** Tables simultanées tolérées depuis une même origine. */
@@ -97,6 +109,14 @@ interface ServerPlayer {
   standIn: boolean;
   standInTimer: NodeJS.Timeout | null;
   disconnectedAt: number | null;
+  /**
+   * Libération différée de la place, au salon.
+   *
+   * Une coupure de quelques secondes ne doit pas coûter son siège, son jeton ni
+   * son rôle d'hôte : au retour, ce ne serait plus une reconnexion mais une
+   * arrivée, sur une table qui a parfois cessé d'exister entre-temps.
+   */
+  lobbyTimer: NodeJS.Timeout | null;
 }
 
 interface Room {
@@ -119,6 +139,20 @@ interface Room {
   /** Origine de la création, pour le bridage. */
   origin: string;
   emptySince: number | null;
+  /**
+   * Ceux qui regardent sans jouer.
+   *
+   * Deux au maximum : au-delà, la table devient une salle et le canal envoie
+   * autant de messages qu'il y a de curieux, pour un jeu qui se joue à quatre.
+   */
+  spectators: Spectator[];
+}
+
+/** Un spectateur : un socket, un nom, et rien d'autre. Il n'a pas de siège. */
+interface Spectator {
+  id: string;
+  name: string;
+  socketId: string;
 }
 
 export interface Emitter {
@@ -218,6 +252,7 @@ export class RoomManager {
       turnRemainingMs: null,
       origin,
       emptySince: null,
+      spectators: [],
     };
     const player = this.addPlayer(room, socketId, sanitizeName(name));
     room.hostId = player.id;
@@ -249,6 +284,11 @@ export class RoomManager {
       }
       existing.socketId = socketId;
       existing.disconnectedAt = null;
+      // Le sursis a rempli son office : la place est reprise par son titulaire.
+      if (existing.lobbyTimer) {
+        clearTimeout(existing.lobbyTimer);
+        existing.lobbyTimer = null;
+      }
       // Deux joueurs qui portent le même nom à la même table, c'est une
       // confusion offerte : on garde l'ancien pseudo plutôt que de l'accepter.
       existing.name = this.availableName(room, existing, sanitizeName(name));
@@ -265,13 +305,79 @@ export class RoomManager {
       return { code: room.code, playerId: existing.id, token: existing.token };
     }
 
-    if (room.players.length >= 4) throw new RoomError('Cette table est complète');
-    // Une table dont la partie est terminée peut se recompléter en vue d'une
-    // revanche ; seule une partie en cours refuse les nouveaux venus.
-    if (room.status === 'playing') throw new RoomError('La partie a déjà commencé');
+    // Une partie en cours n'accepte pas n'importe qui — mais s'il reste un
+    // robot à table, un humain vaut mieux que lui. Prendre sa place est le seul
+    // moyen d'entrer dans une partie commencée, et c'est aussi ce qui permet de
+    // revenir quand on a fermé son onglet sans jeton.
+    if (room.status === 'playing') {
+      const bot = room.players.find((candidate) => candidate.isBot);
+      if (bot !== undefined) return this.replaceBot(room, bot, socketId, sanitizeName(name));
+      return this.watch(room, socketId, sanitizeName(name));
+    }
+
+    if (room.players.length >= 4) {
+      // La table est pleine mais la partie n'a pas commencé : on regarde.
+      return this.watch(room, socketId, sanitizeName(name));
+    }
+
     const player = this.addPlayer(room, socketId, sanitizeName(name));
     this.broadcast(room, []);
     return { code: room.code, playerId: player.id, token: player.token };
+  }
+
+  /**
+   * Un humain prend la place d'un robot, en pleine partie.
+   *
+   * Le siège, la main et tout ce qui est joué restent les mêmes : c'est une
+   * substitution de joueur, pas une nouvelle donne. Le jeton change, puisque
+   * c'est désormais quelqu'un d'autre qui tient la place — et le robot n'en
+   * avait aucun usage.
+   */
+  private replaceBot(room: Room, bot: ServerPlayer, socketId: string, name: string): JoinResult {
+    const token = randomUUID();
+    bot.isBot = false;
+    bot.standIn = false;
+    bot.socketId = socketId;
+    bot.token = token;
+    bot.name = this.availableName(room, bot, name);
+    bot.disconnectedAt = null;
+    bot.away = false;
+    bot.ready = false;
+
+    this.sessions.set(socketId, { code: room.code, playerId: bot.id });
+    room.emptySince = null;
+    this.noticeAll(room, `${bot.name} remplace un robot et reprend sa main`, 'info');
+    // La table repart : les minuteries d'un siège humain ne sont pas celles
+    // d'un robot, et le tour en cours doit être rendu à son nouveau titulaire.
+    this.armTimers(room);
+    this.broadcast(room, []);
+    return { code: room.code, playerId: bot.id, token };
+  }
+
+  /**
+   * Entrer comme spectateur.
+   *
+   * On ne devient pas spectateur par choix mais par circonstance : la table est
+   * pleine, ou la partie a commencé sans robot à remplacer. Le refus sec
+   * (« cette table est complète ») laissait un ami avec un code valide devant
+   * une porte close, ce qui est la pire réponse possible à quelqu'un qu'on
+   * vient d'inviter.
+   */
+  private watch(room: Room, socketId: string, name: string): JoinResult {
+    if (room.spectators.length >= MAX_SPECTATORS) {
+      throw new RoomError('Cette table est complète, et déjà suivie par deux spectateurs');
+    }
+    const id = randomUUID();
+    room.spectators.push({ id, name: name.length > 0 ? name : 'Spectateur', socketId });
+    this.sessions.set(socketId, { code: room.code, playerId: id });
+    this.broadcast(room, []);
+    // Le jeton d'un spectateur ne rend aucune place : il n'en tient aucune.
+    return { code: room.code, playerId: id, token: '' };
+  }
+
+  /** Nombre de tables vivantes, pour la sonde de santé. */
+  size(): number {
+    return this.rooms.size;
   }
 
   setSeat(socketId: string, requested: Seat | null): void {
@@ -282,6 +388,50 @@ export class RoomManager {
       throw new RoomError('Cette place est déjà prise');
     }
     player.seat = seat;
+    this.broadcast(room, []);
+  }
+
+  /**
+   * Redistribue les quatre places au hasard.
+   *
+   * À la belote, les équipes ne se choisissent pas : ce sont les sièges qui les
+   * font, le zéro avec le deux contre le un avec le trois. Mélanger les places
+   * mélange donc les équipes, et c'est la seule façon de le faire sans inventer
+   * une notion d'équipe que le jeu n'a pas.
+   *
+   * Le tirage est refait tant qu'il rend la disposition de départ, quand une
+   * autre existe : un bouton « mélanger » qui ne change rien une fois sur
+   * vingt-quatre passe pour cassé.
+   */
+  shuffleSeats(socketId: string): void {
+    const { room, player } = this.requireSession(socketId);
+    if (player.id !== room.hostId) throw new RoomError('Seul l’hôte mélange les équipes');
+    if (room.status === 'playing') throw new RoomError('La partie est en cours');
+    if (room.players.length < 2) throw new RoomError('Il faut être au moins deux');
+
+    const before = room.players.map((entry) => entry.seat);
+    const seats: Seat[] = [0, 1, 2, 3];
+
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      // Fisher-Yates : chaque permutation a la même chance de sortir.
+      for (let i = seats.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const a = seats[i];
+        const b = seats[j];
+        if (a === undefined || b === undefined) continue;
+        seats[i] = b;
+        seats[j] = a;
+      }
+      room.players.forEach((entry, index) => {
+        entry.seat = seats[index] ?? null;
+      });
+      const changed = room.players.some((entry, index) => entry.seat !== before[index]);
+      if (changed) break;
+    }
+
+    // Un joueur qui s'était déclaré prêt ne l'est plus : il vient de changer de
+    // partenaire, et c'est exactement le moment de le laisser en juger.
+    for (const entry of room.players) entry.ready = false;
     this.broadcast(room, []);
   }
 
@@ -314,6 +464,7 @@ export class RoomManager {
       standIn: false,
       standInTimer: null,
       disconnectedAt: null,
+      lobbyTimer: null,
     });
     this.broadcast(room, []);
   }
@@ -466,7 +617,14 @@ export class RoomManager {
     const room = this.rooms.get(session.code);
     if (!room) return;
     const player = room.players.find((candidate) => candidate.id === session.playerId);
-    if (!player) return;
+    if (!player) {
+      // Un spectateur qui s'en va ne laisse rien derrière lui : ni siège à
+      // garder, ni délai de reconnexion à tenir.
+      const before = room.spectators.length;
+      room.spectators = room.spectators.filter((watcher) => watcher.socketId !== socketId);
+      if (room.spectators.length !== before) this.broadcast(room, []);
+      return;
+    }
     player.socketId = null;
     player.disconnectedAt = Date.now();
     // Une pause n'a de sens que si celui qui l'a demandée est là pour revenir :
@@ -477,14 +635,28 @@ export class RoomManager {
     if (room.status === 'playing') {
       player.standInTimer = setTimeout(() => this.beginStandIn(room, player), STAND_IN_DELAY_MS);
     }
-    // En lobby, une déconnexion libère simplement la place.
+    // Au salon, la place est gardée un moment plutôt que rendue tout de suite.
+    //
+    // Elle était libérée à la seconde, et la table détruite avec elle quand son
+    // créateur était seul à l'attendre. Or une connexion tombe pour toutes
+    // sortes de raisons qui ne sont pas un départ : un tunnel, un changement de
+    // réseau, et surtout le recyclage que la plateforme impose d'elle-même
+    // toutes les cinq minutes. Le créateur revenait alors sur une table qui
+    // n'existait plus, et l'ami qui tapait le code lisait « aucune table avec
+    // ce code » — pour une table créée deux minutes plus tôt.
     if (room.status === 'lobby') {
-      room.players = room.players.filter((candidate) => candidate !== player);
-      if (room.players.length === 0) {
-        this.destroy(room);
-        return;
-      }
-      if (room.hostId === player.id) room.hostId = room.players[0]!.id;
+      if (player.lobbyTimer) clearTimeout(player.lobbyTimer);
+      player.lobbyTimer = setTimeout(() => {
+        player.lobbyTimer = null;
+        // Toujours absent : cette fois la place repart pour de bon. La table,
+        // elle, reste au ménage périodique, qui lui laisse un quart d'heure.
+        if (player.socketId !== null) return;
+        room.players = room.players.filter((candidate) => candidate !== player);
+        if (room.players.length > 0 && room.hostId === player.id) {
+          room.hostId = room.players[0]?.id ?? room.hostId;
+        }
+        this.broadcast(room, []);
+      }, LOBBY_GRACE_MS);
     }
     if (room.players.every((candidate) => candidate.socketId === null)) {
       room.emptySince = Date.now();
@@ -501,6 +673,15 @@ export class RoomManager {
    * Sans cela, un même socket peut semer des tables où il reste inscrit comme
    * connecté : elles ne deviennent jamais vides et ne sont jamais recyclées.
    */
+  /** Retire ce socket de la liste des spectateurs, où qu'il regarde. */
+  private dropSpectator(socketId: string): void {
+    for (const room of this.rooms.values()) {
+      const before = room.spectators.length;
+      room.spectators = room.spectators.filter((watcher) => watcher.socketId !== socketId);
+      if (room.spectators.length !== before) this.broadcast(room, []);
+    }
+  }
+
   private detach(socketId: string, keep?: Room): void {
     const session = this.sessions.get(socketId);
     if (!session) return;
@@ -509,7 +690,12 @@ export class RoomManager {
     this.sessions.delete(socketId);
     if (!room) return;
     const player = room.players.find((candidate) => candidate.id === session.playerId);
-    if (!player) return;
+    if (!player) {
+      // La session appartenait à un spectateur : rien à retirer d'une table,
+      // juste un observateur à décrocher.
+      this.dropSpectator(socketId);
+      return;
+    }
     this.removePlayer(room, player);
   }
 
@@ -554,6 +740,7 @@ export class RoomManager {
       standIn: false,
       standInTimer: null,
       disconnectedAt: null,
+      lobbyTimer: null,
     };
     room.players.push(player);
     room.emptySince = null;
@@ -714,7 +901,15 @@ export class RoomManager {
     const { deal } = room.game;
     if (deal.phase === 'over') return;
     if (!this.isAutomated(room.players.find((candidate) => candidate.seat === deal.turn))) return;
-    room.botTimer = setTimeout(() => this.playBot(room), thinkingDelay(Math.random));
+    // Un coup sans alternative ne se fait pas attendre : la réflexion simulée
+    // doit correspondre à ce que le robot a réellement à décider.
+    const kind =
+      deal.phase === 'bidding'
+        ? 'bid'
+        : playableCards(deal, deal.turn).length <= 1
+          ? 'forced'
+          : 'play';
+    room.botTimer = setTimeout(() => this.playBot(room), thinkingDelay(Math.random, kind));
   }
 
   private playBot(room: Room): void {
@@ -785,11 +980,20 @@ export class RoomManager {
         room.game && player.seat !== null ? viewFor(room.game, player.seat) : null;
       this.emitter.toSocket(player.socketId, { room: view, game, events });
     }
+    // Les spectateurs reçoivent le même récit, amputé des mains : c'est la vue
+    // qui décide de ce qu'ils ne voient pas, pas cette boucle.
+    for (const watcher of room.spectators) {
+      const game = room.game ? spectatorView(room.game) : null;
+      this.emitter.toSocket(watcher.socketId, { room: view, game, events });
+    }
   }
 
   private noticeAll(room: Room, message: string, tone: 'info' | 'error'): void {
     for (const player of room.players) {
       if (player.socketId) this.emitter.notice(player.socketId, message, tone);
+    }
+    for (const watcher of room.spectators) {
+      this.emitter.notice(watcher.socketId, message, tone);
     }
   }
 
