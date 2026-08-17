@@ -131,6 +131,35 @@ button {
   color: inherit;
 }
 
+/**
+ * La signature : un filet d'or qui se trace sous le nom.
+ *
+ * Le trait part de la gauche et va au bout, comme on souligne à la main, et le
+ * nom passe au ton des annonces. Rien ne clignote ni ne saute : un crédit qui
+ * s'agite se remarque une fois et agace ensuite.
+ *
+ * Sous `prefers-reduced-motion`, la règle globale ramène la durée à presque
+ * rien — le filet se pose d'un coup au lieu de se tracer. Le retour au survol
+ * reste, seul le trajet disparaît.
+ */
+.signature-name {
+  color: var(--text-mid);
+  padding-bottom: 2px;
+  background-image: linear-gradient(var(--gold), var(--gold));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1.5px;
+  transition:
+    background-size 280ms cubic-bezier(0.2, 0.8, 0.3, 1),
+    color 200ms ease;
+}
+
+.signature-name:hover,
+.signature-name:focus-visible {
+  color: var(--gold);
+  background-size: 100% 1.5px;
+}
+
 :focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;

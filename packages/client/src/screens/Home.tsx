@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { TARGET_SCORE_CHOICES, type GameOptions } from '@belotom/engine';
 
 import { BackToHub } from '../components/BackToHub.js';
+import { Signature } from '../components/Signature.js';
 import { createRoom, joinRoom } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
 
@@ -91,6 +92,10 @@ export function Home({ initialCode }: { initialCode: string }) {
             {mode === 'create' ? 'Créer la table' : 'Rejoindre la table'}
           </button>
         </form>
+
+        {/* Le nom de l'auteur se lit à l'entrée, avant la partie : au milieu
+            d'une donne, personne ne le cherche. */}
+        <Signature className="mt-6 text-center" />
       </motion.main>
     </div>
   );
