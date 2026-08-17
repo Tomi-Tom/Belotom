@@ -18,6 +18,15 @@ interface CardProps extends Omit<HTMLMotionProps<'div'>, 'children' | 'onSelect'
    * ne doivent ni s'éclairer ni prendre le curseur de la main.
    */
   interactive?: boolean;
+  /**
+   * Carte levée hors de l'éventail, en attente de son second appui.
+   *
+   * Elle porte un liseré d'or et une étiquette « Jouer » : le liseré dit
+   * « c'est celle-là », l'étiquette dit ce que fera le prochain appui. Sans le
+   * mot, on croit que la carte est simplement sélectionnée et l'on cherche
+   * ailleurs le bouton qui valide.
+   */
+  armed?: boolean;
   onSelect?: (card: CardId) => void;
 }
 
@@ -27,6 +36,7 @@ export function Card({
   trump = false,
   muted = false,
   interactive: playableNow,
+  armed = false,
   onSelect,
   ...rest
 }: CardProps) {
@@ -51,6 +61,7 @@ export function Card({
         trump ? 'card--trump' : '',
         muted ? 'card--muted' : '',
         interactive ? 'card--playable' : '',
+        armed ? 'card--armed' : '',
         rest.className ?? '',
       ]
         .filter(Boolean)
@@ -63,6 +74,9 @@ export function Card({
         } as React.CSSProperties
       }
       onClick={clickable ? () => onSelect?.(card) : undefined}
+      // Repère lu par la remise à plat au clic hors main : sans lui, l'appui de
+      // confirmation s'annulerait lui-même avant d'être traité.
+      data-armed={armed ? 'true' : undefined}
       role={clickable ? 'button' : undefined}
       // La carte reste atteignable au clavier même injouable : on doit pouvoir
       // parcourir sa main pour préparer le coup suivant.
@@ -79,11 +93,13 @@ export function Card({
           : undefined
       }
       aria-label={
-        interactive
-          ? `Jouer ${cardArticle(card)}${cardName(card)}`
-          : muted
-            ? `${cardName(card)} — injouable ici`
-            : undefined
+        armed
+          ? `Confirmer : jouer ${cardArticle(card)}${cardName(card)}`
+          : interactive
+            ? `Jouer ${cardArticle(card)}${cardName(card)}`
+            : muted
+              ? `${cardName(card)} — injouable ici`
+              : undefined
       }
     >
       <img className="card__art" src={cardImage(card, theme)} alt="" draggable={false} />
@@ -91,6 +107,11 @@ export function Card({
       <span className="card__index card__index--br" aria-hidden>
         {index}
       </span>
+      {armed && (
+        <span className="card__confirm" aria-hidden="true">
+          Jouer
+        </span>
+      )}
       <span className="sr-only">
         {cardName(card)}
         {trump ? ', atout' : ''}

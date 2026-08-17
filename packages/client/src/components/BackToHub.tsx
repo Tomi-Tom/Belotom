@@ -12,7 +12,10 @@ export function BackToHub({ className = '' }: { className?: string }) {
   return (
     <a
       href={HUB_URL}
-      className={`group inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold tracking-wide transition ${className}`}
+      /* Discret ne veut pas dire minuscule : 26 px de haut, c'est un lien qu'on
+         rate au pouce et qu'on retape deux fois. La teinte reste en retrait, la
+         cible atteint le plancher. */
+      className={`group inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold tracking-wide transition ${className}`}
       style={{ background: 'var(--color-surface-2)', color: 'var(--text-mid)' }}
       title="Retour au hub des mini-jeux"
     >

@@ -232,8 +232,16 @@ function SeatRow({
             <button
               type="button"
               onClick={() => void removeBot(seat)}
-              className="grid size-6 place-items-center rounded-full text-xs transition hover:brightness-150"
-              style={{ background: 'var(--color-surface-3)', color: 'var(--text-mid)' }}
+              /* La pastille reste petite — un robot ne se retire pas si souvent
+                 qu'il faille un gros bouton — mais la cible fait ses 44 px :
+                 le rembourrage négatif étend la zone touchable au-delà du
+                 disque, sans écarter la ligne du siège. */
+              className="-m-2.5 grid size-11 place-items-center rounded-full text-xs transition hover:brightness-150"
+              style={{
+                background:
+                  'radial-gradient(circle, var(--color-surface-3) 0 0.75rem, transparent 0.75rem)',
+                color: 'var(--text-mid)',
+              }}
               title="Retirer ce robot"
             >
               ×<span className="sr-only">Retirer le robot</span>

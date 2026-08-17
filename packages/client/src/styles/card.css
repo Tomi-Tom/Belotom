@@ -134,6 +134,41 @@
     }
   }
 
+  /**
+   * La carte levée, au doigt.
+   *
+   * Elle sort de l'éventail et cesse d'être une tranche de quarante pixels : la
+   * cible du second appui, celui qui engage vraiment, fait la largeur entière
+   * de la carte. Le liseré d'or la distingue du vert « jouable » de ses
+   * voisines — vert veut dire « tu peux », or veut dire « c'est celle-là ».
+   */
+  .card--armed {
+    box-shadow:
+      0 0 0 3px var(--gold),
+      0 0 26px -2px var(--gold-soft),
+      var(--shadow-card-lift);
+    animation: none;
+  }
+
+  /* Le mot dit ce que fera le prochain appui. Sans lui, la carte levée passe
+     pour un simple surlignage et l'on cherche ailleurs le bouton qui valide. */
+  .card__confirm {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--card-w) * -0.2);
+    transform: translateX(-50%);
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #000;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: var(--shadow-card);
+  }
+
   /* La carte entière recule, sinon son corps blanc reste plus lumineux que
      celui des cartes jouables et la hiérarchie s'inverse. */
   .card--muted {

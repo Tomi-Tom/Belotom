@@ -27,6 +27,26 @@ export function seatAt(position: Position, mySeat: Seat): Seat {
 export interface Metrics {
   /** Largeur d'une carte de la main locale. */
   hand: number;
+  /**
+   * Écart de centre à centre entre deux cartes voisines de l'éventail.
+   *
+   * C'est la vraie mesure de l'interface tactile : la tranche visible d'une
+   * carte couverte, donc la cible qu'il faut atteindre du pouce pour la
+   * désigner. Elle est calculée à partir de la largeur de l'écran, et non
+   * déduite d'un pourcentage de la carte, parce que c'est elle qui doit tenir
+   * un plancher et pas l'inverse.
+   */
+  step: number;
+  /**
+   * Ouverture totale de l'éventail, en degrés.
+   *
+   * Elle n'est pas décorative : une carte inclinée occupe plus large que sa
+   * largeur, et ce sont les deux cartes des bouts qui sortaient de l'écran —
+   * cinq pixels à 390, huit à 430, la tranche du dernier trèfle coupée net.
+   * L'ouverture se règle donc sur le jeu qui reste une fois les huit cartes
+   * posées : le galbe cède avant le contenu.
+   */
+  fanSpread: number;
   /** Largeur d'une carte posée au centre. */
   trick: number;
   /** Largeur d'un dos de carte adverse. */
@@ -34,6 +54,54 @@ export interface Metrics {
   /** Largeur d'une carte dans l'encart « dernier pli ». */
   mini: number;
   compact: boolean;
+  /**
+   * Écran plus haut que large ou pas : sur un pouce, ce n'est pas la même
+   * table. En paysage de téléphone, la hauteur devient la ressource rare et
+   * tout ce qui se consulte doit se replier.
+   */
+  short: boolean;
+  /** Aucun survol disponible : ce qui n'existait qu'au survol doit changer de chemin. */
+  coarse: boolean;
+}
+
+/** Nombre de cartes d'une main de belote au premier pli. C'est lui qui borne l'éventail. */
+const FULL_HAND = 8;
+
+/** Ouverture de l'éventail quand la place ne manque pas. */
+const MAX_SPREAD = 38;
+
+/** Rapport hauteur / largeur d'une carte à jouer. */
+const CARD_RATIO = 1.42;
+
+/**
+ * De combien la carte du bout déborde de sa propre largeur, une fois inclinée.
+ *
+ * Un rectangle tourné de θ occupe `l·cos θ + h·sin θ` : le débordement est la
+ * moitié de la différence, de chaque côté. C'est cette moitié — quatorze pixels
+ * à 19 degrés sur une carte de 70 — qui sortait de l'écran, et rien dans le
+ * calcul de la largeur ne la voyait.
+ */
+function tiltOverhang(cardWidth: number, spreadDeg: number): number {
+  const theta = ((spreadDeg / 2) * Math.PI) / 180;
+  const tilted = cardWidth * Math.cos(theta) + cardWidth * CARD_RATIO * Math.sin(theta);
+  return (tilted - cardWidth) / 2;
+}
+
+/**
+ * La plus grande ouverture qui tienne encore dans l'écran.
+ *
+ * On descend par crans de deux degrés jusqu'à ce que l'éventail, débordement
+ * compris, rentre dans la largeur disponible. Zéro est une réponse acceptable :
+ * un éventail à plat sur un écran de 360 px reste parfaitement lisible, alors
+ * qu'une carte coupée par le bord ne l'est pas.
+ */
+export function fitSpread(screenWidth: number, cardWidth: number, step: number): number {
+  const fan = step * (FULL_HAND - 1) + cardWidth;
+  const slack = (screenWidth - fan) / 2;
+  for (let spread = MAX_SPREAD; spread > 0; spread -= 2) {
+    if (tiltOverhang(cardWidth, spread) <= slack) return spread;
+  }
+  return 0;
 }
 
 /**
@@ -42,39 +110,116 @@ export interface Metrics {
  * La main locale prime : c'est elle qu'on lit à chaque tour, et ses index de
  * coin doivent rester déchiffrables sans se pencher. Sa largeur est bornée par
  * l'encombrement de l'éventail — huit cartes qui se chevauchent occupent
- * environ `hand * 5,1` de large (voir `fanTransform`), et cela doit tenir dans
- * l'écran le plus étroit de chaque palier : 390 px en mobile, 700 en tablette.
+ * `7 × step + hand` de large — et cela doit tenir dans l'écran le plus étroit de
+ * chaque palier : 390 px en mobile, 700 en tablette.
  */
-const DESKTOP: Metrics = { hand: 132, trick: 112, back: 60, mini: 50, compact: false };
-const TABLET: Metrics = { hand: 110, trick: 94, back: 50, mini: 44, compact: false };
-const MOBILE: Metrics = { hand: 66, trick: 62, back: 40, mini: 34, compact: true };
+const DESKTOP: Metrics = {
+  hand: 132,
+  step: 76,
+  fanSpread: MAX_SPREAD,
+  trick: 112,
+  back: 60,
+  mini: 50,
+  compact: false,
+  short: false,
+  coarse: false,
+};
+const TABLET: Metrics = {
+  hand: 110,
+  step: 64,
+  fanSpread: MAX_SPREAD,
+  trick: 94,
+  back: 50,
+  mini: 44,
+  compact: false,
+  short: false,
+  coarse: false,
+};
 
 export function useMetrics(): Metrics {
   const [metrics, setMetrics] = useState<Metrics>(() => pick(window.innerWidth, window.innerHeight));
   useEffect(() => {
     const onResize = () => setMetrics(pick(window.innerWidth, window.innerHeight));
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    // L'orientation change la hauteur avant que `resize` ne parte sur certains
+    // navigateurs : on écoute les deux, la mesure est idempotente.
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
   }, []);
   return metrics;
 }
 
-function pick(width: number, height: number): Metrics {
-  if (width < 700 || height < 560) return MOBILE;
-  if (width < 1100) return TABLET;
-  return DESKTOP;
+/** Vrai quand le pointeur ne survole pas : doigt, stylet, télécommande. */
+function noHover(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia('(hover: none)').matches;
+}
+
+export function pick(width: number, height: number): Metrics {
+  const coarse = noHover();
+  if (width >= 700 && height >= 560) {
+    return width < 1100 ? { ...TABLET, coarse } : { ...DESKTOP, coarse };
+  }
+
+  /*
+   * Sur téléphone, l'éventail est dimensionné à l'envers : on part de la place
+   * qu'il y a, on la partage entre huit cartes, et la taille de la carte en
+   * découle. L'ancienne largeur fixe de 66 px laissait une tranche de 38 px par
+   * carte — sous le plancher du pouce, et sans rapport avec l'écran réel.
+   *
+   * `8 - 1` écarts plus une carte entière occupent la largeur utile ; en posant
+   * la carte à 1,62 écart, cela fait 8,62 écarts à répartir. Le résultat tombe
+   * à 43 px sur un iPhone de 390 px : c'est le maximum arithmétique pour huit
+   * cartes sur cette largeur, et c'est pour cela que la carte désignée se lève
+   * avant d'être jouée (voir `Hand`).
+   */
+  const usable = Math.min(width, 560) - 16;
+  const step = Math.round(Math.max(30, Math.min(52, usable / (FULL_HAND - 1 + 1.62))));
+  // En paysage de téléphone la hauteur commande : une carte qui tient en
+  // largeur mais mange le tiers de l'écran en hauteur enterre le tapis.
+  const hand = Math.round(Math.min(step * 1.62, (height * 0.3) / CARD_RATIO));
+  const trick = Math.round(Math.min(hand * 0.9, (height * 0.22) / CARD_RATIO));
+  return {
+    hand,
+    step,
+    // L'ouverture se calcule en dernier, sur les tailles réellement rendues :
+    // c'est la seule variable qu'on accepte de sacrifier, parce qu'elle décide
+    // du galbe et non de ce qu'on lit ou de ce qu'on touche.
+    fanSpread: fitSpread(width, hand, step),
+    trick,
+    back: Math.round(trick * 0.62),
+    mini: Math.round(trick * 0.54),
+    compact: true,
+    short: height < 560,
+    coarse,
+  };
 }
 
 /**
  * Éventail de la main locale : angle et décalage vertical de chaque carte.
- * L'écart est plafonné pour qu'une main de huit cartes tienne sur mobile sans
- * masquer les index, toujours situés en haut à gauche.
+ *
+ * `step` est la donnée d'entrée, pas une conséquence : le chevauchement se
+ * déduit de l'écart voulu entre deux cartes, pour que la tranche exposée reste
+ * la cible qu'on a décidée quelle que soit la taille de la carte.
  */
-export function fanTransform(index: number, count: number, width: number) {
+export function fanTransform(
+  index: number,
+  count: number,
+  width: number,
+  step: number,
+  maxSpread: number = MAX_SPREAD,
+) {
   if (count <= 1) return { angle: 0, lift: 0, offset: 0 };
-  const spread = Math.min(38, count * 5.4);
-  const angle = -spread / 2 + (spread * index) / (count - 1);
+  const spread = Math.min(maxSpread, count * 5.4);
+  const angle = count === 1 ? 0 : -spread / 2 + (spread * index) / (count - 1);
   const lift = Math.abs(angle) * (width / 104) * 0.85;
-  const overlap = Math.min(width * 0.42, (width * 0.62 * 8) / count);
+  // Une main entamée s'étale un peu — jamais assez pour que l'éventail change
+  // de forme en cours de donne, assez pour que les dernières cartes soient plus
+  // faciles à viser que les huit du début.
+  const spaced = Math.min(step * 1.3, (step * (FULL_HAND - 1)) / Math.max(1, count - 1));
+  const overlap = Math.max(0, width - Math.min(width * 0.94, Math.max(step, spaced)));
   return { angle, lift, offset: overlap };
 }

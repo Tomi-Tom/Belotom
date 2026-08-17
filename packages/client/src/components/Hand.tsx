@@ -20,6 +20,27 @@ interface HandProps {
    */
   previewSuit?: Suit | null;
   width: number;
+  /** Écart de centre à centre entre deux cartes : la cible du pouce. */
+  step: number;
+  /**
+   * Ouverture de l'éventail, décidée par la mise en page.
+   *
+   * Le galbe est ce qu'on sacrifie en dernier et en premier : une carte inclinée
+   * déborde de sa largeur, et sur un écran étroit ce débordement passait le bord.
+   * `Hand` ne le calcule pas — c'est une question de place, pas de cartes.
+   */
+  fanSpread: number;
+  /**
+   * Pointeur sans survol.
+   *
+   * Sur un écran tactile, la carte désignée se lève d'abord et n'est jouée
+   * qu'au second appui. Ce n'est pas une précaution générale : c'est
+   * l'arithmétique de l'éventail. Huit cartes sur 390 px laissent 43 px de
+   * tranche par carte, un demi-millimètre sous le pouce moyen, et une carte
+   * jouée par erreur ne se reprend pas. La carte levée, elle, fait sa largeur
+   * entière — et l'on voit ce qu'on s'apprête à faire avant de le faire.
+   */
+  coarse: boolean;
   /** Change à chaque donne : rejoue l'animation de distribution. */
   dealKey: number;
   /** Rang du joueur dans l'ordre de service, pour cadencer la distribution. */
@@ -38,6 +59,9 @@ export function Hand({
   trump,
   previewSuit = null,
   width,
+  step,
+  fanSpread,
+  coarse,
   dealKey,
   dealOrder,
   myTurn,
@@ -97,10 +121,58 @@ export function Hand({
 
   const ordered = sortHand(shown.cards, shownTrump);
 
+  /**
+   * La carte levée, en attente de son second appui.
+   *
+   * Elle ne survit à rien : ni au tour qui passe, ni à la main qui change, ni à
+   * la donne suivante. Une carte restée levée d'un tour sur l'autre ferait
+   * partir un pli au premier appui, exactement là où la levée sert à l'éviter.
+   */
+  const [armed, setArmed] = useState<CardId | null>(null);
+
+  useEffect(() => {
+    setArmed(null);
+  }, [myTurn, shown.key, cards]);
+
+  // Un appui hors de la main repose la carte : sur un écran tactile il n'y a
+  // pas d'échappement, et sans cela la carte levée n'a aucun chemin de retour.
+  useEffect(() => {
+    if (armed === null) return;
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('[data-armed="true"]')) return;
+      setArmed(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setArmed(null);
+    };
+    window.addEventListener('pointerdown', onPointer);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onPointer);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [armed]);
+
   const refuse = (card: CardId) => {
+    setArmed(null);
     setRefused(card);
     setTimeout(() => setRefused((current) => (current === card ? null : current)), REFUSAL_SHAKE_MS);
     onRefuse(card);
+  };
+
+  /** Au doigt : le premier appui lève, le second joue. À la souris : un clic joue. */
+  const select = (card: CardId) => {
+    if (!coarse) {
+      onPlay(card);
+      return;
+    }
+    if (armed === card) {
+      setArmed(null);
+      onPlay(card);
+      return;
+    }
+    setArmed(card);
   };
 
   return (
@@ -123,12 +195,20 @@ export function Hand({
           l'éventail. */}
       <AnimatePresence>
         {ordered.map((card, index) => {
-          const { angle, lift, offset } = fanTransform(index, ordered.length, width);
+          const { angle, lift, offset } = fanTransform(
+            index,
+            ordered.length,
+            width,
+            step,
+            fanSpread,
+          );
           const isPlayable = playableSet.has(card);
+          const isArmed = armed === card;
           return (
             <Card
               key={`${shown.key}:${card}`}
               layoutId={`${shown.key}:${card}`}
+              armed={isArmed}
               // Le suivi de position est explicite : c'est lui qui fait glisser
               // les cartes vers leur nouveau rang quand l'atout envisagé change.
               layout
@@ -137,10 +217,12 @@ export function Hand({
               trump={shownTrump !== null && suitOf(card) === shownTrump}
               muted={myTurn && !isPlayable}
               interactive={myTurn && isPlayable}
-              onSelect={myTurn && isPlayable ? onPlay : refuse}
+              onSelect={myTurn && isPlayable ? select : refuse}
               style={{
                 marginInline: -offset / 2,
-                zIndex: 10 + index,
+                // La carte levée passe devant toutes ses voisines, y compris
+                // celles qui viennent après elle dans l'éventail.
+                zIndex: isArmed ? 60 : 10 + index,
                 transformOrigin: '50% 130%',
               }}
               // Chaque carte arrive du paquet, posée au centre du tapis, et
@@ -156,10 +238,13 @@ export function Hand({
                 clearing
                   ? { y: width * 0.5, opacity: 0, scale: 0.9, rotate: angle * 0.4, rotateY: 0 }
                   : {
-                      y: lift,
+                      // La carte levée sort franchement de l'éventail : elle
+                      // n'est plus une tranche de 43 px mais une carte entière,
+                      // et c'est elle, désormais, qu'on vise.
+                      y: isArmed ? lift - width * 0.42 : lift,
                       opacity: 1,
-                      scale: 1,
-                      rotate: angle,
+                      scale: isArmed ? 1.06 : 1,
+                      rotate: isArmed ? 0 : angle,
                       rotateY: 0,
                       x: refused === card ? [0, -7, 7, -5, 5, 0] : 0,
                     }

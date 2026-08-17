@@ -14,7 +14,6 @@ interface HudProps {
 
 export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
   const theme = useStore((state) => state.deckTheme);
-  const setTheme = useStore((state) => state.setDeckTheme);
   const pushNotice = useStore((state) => state.pushNotice);
   const myTeam = teamOf(game.seat);
   const them = (1 - myTeam) as 0 | 1;
@@ -34,7 +33,7 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
     <button
       type="button"
       onClick={copyLink}
-      className="glass rounded-xl px-2.5 py-2 text-left transition hover:brightness-125"
+      className="glass shrink-0 rounded-xl px-2.5 py-2 text-left transition hover:brightness-125"
       title="Copier le lien d’invitation"
     >
       <span className="block text-[11px] font-semibold" style={{ color: 'var(--text-lo)' }}>
@@ -61,20 +60,24 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
   // L'atout décide de tous les plis : il occupe le centre de l'écran, à côté
   // des scores, et non un coin. L'enseigne est portée par une tuile blanche —
   // sur le feutre vert, un pique noir disparaîtrait.
+  // C'est le contrat qui cède la place, jamais les commandes : la tuile blanche
+  // porte l'enseigne, et c'est elle qui décide de tous les plis — elle garde ses
+  // 44 px. Les mots à côté, eux, se coupent : « Pique » est déjà écrit sur la
+  // tuile, et le preneur porte son propre badge sur son siège.
   const contract = taker && game.deal.trump && (
-    <div className="glass flex items-center gap-2.5 rounded-xl py-1 pr-3 pl-1.5">
+    <div className="glass flex min-w-0 shrink items-center gap-2.5 rounded-xl py-1 pr-3 pl-1.5">
       <span
-        className="grid size-11 place-items-center rounded-lg bg-white leading-none"
+        className="grid size-11 shrink-0 place-items-center rounded-lg bg-white leading-none"
         style={{ color: suitColor(game.deal.trump, theme), fontSize: 30 }}
         aria-hidden
       >
         {suitSymbol(game.deal.trump)}
       </span>
-      <span className="flex flex-col leading-tight">
+      <span className="flex min-w-0 flex-col leading-tight">
         <span className="text-[11px] font-bold tracking-[0.1em]" style={{ color: 'var(--gold)' }}>
           ATOUT
         </span>
-        <span className="text-sm font-bold">{suitLabel(game.deal.trump)}</span>
+        <span className="truncate text-sm font-bold">{suitLabel(game.deal.trump)}</span>
         <span className="max-w-[8rem] truncate text-[11px]" style={{ color: 'var(--text-mid)' }}>
           pris par {taker.name}
         </span>
@@ -82,28 +85,30 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
     </div>
   );
 
+  /*
+   * Quatre carrés de 44 px, un code de table et l'atout ne tiennent pas sur
+   * 360 pixels : la barre débordait de quarante-six, et c'est la **sortie** qui
+   * passait dehors — clipée, donc introuvable, sur les trois formats de
+   * téléphone testés. On ne rapetisse rien : on replie ce qui se règle une fois.
+   *
+   * Le choix du jeu de cartes est une préférence, pas une action de partie : on
+   * la pose au premier soir et l'on n'y revient plus. Elle est descendue dans
+   * l'onglet « Les cartes » de l'aide, où elle est à sa place — c'est le tableau
+   * qu'elle change qui s'y trouve — et la sortie retrouve les siens 44 pixels.
+   */
   const buttons = (
-    <div className="flex items-center gap-2">
+    <div className="flex shrink-0 items-center gap-2">
       {game.status === 'playing' && !room.pausedBy && (
         <button
           type="button"
           onClick={onAway}
-          className="glass grid size-11 place-items-center rounded-xl text-base transition hover:brightness-125"
+          className="glass grid size-11 shrink-0 place-items-center rounded-xl text-base transition hover:brightness-125"
           title="M’absenter — la table vous attend au lieu de jouer à votre place"
         >
           <span aria-hidden>⏸</span>
           <span className="sr-only">M’absenter</span>
         </button>
       )}
-      <button
-        type="button"
-        onClick={() => setTheme(theme === 'classic' ? 'four' : 'classic')}
-        className="glass grid size-11 place-items-center rounded-xl transition hover:brightness-125"
-        title={theme === 'classic' ? 'Passer au jeu quatre couleurs' : 'Revenir au jeu classique'}
-      >
-        <ThemeGlyph theme={theme} />
-        <span className="sr-only">Changer le jeu de cartes</span>
-      </button>
       {/* Savoir qu'on est regardé fait partie de la table : des spectateurs
           invisibles seraient désagréables pour les joueurs et inutiles pour les
           curieux, qui ne se verraient pas eux-mêmes. */}
@@ -123,7 +128,7 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
       <button
         type="button"
         onClick={onLeave}
-        className="glass grid size-11 place-items-center rounded-xl text-base transition hover:brightness-125"
+        className="glass grid size-11 shrink-0 place-items-center rounded-xl text-base transition hover:brightness-125"
         title="Quitter la table"
       >
         <span aria-hidden>⏻</span>
@@ -135,7 +140,7 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
   // En petit écran, tout tenir sur une ligne écrase les libellés : on empile.
   if (compact) {
     return (
-      <header className="flex flex-col gap-1.5 px-2 pt-2">
+      <header className="safe-top safe-x flex flex-col gap-1.5 pb-0.5">
         <div className="flex items-center justify-between gap-2">
           {tableButton}
           {contract}
@@ -160,20 +165,5 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
       <div className="flex justify-center">{contract}</div>
       <div className="flex items-center justify-end gap-2">{buttons}</div>
     </header>
-  );
-}
-
-/** Quatre pastilles : dit ce que fait le bouton sans emprunter une enseigne. */
-function ThemeGlyph({ theme }: { theme: 'classic' | 'four' }) {
-  const colors =
-    theme === 'four'
-      ? ['var(--color-suit-black)', 'var(--color-suit-red)', 'var(--color-suit-blue)', 'var(--color-suit-green)']
-      : ['var(--color-suit-black)', 'var(--color-suit-red)', 'var(--color-suit-red)', 'var(--color-suit-black)'];
-  return (
-    <span className="grid grid-cols-2 gap-0.5" aria-hidden>
-      {colors.map((color, index) => (
-        <span key={index} className="size-2 rounded-[2px]" style={{ background: color }} />
-      ))}
-    </span>
   );
 }

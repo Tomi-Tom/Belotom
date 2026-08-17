@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import { useEffect, useState } from 'react';
 
 import { suitOf, SUITS, type GameView, type PlayerInfo, type Suit } from '@belotom/engine';
 
@@ -21,6 +22,17 @@ interface BiddingPanelProps {
    * pointe. `null` remet la main a plat.
    */
   onPreviewSuit?: (suit: Suit | null) => void;
+  /**
+   * Pointeur sans survol.
+   *
+   * L'aperçu de l'atout envisagé n'existait qu'au survol : sur un téléphone, la
+   * moitié la plus utile du second tour d'enchères était purement et simplement
+   * absente — on choisissait sa couleur sans voir ce qu'elle ferait de sa main.
+   * Au doigt, le premier appui montre, le second engage. C'est aussi le bon
+   * garde-fou : c'est la décision la plus lourde de la donne, et elle partait
+   * jusqu'ici au premier contact.
+   */
+  coarse: boolean;
   busy: boolean;
 }
 
@@ -40,6 +52,7 @@ export function BiddingPanel({
   compact,
   onBid,
   onPreviewSuit,
+  coarse,
   busy,
 }: BiddingPanelProps) {
   const theme = useStore((state) => state.deckTheme);
@@ -47,6 +60,33 @@ export function BiddingPanel({
   const myTurn = deal.turn === game.seat;
   const speaker = players.find((player) => player.seat === deal.turn)?.name ?? '…';
   const turnedSuit = deal.turnedCard ? suitOf(deal.turnedCard) : null;
+
+  /** La couleur montrée au doigt, en attente de son second appui. */
+  const [armed, setArmed] = useState<Suit | null>(null);
+
+  // Le tour qui change remet l'aperçu à plat : une couleur restée armée ferait
+  // prendre au premier appui du tour suivant.
+  useEffect(() => {
+    setArmed(null);
+    onPreviewSuit?.(null);
+    // `onPreviewSuit` est recréé à chaque rendu de la table : le suivre ici
+    // relancerait l'effet en boucle et effacerait l'aperçu aussitôt posé.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deal.turn, deal.round]);
+
+  const pickSuit = (suit: Suit) => {
+    if (!coarse) {
+      onBid('take', suit);
+      return;
+    }
+    if (armed === suit) {
+      setArmed(null);
+      onBid('take', suit);
+      return;
+    }
+    setArmed(suit);
+    onPreviewSuit?.(suit);
+  };
 
   return (
     <motion.div
@@ -56,13 +96,29 @@ export function BiddingPanel({
       transition={SPRING.spotlight}
       // Talon à gauche, décision à droite : côte à côte, le panneau reste bas
       // et ne vient jamais recouvrir le joueur d'en face.
-      className={`glass flex items-center rounded-3xl ${
-        compact ? 'flex-col gap-3 px-5 py-4' : 'gap-6 px-7 py-5'
+      // `max-h-full` plus le défilement interne : si la décision ne tient pas
+      // dans la hauteur restante — paysage de téléphone, gros texte système —
+      // elle défile dans son propre cadre plutôt que de laisser « Passer »
+      // hors de l'écran, invisible et introuvable.
+      className={`glass flex max-h-full items-center overflow-y-auto rounded-3xl ${
+        compact ? 'flex-col gap-2.5 px-4 py-3.5' : 'gap-6 px-7 py-5'
       }`}
       style={{ boxShadow: '0 0 0 1px var(--gold), 0 30px 70px -24px rgb(0 0 0 / 0.75)' }}
     >
-      {/* Le talon et la carte proposée : ce sur quoi porte la décision. */}
-      <div className="flex shrink-0 items-center gap-3">
+      {/*
+        Le talon et la carte proposée : ce sur quoi porte la décision.
+
+        Au second tour, sur téléphone, ils disparaissent. La carte retournée a
+        été refusée par les quatre joueurs : elle ne décide plus de rien, sa
+        couleur est simplement absente des trois tuiles. Elle coûtait quatre-
+        vingt-dix pixels de hauteur, et c'est exactement ce qui manquait pour
+        que « Passer » reste dans l'écran.
+      */}
+      <div
+        className={`shrink-0 items-center gap-3 ${
+          compact && deal.round === 2 ? 'hidden' : 'flex'
+        }`}
+      >
         <div className="relative">
           <CardBack width={cardWidth * 0.92} style={{ rotate: -5 }} />
           <CardBack
@@ -135,8 +191,15 @@ export function BiddingPanel({
         {myTurn && deal.round === 2 && (
           <>
             <p className="text-lg" style={{ color: 'var(--text-mid)' }}>
-              Choisissez un atout
+              {coarse && armed !== null ? 'Confirmez votre atout' : 'Choisissez un atout'}
             </p>
+            {coarse && (
+              <p className="-mt-2 text-[11px]" style={{ color: 'var(--text-lo)' }}>
+                {armed === null
+                  ? 'Touchez une couleur : votre main se remet dans cet ordre.'
+                  : 'Touchez à nouveau pour prendre, une autre couleur pour la voir.'}
+              </p>
+            )}
             {/*
               Le second tour est la décision la plus lourde de la donne : on
               s'engage sur une couleur qu'on a choisie, sans filet. Les symboles
@@ -152,20 +215,26 @@ export function BiddingPanel({
                   key={suit}
                   type="button"
                   disabled={busy}
-                  onClick={() => onBid('take', suit)}
-                  onMouseEnter={() => onPreviewSuit?.(suit)}
-                  onMouseLeave={() => onPreviewSuit?.(null)}
-                  onFocus={() => onPreviewSuit?.(suit)}
-                  onBlur={() => onPreviewSuit?.(null)}
+                  onClick={() => pickSuit(suit)}
+                  onMouseEnter={coarse ? undefined : () => onPreviewSuit?.(suit)}
+                  onMouseLeave={coarse ? undefined : () => onPreviewSuit?.(null)}
+                  onFocus={coarse ? undefined : () => onPreviewSuit?.(suit)}
+                  onBlur={coarse ? undefined : () => onPreviewSuit?.(null)}
                   title={`Prendre à ${suitLabel(suit)}`}
-                  className="suit-pick"
+                  className={`suit-pick${armed === suit ? ' suit-pick--armed' : ''}`}
                   style={{ color: suitColor(suit, theme) }}
                 >
                   <span className="suit-pick-glyph" aria-hidden="true">
                     {suitSymbol(suit)}
                   </span>
-                  <span className="suit-pick-name">{suitLabel(suit)}</span>
-                  <span className="sr-only">Prendre à {suitLabel(suit)}</span>
+                  <span className="suit-pick-name">
+                    {armed === suit ? 'Confirmer' : suitLabel(suit)}
+                  </span>
+                  <span className="sr-only">
+                    {armed === suit
+                      ? `Confirmer : prendre à ${suitLabel(suit)}`
+                      : `Prendre à ${suitLabel(suit)}`}
+                  </span>
                 </button>
               ))}
             </div>

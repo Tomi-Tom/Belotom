@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { nextSeat, suitOf, type RoomView, type Seat, type Suit } from '@belotom/engine';
 
@@ -37,6 +37,22 @@ export function Table({ room }: { room: RoomView }) {
   // Couleur pointee au second tour d'encheres. Le premier tour n'a pas de
   // choix a faire : c'est la carte retournee qui s'impose.
   const [hoveredSuit, setHoveredSuit] = useState<Suit | null>(null);
+
+  /**
+   * L'encart du dernier pli, replié ou non, sur les petits écrans.
+   *
+   * C'est une surface de consultation : on y revient quand on doute de qui a
+   * fourni quoi, pas à chaque carte. En portrait elle tient sans gêner et reste
+   * ouverte ; en paysage de téléphone les 390 px de haut sont entièrement
+   * comptés, et quatre-vingts d'entre eux consacrés à un pli déjà joué se
+   * prennent sur le tapis et sur la main. Elle se replie donc, et un appui la
+   * rouvre.
+   */
+  const [asideOpen, setAsideOpen] = useState(!metrics.short);
+
+  useEffect(() => {
+    setAsideOpen(!metrics.short);
+  }, [metrics.short]);
 
   if (!game) {
     return (
@@ -100,6 +116,19 @@ export function Table({ room }: { room: RoomView }) {
     />
   );
 
+  const biddingPanel = (
+    <BiddingPanel
+      game={game}
+      players={room.players}
+      cardWidth={metrics.trick * 0.9}
+      compact={metrics.compact}
+      coarse={metrics.coarse}
+      onBid={(action, suit) => void bid(action, suit)}
+      onPreviewSuit={setHoveredSuit}
+      busy={deal.turn !== mySeat || syncing}
+    />
+  );
+
   const lastTrickPanel = (
     <LastTrick
       trick={displayedLastTrick}
@@ -127,11 +156,33 @@ export function Table({ room }: { room: RoomView }) {
       />
 
       {/* Sur mobile l'encart du dernier pli devient un bandeau sous la barre de
-          score : il reste visible en permanence, sans empiéter sur le tapis. */}
+          score. La marque reste toujours là — c'est avec elle qu'on décide de
+          prendre ; le pli précédent se replie derrière un appui. */}
       {metrics.compact && (
-        <div className="flex shrink-0 flex-col gap-1 px-2 pb-1">
-          <Scoreboard game={game} compact />
-          {lastTrickPanel}
+        <div className="safe-x flex shrink-0 flex-col gap-1 pb-1">
+          <div className="flex items-stretch gap-1.5">
+            <div className="min-w-0 flex-1">
+              <Scoreboard game={game} compact />
+            </div>
+            <button
+              type="button"
+              onClick={() => setAsideOpen((open) => !open)}
+              aria-expanded={asideOpen}
+              className="glass grid w-12 shrink-0 place-items-center gap-0.5 rounded-2xl text-center leading-none font-bold"
+              style={{ color: asideOpen ? 'var(--gold)' : 'var(--text-mid)' }}
+            >
+              <span className="flex flex-col items-center gap-1">
+                <span className="text-[9px] tracking-[0.06em]">PLI</span>
+                <span className="text-[13px]" aria-hidden="true">
+                  {asideOpen ? '▴' : '▾'}
+                </span>
+              </span>
+              <span className="sr-only">
+                {asideOpen ? 'Replier le dernier pli' : 'Voir le dernier pli'}
+              </span>
+            </button>
+          </div>
+          {asideOpen && lastTrickPanel}
         </div>
       )}
 
@@ -184,25 +235,47 @@ export function Table({ room }: { room: RoomView }) {
           {/* Le panneau d'enchères tient dans la case centrale : assez grand
               pour porter la décision, mais il ne recouvre ni le joueur d'en
               face ni la main, qu'il faut consulter en même temps. */}
+          {!metrics.compact && (
+            <AnimatePresence>
+              {deal.phase === 'bidding' && (
+                <motion.div
+                  key="bidding"
+                  className="absolute inset-0 z-90 grid place-items-center"
+                >
+                  {biddingPanel}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          )}
+        </div>
+
+        {/*
+          Sur téléphone, le panneau prend tout le tapis.
+
+          La case centrale n'y fait que deux cents pixels de haut et deux cents
+          de large : les trois tuiles de couleur du second tour s'y empilaient
+          en colonne, et le bouton « Passer » tombait hors du cadre — sans rien
+          pour signaler qu'il existait, ce qui revenait à forcer la prise. Le
+          panneau se cale donc sur tout l'espace de jeu, sièges compris : à
+          l'instant des enchères, on ne regarde ni le dos des voisins ni le
+          tapis vide. La main, elle, reste dessous et visible : c'est elle qu'on
+          consulte pour décider.
+        */}
+        {metrics.compact && (
           <AnimatePresence>
             {deal.phase === 'bidding' && (
-              <motion.div key="bidding" className="absolute inset-0 z-90 grid place-items-center">
-                <BiddingPanel
-                  game={game}
-                  players={room.players}
-                  cardWidth={metrics.trick * 0.9}
-                  compact={metrics.compact}
-                  onBid={(action, suit) => void bid(action, suit)}
-                  onPreviewSuit={setHoveredSuit}
-                  busy={deal.turn !== mySeat || syncing}
-                />
+              <motion.div
+                key="bidding-compact"
+                className="absolute inset-0 z-90 grid place-items-center px-1"
+              >
+                {biddingPanel}
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
+        )}
       </main>
 
-      <footer className="relative z-60 flex shrink-0 flex-col items-center pb-4">
+      <footer className="safe-bottom safe-x relative z-60 flex shrink-0 flex-col items-center">
         <TurnBanner
           turn={deal.turn}
           mySeat={mySeat}
@@ -228,6 +301,9 @@ export function Table({ room }: { room: RoomView }) {
           trump={deal.trump}
           previewSuit={previewSuit}
           width={metrics.hand}
+          step={metrics.step}
+          fanSpread={metrics.fanSpread}
+          coarse={metrics.coarse}
           dealKey={dealKey}
           dealOrder={dealOrder(mySeat)}
           myTurn={myTurn}
@@ -245,6 +321,21 @@ export function Table({ room }: { room: RoomView }) {
         />
         )}
       </footer>
+
+      {/* Visible seulement sur un téléphone couché : c'est la feuille de style
+          qui décide, pour que la table ne se remonte pas à chaque rotation. */}
+      <div className="rotate-note" role="status">
+        <div className="flex flex-col items-center gap-3">
+          <span className="rotate-note-glyph" aria-hidden="true">
+            📱
+          </span>
+          <p className="text-base font-bold">Belotom se joue à la verticale.</p>
+          <p className="max-w-[22rem] text-sm" style={{ color: 'var(--text-mid)' }}>
+            Quatre sièges, un tapis et huit cartes en main : couché, votre éventail passe
+            sous le bord de l’écran. Redressez le téléphone, la partie continue.
+          </p>
+        </div>
+      </div>
 
       <AnimatePresence>
         {room.pausedBy && (

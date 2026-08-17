@@ -55,7 +55,9 @@ export function Home({ initialCode }: { initialCode: string }) {
               maxLength={16}
               autoFocus
               placeholder="Jean-Mi"
-              className="w-full rounded-xl px-3 py-2.5 text-sm outline-none"
+              /* `text-base` et pas `text-sm` : sous seize pixels, Safari iOS
+                 zoome sur le champ à la mise au point et n'en revient pas. */
+              className="w-full rounded-xl px-3 py-2.5 text-base outline-none"
               style={{ background: 'var(--color-surface-2)' }}
             />
           </Field>
@@ -120,7 +122,9 @@ export function OptionsEditor({
               type="button"
               disabled={disabled}
               onClick={() => onChange({ ...options, targetScore: score })}
-              className="tnum rounded-xl py-2 text-sm font-bold transition disabled:opacity-50"
+              /* Quatre choix serrés sur une ligne : la hauteur est le seul
+                 degré de liberté qui reste pour atteindre le plancher du pouce. */
+              className="tnum min-h-11 rounded-xl py-2 text-sm font-bold transition disabled:opacity-50"
               style={
                 options.targetScore === score
                   ? { background: 'var(--gold)', color: '#000' }
@@ -142,7 +146,11 @@ export function OptionsEditor({
           checked={options.forcedJack}
           disabled={disabled}
           onChange={(event) => onChange({ ...options, forcedJack: event.target.checked })}
-          className="mt-0.5 size-4 accent-[var(--gold)]"
+          /* `shrink-0` : sans lui la case à cocher se laissait comprimer par le
+             texte à côté et se rendait en rectangle de neuf pixels — on ne
+             voyait plus si elle était cochée. La cible, elle, est le `label`
+             entier, qui fait toute la largeur du cadre. */
+          className="mt-0.5 size-4 shrink-0 accent-[var(--gold)]"
         />
         <span>
           <span className="block text-sm font-semibold">Valet forcé</span>
@@ -179,7 +187,7 @@ function Tab({
     <button
       type="button"
       onClick={onClick}
-      className="flex-1 rounded-lg py-2 text-xs font-bold transition"
+      className="min-h-11 flex-1 rounded-lg py-2 text-xs font-bold transition"
       style={active ? { background: 'var(--color-surface-3)' } : { color: 'var(--text-lo)' }}
     >
       {children}

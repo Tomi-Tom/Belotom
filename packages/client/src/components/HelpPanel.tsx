@@ -29,6 +29,8 @@ import {
   type Rank,
 } from '@belotom/engine';
 
+import { useStore } from '../lib/store.js';
+
 /** Le nom parlé de chaque rang : « valet », pas « J ». */
 const RANK_LABEL: Record<Rank, string> = {
   A: 'As',
@@ -121,6 +123,49 @@ const RULES: { title: string; body: string }[] = [
   },
 ];
 
+/**
+ * Le choix du jeu de cartes, descendu de la barre du haut.
+ *
+ * Il y occupait un carré de 44 px pour une préférence qu'on règle une fois dans
+ * sa vie, et c'est la sortie de table qui payait la place — elle débordait de
+ * l'écran sur les trois formats de téléphone. Ici, le réglage voisine avec le
+ * tableau qu'il colore : on voit ce qu'on change au moment où on le change.
+ *
+ * Deux boutons plutôt qu'une bascule : sur un jeu qu'on ne connaît pas, « passer
+ * au quatre couleurs » ne dit pas où l'on est, seulement où l'on va.
+ */
+function DeckPicker(): JSX.Element {
+  const theme = useStore((state) => state.deckTheme);
+  const setTheme = useStore((state) => state.setDeckTheme);
+  const options = [
+    { id: 'classic' as const, label: 'Classique', swatch: ['var(--color-suit-black)', 'var(--color-suit-red)', 'var(--color-suit-red)', 'var(--color-suit-black)'] },
+    { id: 'four' as const, label: 'Quatre couleurs', swatch: ['var(--color-suit-black)', 'var(--color-suit-red)', 'var(--color-suit-blue)', 'var(--color-suit-green)'] },
+  ];
+  return (
+    <div className="help-deck">
+      <span className="help-deck-label">Jeu de cartes</span>
+      <div className="help-deck-picks">
+        {options.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            className={`help-deck-pick${theme === option.id ? ' help-deck-pick--on' : ''}`}
+            aria-pressed={theme === option.id}
+            onClick={() => setTheme(option.id)}
+          >
+            <span className="help-deck-swatch" aria-hidden="true">
+              {option.swatch.map((color, index) => (
+                <span key={index} style={{ background: color }} />
+              ))}
+            </span>
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function HelpPanel({ onClose }: { onClose: () => void }): JSX.Element {
   const [tab, setTab] = useState<'cartes' | 'regles'>('cartes');
 
@@ -174,6 +219,7 @@ export function HelpPanel({ onClose }: { onClose: () => void }): JSX.Element {
 
         {tab === 'cartes' ? (
           <>
+            <DeckPicker />
             <div className="help-ladders">
               <Ladder
                 title="À l’atout"
