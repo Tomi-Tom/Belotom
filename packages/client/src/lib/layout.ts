@@ -199,6 +199,25 @@ export function pick(width: number, height: number): Metrics {
 }
 
 /**
+ * Ramène une taille préférée à ce que le conteneur mesuré permet.
+ *
+ * `containerWidth`/`containerHeight` valent 0 tant que la mesure n'est pas
+ * encore arrivée (premier rendu, avant le premier passage du
+ * `ResizeObserver`) : dans ce cas, on rend la préférence telle quelle plutôt
+ * que de l'écraser à zéro et de faire disparaître le tapis une frame durant.
+ */
+export function clampBoxSize(
+  preferred: number,
+  containerWidth: number,
+  containerHeight: number,
+): number {
+  const limits = [preferred];
+  if (containerWidth > 0) limits.push(containerWidth);
+  if (containerHeight > 0) limits.push(containerHeight);
+  return Math.min(...limits);
+}
+
+/**
  * Éventail de la main locale : angle et décalage vertical de chaque carte.
  *
  * `step` est la donnée d'entrée, pas une conséquence : le chevauchement se

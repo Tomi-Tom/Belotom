@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { fanTransform, fitSpread, pick } from './layout.js';
+import { clampBoxSize, fanTransform, fitSpread, pick } from './layout.js';
 
 /** Les écrans de référence, du plus étroit au plus large. */
 const PHONES = [
@@ -136,5 +136,20 @@ describe('fanTransform', () => {
 
   it('pose la carte unique à plat', () => {
     expect(fanTransform(0, 1, 70, 43)).toEqual({ angle: 0, lift: 0, offset: 0 });
+  });
+});
+
+describe('clampBoxSize', () => {
+  it('rend la préférence telle quelle tant que le conteneur n’est pas mesuré', () => {
+    expect(clampBoxSize(358, 0, 0)).toBe(358);
+  });
+
+  it('se borne à la hauteur du conteneur si elle est la plus étroite — le cas mesuré à 1280×800', () => {
+    // Boîte préférée 112 * 3,2 = 358,4 ; ligne du tapis mesurée à 315 px de haut.
+    expect(clampBoxSize(112 * 3.2, 600, 315)).toBe(315);
+  });
+
+  it('se borne à la largeur du conteneur si elle est la plus étroite', () => {
+    expect(clampBoxSize(358, 240, 600)).toBe(240);
   });
 });
