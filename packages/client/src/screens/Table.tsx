@@ -152,6 +152,7 @@ export function Table({ room }: { room: RoomView }) {
         room={room}
         game={game}
         compact={metrics.compact}
+        ultraCompact={metrics.ultraCompact}
         onLeave={() => void leaveRoom()}
         onAway={() => void setAway(true)}
       />
