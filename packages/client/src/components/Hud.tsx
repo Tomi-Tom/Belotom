@@ -8,11 +8,12 @@ interface HudProps {
   room: RoomView;
   game: GameView;
   compact: boolean;
+  ultraCompact: boolean;
   onLeave: () => void;
   onAway: () => void;
 }
 
-export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
+export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudProps) {
   const theme = useStore((state) => state.deckTheme);
   const pushNotice = useStore((state) => state.pushNotice);
   const myTeam = teamOf(game.seat);
@@ -73,15 +74,23 @@ export function Hud({ room, game, compact, onLeave, onAway }: HudProps) {
       >
         {suitSymbol(game.deal.trump)}
       </span>
-      <span className="flex min-w-0 flex-col leading-tight">
-        <span className="text-[11px] font-bold tracking-[0.1em]" style={{ color: 'var(--gold)' }}>
-          ATOUT
-        </span>
-        <span className="truncate text-sm font-bold">{suitLabel(game.deal.trump)}</span>
-        <span className="max-w-[8rem] truncate text-[11px]" style={{ color: 'var(--text-mid)' }}>
-          pris par {taker.name}
-        </span>
+      {/* Sous 360 px, ces trois lignes n'avaient plus que trois pixels de large :
+          on les replie franchement, et la tuile porte seule le contrat — avec
+          son libellé rendu au lecteur d'écran, qui ne dépend pas de la place. */}
+      <span className="sr-only">
+        Atout {suitLabel(game.deal.trump)}, pris par {taker.name}
       </span>
+      {!ultraCompact && (
+        <span className="flex min-w-0 flex-col leading-tight" aria-hidden>
+          <span className="text-[11px] font-bold tracking-[0.1em]" style={{ color: 'var(--gold)' }}>
+            ATOUT
+          </span>
+          <span className="truncate text-sm font-bold">{suitLabel(game.deal.trump)}</span>
+          <span className="max-w-[8rem] truncate text-[11px]" style={{ color: 'var(--text-mid)' }}>
+            pris par {taker.name}
+          </span>
+        </span>
+      )}
     </div>
   );
 

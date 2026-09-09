@@ -54,6 +54,8 @@ export interface Metrics {
   /** Largeur d'une carte dans l'encart « dernier pli ». */
   mini: number;
   compact: boolean;
+  /** Sous 360 px, même la tuile d'atout doit perdre son libellé texte. */
+  ultraCompact: boolean;
   /**
    * Écran plus haut que large ou pas : sur un pouce, ce n'est pas la même
    * table. En paysage de téléphone, la hauteur devient la ressource rare et
@@ -121,6 +123,7 @@ const DESKTOP: Metrics = {
   back: 60,
   mini: 50,
   compact: false,
+  ultraCompact: false,
   short: false,
   coarse: false,
 };
@@ -132,6 +135,7 @@ const TABLET: Metrics = {
   back: 50,
   mini: 44,
   compact: false,
+  ultraCompact: false,
   short: false,
   coarse: false,
 };
@@ -193,6 +197,7 @@ export function pick(width: number, height: number): Metrics {
     back: Math.round(trick * 0.62),
     mini: Math.round(trick * 0.54),
     compact: true,
+    ultraCompact: width < 360,
     short: height < 560,
     coarse,
   };

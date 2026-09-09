@@ -153,3 +153,10 @@ describe('clampBoxSize', () => {
     expect(clampBoxSize(358, 240, 600)).toBe(240);
   });
 });
+
+describe('pick — ultraCompact', () => {
+  it('marque ultraCompact sous 360 px, où le libellé de contrat n’a plus la place', () => {
+    expect(pick(320, 700).ultraCompact).toBe(true);
+    expect(pick(390, 844).ultraCompact).toBe(false);
+  });
+});
