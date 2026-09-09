@@ -1,6 +1,7 @@
 import { teamOf, type GameView, type RoomView } from '@belotom/engine';
 
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
+import { progressText } from '../lib/hud-text.js';
 import { useStore } from '../lib/store.js';
 import { HelpButton } from './HelpPanel.js';
 
@@ -19,7 +20,6 @@ export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudP
   const myTeam = teamOf(game.seat);
   const them = (1 - myTeam) as 0 | 1;
   const taker = room.players.find((player) => player.seat === game.deal.taker);
-  const playing = game.deal.phase === 'playing';
 
   const copyLink = async () => {
     try {
@@ -46,14 +46,21 @@ export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudP
 
   // L'avancement reste visible sur tous les formats : sans lui, on ne sait
   // plus où l'on en est dans la manche ni jusqu'où l'on joue.
+  const text = progressText({
+    dealNumber: game.dealNumber,
+    trickNumber: game.deal.trickNumber,
+    phase: game.deal.phase,
+    targetScore: game.options.targetScore,
+    forcedJack: game.options.forcedJack,
+  });
   const progress = (
     <p className="text-[12px] leading-tight" style={{ color: 'var(--text-mid)' }}>
-      Donne {game.dealNumber}
-      {playing && ` · pli ${Math.min(game.deal.trickNumber, 8)}/8`}
+      {text.donne}
+      {text.pli && ` · ${text.pli}`}
       <span className={compact ? '' : 'block'} style={{ color: 'var(--text-lo)' }}>
         {compact ? ' · ' : ''}
-        jusqu’à {game.options.targetScore}
-        {game.options.forcedJack ? ' · valet forcé' : ''}
+        {text.cible}
+        {text.valetForce ? ` · ${text.valetForce}` : ''}
       </span>
     </p>
   );
