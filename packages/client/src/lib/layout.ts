@@ -1,6 +1,6 @@
 /** Placement des sièges à l'écran et dimensions des cartes. */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { Seat } from '@belotom/engine';
 
@@ -241,4 +241,31 @@ export function fanTransform(
   const spaced = Math.min(step * 1.3, (step * (FULL_HAND - 1)) / Math.max(1, count - 1));
   const overlap = Math.max(0, width - Math.min(width * 0.94, Math.max(step, spaced)));
   return { angle, lift, offset: overlap };
+}
+
+/**
+ * Mesure en continu la taille d'un élément, pour dimensionner ce qu'il
+ * contient plutôt que l'inverse — c'est l'inverse qui produisait le
+ * débordement du pli : une boîte fixe posée dans une rangée qui pouvait être
+ * plus courte qu'elle.
+ */
+export function useElementSize<T extends HTMLElement>(): [
+  React.RefObject<T | null>,
+  { width: number; height: number },
+] {
+  const ref = useRef<T | null>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const box = entry?.contentRect;
+      if (box) setSize({ width: box.width, height: box.height });
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  return [ref, size];
 }
