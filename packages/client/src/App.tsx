@@ -142,7 +142,8 @@ export function App() {
       <Notices />
       {!connected && (
         <div
-          className="absolute inset-x-0 top-0 z-110 py-1.5 text-center text-xs font-semibold"
+          role="status"
+          className="safe-top absolute inset-x-0 top-0 z-110 pb-1.5 text-center text-xs font-semibold"
           style={{ background: 'var(--color-danger)', color: '#fff' }}
         >
           Connexion perdue — tentative de reconnexion…
