@@ -23,9 +23,11 @@ jobs:
       # Le moteur est compilé d'abord : serveur et client se vérifient contre
       # ce qui sera réellement chargé à l'exécution, pas contre ses sources.
       - name: Vérification des types
+        # npm run typecheck (racine) doit couvrir les quatre paquets du
+        # workspace, worker compris : c'est lui qui sert la production.
         run: npm run typecheck
 
-      - name: Tests du moteur et du serveur
+      - name: Tests des quatre paquets
         run: npm test
 
       - name: Build du client
