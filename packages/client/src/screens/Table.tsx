@@ -21,7 +21,7 @@ import {
   setAway,
   takeSeat,
 } from '../lib/actions.js';
-import { positionOf, seatAt, useMetrics } from '../lib/layout.js';
+import { positionOf, seatAt, useElementSize, useMetrics } from '../lib/layout.js';
 import { refusalReason } from '../lib/refusal.js';
 import { useStore } from '../lib/store.js';
 
@@ -34,6 +34,7 @@ export function Table({ room }: { room: RoomView }) {
   const syncing = useStore((state) => state.syncing);
   const pushNotice = useStore((state) => state.pushNotice);
   const metrics = useMetrics();
+  const [trickCellRef, trickCellSize] = useElementSize<HTMLDivElement>();
   // Couleur pointee au second tour d'encheres. Le premier tour n'a pas de
   // choix a faire : c'est la carte retournee qui s'impose.
   const [hoveredSuit, setHoveredSuit] = useState<Suit | null>(null);
@@ -221,7 +222,11 @@ export function Table({ room }: { room: RoomView }) {
           {seatPanel(seatOf('right'))}
         </div>
 
-        <div style={{ gridArea: '2 / 2 / 3 / 3' }} className="relative grid place-items-center">
+        <div
+          ref={trickCellRef}
+          style={{ gridArea: '2 / 2 / 3 / 3' }}
+          className="relative grid place-items-center"
+        >
           <TrickArea
             cards={trickCards}
             mySeat={mySeat}
@@ -230,6 +235,8 @@ export function Table({ room }: { room: RoomView }) {
             dealKey={dealKey}
             winner={heldTrick ? heldTrick.winner : null}
             winnerPoints={heldTrick?.points ?? 0}
+            containerWidth={trickCellSize.width}
+            containerHeight={trickCellSize.height}
           />
 
           {/* Le panneau d'enchères tient dans la case centrale : assez grand

@@ -4,7 +4,7 @@ import { suitOf, type PlayedCard, type Seat, type Suit } from '@belotom/engine';
 
 import { SPRING } from '../anim/tokens.js';
 import { suitLabel, suitSymbol } from '../lib/cards.js';
-import { positionOf, type Position } from '../lib/layout.js';
+import { clampBoxSize, positionOf, type Position } from '../lib/layout.js';
 import { Card } from './Card.js';
 
 /** Léger désaxement par siège : on suggère l'orientation sans rendre illisible. */
@@ -20,6 +20,9 @@ interface TrickAreaProps {
   winner: Seat | null;
   /** Points du pli qu'on vient de remporter, à envoyer vers son gagnant. */
   winnerPoints: number;
+  /** Taille réelle de la cellule qui contient le tapis, mesurée par le parent. */
+  containerWidth: number;
+  containerHeight: number;
 }
 
 export function TrickArea({
@@ -30,8 +33,14 @@ export function TrickArea({
   dealKey,
   winner,
   winnerPoints,
+  containerWidth,
+  containerHeight,
 }: TrickAreaProps) {
-  const reach = { x: width * 1.02, y: width * 0.94 };
+  const boxSize = clampBoxSize(width * 3.2, containerWidth, containerHeight);
+  // Le galbe cède avant le contenu : si la boîte se réduit, les cartes qui
+  // s'y trouvent se réduisent avec elle plutôt que de continuer à déborder.
+  const effectiveWidth = boxSize / 3.2;
+  const reach = { x: effectiveWidth * 1.02, y: effectiveWidth * 0.94 };
 
   const offsetFor = (position: Position): { x: number; y: number } => {
     switch (position) {
@@ -49,7 +58,7 @@ export function TrickArea({
   return (
     <div
       className="relative"
-      style={{ width: width * 3.2, height: width * 3.2 }}
+      style={{ width: boxSize, height: boxSize }}
       aria-label="Pli en cours"
     >
       {/* Le centre du tapis reste vide entre deux cartes : on y pose l'enseigne
@@ -59,8 +68,8 @@ export function TrickArea({
         <div
           className="rounded-full"
           style={{
-            width: width * 3.05,
-            height: width * 3.05,
+            width: effectiveWidth * 3.05,
+            height: effectiveWidth * 3.05,
             boxShadow: 'inset 0 0 0 1px rgb(255 255 255 / 0.05)',
             background: 'radial-gradient(circle, rgb(255 255 255 / 0.035) 0%, transparent 70%)',
           }}
@@ -74,7 +83,7 @@ export function TrickArea({
               exit={{ opacity: 0, scale: 0.8 }}
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
               className="absolute leading-none select-none"
-              style={{ fontSize: width * 1.55, color: 'var(--gold)' }}
+              style={{ fontSize: effectiveWidth * 1.55, color: 'var(--gold)' }}
             >
               {suitSymbol(trump)}
               <span className="sr-only">Atout {suitLabel(trump)}</span>
@@ -141,7 +150,7 @@ export function TrickArea({
             >
               <Card
                 card={played.card}
-                width={width}
+                width={effectiveWidth}
                 trump={trump !== null && suitOf(played.card) === trump}
                 style={
                   isWinner
