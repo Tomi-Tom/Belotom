@@ -51,7 +51,7 @@ export function TurnRing({
         cy={SIZE / 2}
         r={RADIUS}
         fill="none"
-        stroke={urgent ? 'var(--color-danger)' : accent}
+        stroke={urgent ? 'var(--color-error)' : accent}
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeDasharray={CIRCUMFERENCE}

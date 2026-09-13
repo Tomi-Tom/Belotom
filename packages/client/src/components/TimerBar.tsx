@@ -64,7 +64,7 @@ export function TimerBar({
         // La clé porte l'échéance : chaque nouveau tour repart de zéro.
         key={deadline ?? 'idle'}
         className="h-full origin-left rounded-full"
-        style={{ background: urgent ? 'var(--color-danger)' : accent }}
+        style={{ background: urgent ? 'var(--color-error)' : accent }}
         initial={{ scaleX: elapsed }}
         animate={{ scaleX: 1 }}
         transition={{ duration: remaining / 1000, ease: 'linear' }}

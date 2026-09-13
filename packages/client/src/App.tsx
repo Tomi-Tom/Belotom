@@ -144,7 +144,7 @@ export function App() {
         <div
           role="status"
           className="safe-top absolute inset-x-0 top-0 z-110 pb-1.5 text-center text-xs font-semibold"
-          style={{ background: 'var(--color-danger)', color: '#fff' }}
+          style={{ background: 'var(--color-error)', color: '#fff' }}
         >
           Connexion perdue — tentative de reconnexion…
         </div>

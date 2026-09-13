@@ -142,12 +142,12 @@ export function SeatPanel({
           </span>
         ))}
       {player?.standIn && (
-        <span className="text-[11px] font-semibold" style={{ color: 'var(--color-danger)' }}>
+        <span className="text-[11px] font-semibold" style={{ color: 'var(--color-error)' }}>
           déco · robot
         </span>
       )}
       {player?.connected === false && (
-        <span className="text-[11px] font-semibold" style={{ color: 'var(--color-danger)' }}>
+        <span className="text-[11px] font-semibold" style={{ color: 'var(--color-error)' }}>
           absent
         </span>
       )}

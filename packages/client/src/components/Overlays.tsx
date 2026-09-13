@@ -482,7 +482,7 @@ export function Notices() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 8, opacity: 0 }}
             className="glass rounded-xl px-3.5 py-2 text-xs font-medium"
-            style={notice.tone === 'error' ? { color: 'var(--color-danger)' } : undefined}
+            style={notice.tone === 'error' ? { color: 'var(--color-error)' } : undefined}
           >
             {notice.message}
           </motion.div>

@@ -255,12 +255,12 @@ function SeatRow({
         </span>
       )}
       {player.standIn && (
-        <span className="text-[10px] font-bold" style={{ color: 'var(--color-danger)' }}>
+        <span className="text-[10px] font-bold" style={{ color: 'var(--color-error)' }}>
           REMPLACÉ
         </span>
       )}
       {!player.connected && (
-        <span className="text-[10px] font-bold" style={{ color: 'var(--color-danger)' }}>
+        <span className="text-[10px] font-bold" style={{ color: 'var(--color-error)' }}>
           ABSENT
         </span>
       )}

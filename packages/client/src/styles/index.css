@@ -7,52 +7,68 @@
 @import './table.css';
 
 @theme {
-  --font-sans: 'Outfit Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-sans: 'Bricolage Grotesque', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
 
-  --color-felt-900: #06211c;
-  --color-felt-800: #0a2e27;
-  --color-felt-700: #0e3a31;
-  --color-felt-600: #14483d;
-  --color-felt-500: #1b5a4b;
+  /*
+   * « La dernière table, après la fermeture. » Le café a fermé, la salle est
+   * éteinte, une suspension en laiton éclaire un feutre usé ; le score s'écrit
+   * à la craie sur l'ardoise du menu. Règle de contraste : tout ce qui se
+   * commande est du bois et du zinc, tout ce qui se joue est du papier sous la
+   * lampe — le contraste vit entre les deux zones, jamais à l'intérieur d'une.
+   */
+  --color-felt-900: #151a18; /* salle éteinte */
+  --color-felt-800: #1b211f;
+  --color-felt-700: #202824;
+  --color-felt-600: #28483c; /* feutre usé, sous la lampe */
+  --color-felt-500: #315949;
 
-  --color-surface-1: #0d1614;
-  --color-surface-2: #141f1c;
-  --color-surface-3: #1c2a26;
+  --color-surface-1: #10130f;
+  --color-surface-2: #1a1f19;
+  --color-surface-3: #232a23;
 
-  --color-ink-hi: #f4f7f5;
-  --color-ink-mid: #b7c4bf;
-  --color-ink-lo: #849691;
+  --color-ink-hi: #ede6d6; /* craie */
+  --color-ink-mid: #b9b2a2;
+  --color-ink-lo: #837c6f;
 
-  --color-us: #f2a93b;
-  --color-them: #58b6f0;
-  --color-gold: #c9a227;
-  --color-ok: #3fbf8f;
-  --color-danger: #e0504a;
+  --color-us: #e0a144; /* jeton d'ambre */
+  --color-them: #6e93a6; /* jeton d'ardoise */
+  --color-gold: #c98f3c; /* laiton chaud */
+  --color-ok: #6e93a6;
+  --color-danger: #b8332c; /* cerise du jeu — l'enseigne, pas un rouge d'erreur */
 
-  --color-suit-red: #d8332f;
-  --color-suit-black: #1a1f23;
-  --color-suit-green: #10804f;
-  --color-suit-blue: #1d6fcb;
+  /*
+   * L'alerte, distincte de la cerise. Sans elle, un message d'erreur aurait
+   * exactement la couleur d'un pique de cœur posé sur le tapis : le rouge le
+   * plus voyant de l'écran ne dirait plus rien. Celui-ci est plus clair et
+   * plus saturé — il ne peut pas passer pour une carte.
+   */
+  --color-error: #e0584c;
+
+  --color-suit-red: #b8332c;
+  --color-suit-black: #151a18;
+  --color-suit-green: #28483c;
+  --color-suit-blue: #6e93a6;
 }
 
 :root {
   color-scheme: dark;
 
-  --text-hi: #f4f7f5;
-  --text-mid: #b7c4bf;
-  --text-lo: #849691;
-  --border-subtle: rgb(255 255 255 / 0.09);
-  --border-strong: rgb(255 255 255 / 0.18);
-  --surface-glass: rgb(9 20 17 / 0.72);
+  --text-hi: #ede6d6;
+  --text-mid: #b9b2a2;
+  --text-lo: #837c6f;
+  --border-subtle: rgb(237 230 214 / 0.09);
+  --border-strong: rgb(237 230 214 / 0.18);
+  --surface-glass: rgb(16 19 15 / 0.72);
 
-  --gold: #c9a227;
-  --gold-soft: rgb(201 162 39 / 0.22);
-  --playable: #3fbf8f;
-  --playable-glow: rgb(63 191 143 / 0.5);
+  --gold: #c98f3c;
+  --gold-soft: rgb(201 143 60 / 0.22);
+  --playable: #6e93a6;
+  --playable-glow: rgb(110 147 166 / 0.5);
 
-  --shadow-card: 0 1px 2px rgb(4 12 10 / 0.28), 0 6px 14px -6px rgb(4 12 10 / 0.45);
-  --shadow-card-lift: 0 6px 10px rgb(4 12 10 / 0.3), 0 22px 40px -12px rgb(4 12 10 / 0.62);
+  --shadow-card: 0 1px 2px rgb(4 5 3 / 0.28), 0 6px 14px -6px rgb(4 5 3 / 0.45);
+  --shadow-card-lift: 0 6px 10px rgb(4 5 3 / 0.3), 0 22px 40px -12px rgb(4 5 3 / 0.62);
   --shadow-panel: 0 2px 4px rgb(0 0 0 / 0.25), 0 18px 40px -20px rgb(0 0 0 / 0.7);
 
   /* Largeur de référence d'une carte ; surchargée par contexte. */
