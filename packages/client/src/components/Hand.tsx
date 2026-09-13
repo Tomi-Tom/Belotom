@@ -6,7 +6,7 @@ import { sortHand, suitOf, type Card as CardId, type Suit } from '@belotom/engin
 import { DEAL, DEAL_DURATION_MS, REFUSAL_SHAKE_MS } from '../anim/tokens.js';
 import { CLEAR_MS, cardTransition } from '../lib/handAnimation.js';
 import { fanTransform } from '../lib/layout.js';
-import { claque } from '../audio/bruitages.js';
+import { claque, verre } from '../audio/bruitages.js';
 import { Card } from './Card.js';
 
 interface HandProps {
@@ -52,6 +52,14 @@ interface HandProps {
   onPlay: (card: CardId) => void;
   /** Appelé quand le joueur tente une carte interdite. */
   onRefuse: (card: CardId) => void;
+  /**
+   * Le joueur vient d'annoncer belote ou rebelote.
+   *
+   * C'est le seul moment de la belote où l'on gagne des points en parlant. Le
+   * roi et la dame d'atout se penchent l'un vers l'autre, prennent un liseré
+   * doré, et deux verres tintent.
+   */
+  beloteAnnounced?: boolean;
 }
 
 export function Hand({
@@ -69,6 +77,7 @@ export function Hand({
   idle,
   onPlay,
   onRefuse,
+  beloteAnnounced = false,
 }: HandProps) {
   // Pendant les encheres, `trump` est encore nul : la couleur envisagee tient
   // sa place, pour l'ordre de la main comme pour le lisere dore.
@@ -133,6 +142,15 @@ export function Hand({
 
   /** Les cartes déjà posées, pour ne claquer qu'une fois chacune. */
   const atterries = useRef(new Set<string>());
+
+  /* L'annonce ne sonne qu'au passage à vrai : la belote et la rebelote sont
+     deux annonces distinctes, et chacune a droit à un tintement, pas à un
+     tintement par rendu. */
+  const beloteAvant = useRef(false);
+  useEffect(() => {
+    if (beloteAnnounced && !beloteAvant.current) verre();
+    beloteAvant.current = beloteAnnounced;
+  }, [beloteAnnounced]);
 
   useEffect(() => {
     setArmed(null);
@@ -209,11 +227,18 @@ export function Hand({
           const isPlayable = playableSet.has(card);
           const isArmed = armed === card;
           const cle = `${shown.key}:${card}`;
+          // Le roi et la dame de l'atout : les deux cartes du contrat.
+          const isBelote =
+            beloteAnnounced &&
+            shownTrump !== null &&
+            suitOf(card) === shownTrump &&
+            (card.startsWith('K') || card.startsWith('Q'));
           return (
             <Card
               key={cle}
               layoutId={cle}
               armed={isArmed}
+              className={isBelote ? 'card--belote' : undefined}
               deal={!clearing}
               /* Une fois par carte et par donne : `onAnimationComplete` se
                  rappelle aussi quand l'éventail se réordonne à l'annonce d'un

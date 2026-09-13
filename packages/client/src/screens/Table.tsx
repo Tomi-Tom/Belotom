@@ -326,6 +326,10 @@ export function Table({ room }: { room: RoomView }) {
           dealKey={dealKey}
           dealOrder={dealOrder(mySeat)}
           myTurn={myTurn}
+          /* `beloteProgress` passe à 1 puis 2 quand le porteur annonce : c'est
+             le même point d'accroche que le spotlight « Belote ! ». La main ne
+             se penche que si c'est la sienne. */
+          beloteAnnounced={deal.beloteSeat === mySeat && deal.beloteProgress > 0}
           onPlay={(card) => void playCard(card)}
           onRefuse={(card) => {
             if (deal.phase !== 'playing') return;
