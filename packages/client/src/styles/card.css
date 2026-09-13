@@ -142,6 +142,33 @@
    * de la carte. Le liseré d'or la distingue du vert « jouable » de ses
    * voisines — vert veut dire « tu peux », or veut dire « c'est celle-là ».
    */
+  /*
+   * L'impact de la distribution. Le ressort fait arriver la carte ; l'ombre
+   * courte qui se resserre lui donne son poids — sans elle, une carte qui
+   * s'arrête net a l'air d'avoir été téléportée, pas posée.
+   */
+  .card--deal {
+    animation: card-claque 0.18s ease-out;
+  }
+
+  @keyframes card-claque {
+    0% {
+      box-shadow: var(--shadow-card-lift);
+    }
+    60% {
+      box-shadow: 0 0 0 rgb(4 5 3 / 0), var(--shadow-card);
+    }
+    100% {
+      box-shadow: var(--shadow-card);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card--deal {
+      animation: none;
+    }
+  }
+
   .card--armed {
     box-shadow:
       0 0 0 3px var(--gold),
@@ -190,6 +217,17 @@
   }
 
   /* Dos de carte : entièrement en CSS, lisible jusqu'à 30 px de large. */
+  /* Le dos servi claque comme la carte de face : même geste, même poids. */
+  .card-back--deal {
+    animation: card-claque 0.18s ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card-back--deal {
+      animation: none;
+    }
+  }
+
   .card-back {
     position: relative;
     width: var(--card-w);

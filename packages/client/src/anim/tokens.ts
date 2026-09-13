@@ -20,7 +20,7 @@ export const SPRING = {
    * Volontairement raide : une carte qu'on distribue claque sur le tapis, elle
    * ne s'y pose pas en flottant.
    */
-  card: { type: 'spring', stiffness: 520, damping: 34 },
+  card: { type: 'spring', stiffness: 620, damping: 30 },
   /** Vol d'une carte vers le centre de la table. */
   flight: { type: 'spring', stiffness: 280, damping: 26 },
   /** Ramassage du pli vers l'encart du dernier pli. */

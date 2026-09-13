@@ -27,6 +27,14 @@ interface CardProps extends Omit<HTMLMotionProps<'div'>, 'children' | 'onSelect'
    * ailleurs le bouton qui valide.
    */
   armed?: boolean;
+  /**
+   * Carte en cours de distribution : elle porte la classe d'impact et prévient
+   * quand elle s'est posée. Une carte qui flotte jusqu'à sa place n'a pas de
+   * poids ; une carte qui claque en a un.
+   */
+  deal?: boolean;
+  /** Appelé à la fin de l'animation de distribution — c'est là que ça claque. */
+  onLanded?: () => void;
   onSelect?: (card: CardId) => void;
 }
 
@@ -37,6 +45,8 @@ export function Card({
   muted = false,
   interactive: playableNow,
   armed = false,
+  deal = false,
+  onLanded,
   onSelect,
   ...rest
 }: CardProps) {
@@ -62,6 +72,7 @@ export function Card({
         muted ? 'card--muted' : '',
         interactive ? 'card--playable' : '',
         armed ? 'card--armed' : '',
+        deal ? 'card--deal' : '',
         rest.className ?? '',
       ]
         .filter(Boolean)
@@ -73,6 +84,7 @@ export function Card({
           ...rest.style,
         } as React.CSSProperties
       }
+      onAnimationComplete={deal ? onLanded : rest.onAnimationComplete}
       onClick={clickable ? () => onSelect?.(card) : undefined}
       // Repère lu par la remise à plat au clic hors main : sans lui, l'appui de
       // confirmation s'annulerait lui-même avant d'être traité.

@@ -6,6 +6,7 @@ import { sortHand, suitOf, type Card as CardId, type Suit } from '@belotom/engin
 import { DEAL, DEAL_DURATION_MS, REFUSAL_SHAKE_MS } from '../anim/tokens.js';
 import { CLEAR_MS, cardTransition } from '../lib/handAnimation.js';
 import { fanTransform } from '../lib/layout.js';
+import { claque } from '../audio/bruitages.js';
 import { Card } from './Card.js';
 
 interface HandProps {
@@ -130,6 +131,9 @@ export function Hand({
    */
   const [armed, setArmed] = useState<CardId | null>(null);
 
+  /** Les cartes déjà posées, pour ne claquer qu'une fois chacune. */
+  const atterries = useRef(new Set<string>());
+
   useEffect(() => {
     setArmed(null);
   }, [myTurn, shown.key, cards]);
@@ -204,11 +208,22 @@ export function Hand({
           );
           const isPlayable = playableSet.has(card);
           const isArmed = armed === card;
+          const cle = `${shown.key}:${card}`;
           return (
             <Card
-              key={`${shown.key}:${card}`}
-              layoutId={`${shown.key}:${card}`}
+              key={cle}
+              layoutId={cle}
               armed={isArmed}
+              deal={!clearing}
+              /* Une fois par carte et par donne : `onAnimationComplete` se
+                 rappelle aussi quand l'éventail se réordonne à l'annonce d'un
+                 atout, et huit claques de plus à chaque enchère ne seraient
+                 plus un bruit de table mais un tic. */
+              onLanded={() => {
+                if (atterries.current.has(cle)) return;
+                atterries.current.add(cle);
+                claque();
+              }}
               // Le suivi de position est explicite : c'est lui qui fait glisser
               // les cartes vers leur nouveau rang quand l'atout envisagé change.
               layout

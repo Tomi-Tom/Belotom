@@ -2582,7 +2582,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
 - Modifier : `packages/client/src/anim/tokens.ts` (`SPRING.card`)
 - Test : `packages/client/src/components/Card.render.test.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   import { render, screen } from '@testing-library/react';
@@ -2609,14 +2609,14 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- Card.render`
 
   Attendu : `Unable to find class card--deal` — la prop `deal` n'existe pas
   encore sur `<Card>`.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Dans `packages/client/src/components/Card.tsx`, ajouter une prop
   `deal?: boolean` et `onLanded?: () => void`, transmise à
@@ -2635,7 +2635,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   card: { type: 'spring', stiffness: 620, damping: 30 },
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- Card.render`
 
@@ -2650,7 +2650,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   la distribution à l'œil : chaque carte doit sembler claquer, pas flotter.
   Consigner la capture dans la revue de tâche, pas dans le dépôt.)*
 
-- [ ] **Étape 6 : commit**
+- [x] **Étape 6 : commit**
 
   `git commit -m "Geste 1 : la carte claque — impact visuel et sonore à la distribution"`
 
