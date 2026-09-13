@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 import { useState } from 'react';
 
 import { TARGET_SCORE_CHOICES, type GameOptions } from '@belotom/engine';
-import { LienArcade } from '@tombp/arcade';
+import { LienArcade, Rideau } from '@tombp/arcade';
 
 import { Signature } from '../components/Signature.js';
 import { createRoom, joinRoom } from '../lib/actions.js';
@@ -16,6 +16,10 @@ export function Home({ initialCode }: { initialCode: string }) {
   const [options, setOptions] = useState<GameOptions>(DEFAULT_OPTIONS);
   const [mode, setMode] = useState<'join' | 'create'>(initialCode ? 'join' : 'create');
   const [busy, setBusy] = useState(false);
+  /* Le rideau de départ : le navigateur suit le lien pendant qu'il se ferme,
+     et il reste en place — le démonter rallumerait la table pendant que le hub
+     charge. */
+  const [depart, setDepart] = useState(false);
 
   const trimmed = name.trim();
   const canSubmit = trimmed.length > 0 && (mode === 'create' || code.trim().length === 4) && !busy;
@@ -32,13 +36,21 @@ export function Home({ initialCode }: { initialCode: string }) {
 
   return (
     <div className="felt relative grid min-h-full place-items-center overflow-hidden p-5">
+      {/* L'autre moitié du geste : le hub écrase le tube en un point, la table
+          le rouvre. Même durée, même courbe — c'est le paquet qui les tient. */}
+      <Rideau sens="ouverture" />
+      {depart && <Rideau sens="fermeture" />}
       <motion.main
         initial={{ y: 18, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 220, damping: 24 }}
         className="glass relative z-10 w-[min(26rem,100%)] rounded-3xl p-7"
       >
-        <LienArcade id="TBP-001" className="absolute right-5 top-5" />
+        <LienArcade
+          id="TBP-001"
+          className="absolute right-5 top-5"
+          surDepart={() => setDepart(true)}
+        />
 
         <h1 className="text-4xl font-bold tracking-tight">
           Belo<span style={{ color: 'var(--gold)' }}>tom</span>
