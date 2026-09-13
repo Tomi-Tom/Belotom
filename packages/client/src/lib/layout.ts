@@ -176,12 +176,17 @@ export function pick(width: number, height: number): Metrics {
    *
    * `8 - 1` écarts plus une carte entière occupent la largeur utile ; en posant
    * la carte à 1,62 écart, cela fait 8,62 écarts à répartir. Le résultat tombe
-   * à 43 px sur un iPhone de 390 px : c'est le maximum arithmétique pour huit
+   * à 43,4 px sur un iPhone de 390 px : c'est le maximum arithmétique pour huit
    * cartes sur cette largeur, et c'est pour cela que la carte désignée se lève
    * avant d'être jouée (voir `Hand`).
+   *
+   * On arrondit **vers le haut** : la tranche est un plancher tactile, pas une
+   * moyenne. Arrondir 43,4 à 43 faisait manquer le plancher de 44 px d'un seul
+   * pixel, et l'audit mobile le voyait — l'éventail reste dans l'écran, les
+   * tests de largeur le vérifient.
    */
   const usable = Math.min(width, 560) - 16;
-  const step = Math.round(Math.max(30, Math.min(52, usable / (FULL_HAND - 1 + 1.62))));
+  const step = Math.ceil(Math.max(30, Math.min(52, usable / (FULL_HAND - 1 + 1.62))));
   // En paysage de téléphone la hauteur commande : une carte qui tient en
   // largeur mais mange le tiers de l'écran en hauteur enterre le tapis.
   const hand = Math.round(Math.min(step * 1.62, (height * 0.3) / CARD_RATIO));

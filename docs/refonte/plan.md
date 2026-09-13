@@ -3226,8 +3226,8 @@ est encore locale), `📱` (rotation, `Table.tsx`).
 
 **Fichiers :** aucun changement de code attendu, sauf correctifs trouvés.
 
-- [ ] **Étape 1** : `npm run dev` (racine du dépôt `Belotom/`).
-- [ ] **Étape 2** :
+- [x] **Étape 1** : `npm run dev` (racine du dépôt `Belotom/`).
+- [x] **Étape 2** :
   ```
   node ../scripts/audit-mobile.mjs http://localhost:5173 \
     --clic "Créer une table" --clic "+ Robot" --clic "+ Robot" --clic "+ Robot" \
@@ -3237,12 +3237,12 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   les couvre pas déjà toutes en un seul passage : 390×844, 360×800, 820×1180.
   Attendu, aux trois : zéro cible sous 44 px, zéro chevauchement (point 3),
   zéro rectangle hors écran (point 8), `scrollWidth === innerWidth`.
-- [ ] **Étape 3** : si l'outil signale un défaut, le corriger avant de
+- [x] **Étape 3** : si l'outil signale un défaut, le corriger avant de
       continuer — c'est le moment de rattraper un oubli des parties 1 et 5,
       pas de le reporter.
-- [ ] **Étape 4** : relancer la commande de l'étape 2 jusqu'à ce qu'elle soit
+- [x] **Étape 4** : relancer la commande de l'étape 2 jusqu'à ce qu'elle soit
       propre aux trois tailles.
-- [ ] **Étape 5** : commit des correctifs trouvés, s'il y en a :
+- [x] **Étape 5** : commit des correctifs trouvés, s'il y en a :
       `git commit -m "Corrige ce que l'audit mobile a trouvé après la refonte"`.
 
 ---
