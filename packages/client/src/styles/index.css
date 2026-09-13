@@ -1,8 +1,14 @@
 @import 'tailwindcss';
 
-@import '@fontsource-variable/outfit';
-@import '@fontsource/jetbrains-mono/400.css';
-@import '@fontsource/jetbrains-mono/700.css';
+/*
+ * Les trois polices de la table, en latin seulement.
+ *
+ * Les polices embarquées livraient vingt fichiers — latin, latin-ext, grec,
+ * cyrillique, vietnamien, en woff et woff2 — pour une interface entièrement
+ * française, et les mettaient dans le bundle. Google Fonts avec `subset=latin`
+ * ne sert que ce qui se lit ici.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&display=swap&subset=latin');
 @import './card.css';
 @import './table.css';
 

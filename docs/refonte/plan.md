@@ -1924,7 +1924,7 @@ entièrement française) : les nouvelles polices ne sont chargées qu'en latin.
 - Modifier : `packages/client/src/styles/index.css`
 - Modifier : `packages/client/package.json` (retire `@fontsource-variable/outfit`, `@fontsource/jetbrains-mono`)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   Ajouter à `packages/client/src/styles/palette.test.ts` (ou un fichier
   `typography.test.ts` séparé) :
@@ -1939,13 +1939,13 @@ entièrement française) : les nouvelles polices ne sont chargées qu'en latin.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- typography`
 
   Attendu : échec, les imports `@fontsource` sont encore présents.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Retirer les deux imports `@fontsource*` en tête de
   `packages/client/src/styles/index.css` et les remplacer par :
@@ -1957,7 +1957,7 @@ entièrement française) : les nouvelles polices ne sont chargées qu'en latin.
   Ajouter la police serif comme utilitaire (elle sert aux verdicts, geste 5) :
   dans `@theme`, `--font-serif` est déjà posé par la tâche 5.1.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- typography && npm run build -w @belotom/client`
 
@@ -1965,7 +1965,7 @@ entièrement française) : les nouvelles polices ne sont chargées qu'en latin.
   doit rendre 0 (les polices viennent maintenant de Google Fonts, plus du
   tout embarquées dans `dist/`).
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Bricolage Grotesque, Instrument Serif, DM Mono — en latin seulement, plus embarquées"`
 
