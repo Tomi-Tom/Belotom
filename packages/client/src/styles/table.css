@@ -96,6 +96,33 @@
     }
   }
 
+  /*
+   * La lampe se penche : à la prise, le siège du preneur reçoit un halo de la
+   * couleur de son atout, qui gonfle puis s'éteint. Le jeton PRENEUR dit qui ;
+   * ce halo dit quand, et c'est ce qu'on rate en regardant ses cartes.
+   */
+  .seat--announce {
+    animation: lampe-penche 0.4s ease-out;
+  }
+
+  @keyframes lampe-penche {
+    0% {
+      box-shadow: 0 0 0 0 var(--seat-flash);
+    }
+    40% {
+      box-shadow: 0 0 24px 6px var(--seat-flash);
+    }
+    100% {
+      box-shadow: 0 0 0 0 transparent;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .seat--announce {
+      animation: none;
+    }
+  }
+
   /* ── Siège actif ─────────────────────────────────────────────────────────── */
 
   /* Le siège entier s'allume, pas seulement l'avatar : à trois mètres d'un
