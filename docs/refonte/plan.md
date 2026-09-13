@@ -2745,7 +2745,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
 - Modifier : `packages/client/src/components/SeatPanel.tsx`
 - Test : `packages/client/src/components/SeatPanel.render.test.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   import { render, screen } from '@testing-library/react';
@@ -2769,14 +2769,14 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- SeatPanel.render`
 
   Attendu : `expected "spy" to be called at least once` — `annonce()` n'est
   appelée nulle part.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Dans `SeatPanel.tsx`, ajouter :
   ```tsx
@@ -2805,7 +2805,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   et ajouter la classe `seat--announce` conditionnellement (même
   détection `wasTaker` que ci-dessus, via un état local `justAnnounced`).
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- SeatPanel.render`
 
@@ -2818,7 +2818,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   ```
   (capturer juste après une prise, pendant les 400 ms de halo).
 
-- [ ] **Étape 6 : commit**
+- [x] **Étape 6 : commit**
 
   `git commit -m "Geste 3 : la lampe se penche à la prise — halo teinté et note d'annonce"`
 

@@ -1,8 +1,10 @@
 import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 
 import { teamOf, type PlayerInfo, type Seat, type Suit } from '@belotom/engine';
 
 import { DEAL, dealDelay, SPRING } from '../anim/tokens.js';
+import { annonce } from '../audio/bruitages.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import type { Position } from '../lib/layout.js';
 import { useStore } from '../lib/store.js';
@@ -14,6 +16,9 @@ import { TurnRing } from './TurnRing.js';
  * numérique qui porte l'information, les dos ne sont plus que décoratifs.
  */
 const MAX_VISIBLE_BACKS = 5;
+
+/** Durée du halo de prise, accordée à l'animation `lampe-penche`. */
+const FLASH_MS = 400;
 
 interface SeatPanelProps {
   seat: Seat;
@@ -66,6 +71,27 @@ export function SeatPanel({
   onTakeSeat,
 }: SeatPanelProps) {
   const theme = useStore((state) => state.deckTheme);
+
+  /**
+   * La lampe se penche sur celui qui prend : le siège du preneur reçoit un
+   * halo de la couleur de son atout pendant 400 ms, et deux notes montantes.
+   * Le jeton PRENEUR disait déjà l'information ; ce geste dit *le moment*, qui
+   * est ce qu'on rate en regardant ses cartes.
+   */
+  const [annonceEnCours, setAnnonceEnCours] = useState(false);
+  const etaitPreneur = useRef(false);
+  useEffect(() => {
+    if (isTaker && trump && !etaitPreneur.current) {
+      annonce();
+      setAnnonceEnCours(true);
+      const fin = window.setTimeout(() => setAnnonceEnCours(false), FLASH_MS);
+      etaitPreneur.current = isTaker;
+      return () => window.clearTimeout(fin);
+    }
+    etaitPreneur.current = isTaker;
+    return undefined;
+  }, [isTaker, trump]);
+
   const ally = teamOf(seat) === teamOf(mySeat);
   const accent = ally ? 'var(--color-us)' : 'var(--color-them)';
   const vertical = position === 'left' || position === 'right';
@@ -187,10 +213,19 @@ export function SeatPanel({
   // cartes : un nom long ne doit pas décaler le siège.
   const identity = (
     <div
-      className={`mx-auto flex w-fit max-w-full flex-col items-center gap-1 rounded-2xl px-3 py-1.5 text-center ${
-        isTurn ? 'seat--turn' : ''
-      }`}
-      style={isTurn ? ({ '--seat-accent': accent } as React.CSSProperties) : undefined}
+      className={[
+        'mx-auto flex w-fit max-w-full flex-col items-center gap-1 rounded-2xl px-3 py-1.5 text-center',
+        isTurn ? 'seat--turn' : '',
+        annonceEnCours ? 'seat--announce' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      style={
+        {
+          ...(isTurn ? { '--seat-accent': accent } : {}),
+          ...(annonceEnCours && trump ? { '--seat-flash': suitColor(trump, theme) } : {}),
+        } as React.CSSProperties
+      }
     >
       {avatar}
       {name}
