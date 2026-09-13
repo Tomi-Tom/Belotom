@@ -1429,7 +1429,7 @@ du volume ; les bruitages eux-mêmes arrivent en partie 5 avec le socle audio.
 **Fichiers :**
 - Modifier : `packages/client/src/screens/Home.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   Ajouter à `packages/client/src/screens/Home.render.test.tsx` :
   ```tsx
@@ -1441,7 +1441,7 @@ du volume ; les bruitages eux-mêmes arrivent en partie 5 avec le socle audio.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- Home.render`
 
@@ -1451,7 +1451,7 @@ du volume ; les bruitages eux-mêmes arrivent en partie 5 avec le socle audio.
   « dos de la boîte » qui n'existe pas encore (l'extrait « quatre habitués »),
   de sorte que le test échoue réellement avant l'étape 3.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Remplacer le sous-titre statique de `Home.tsx` par le pitch retenu pour
   l'identité (synthèse, et repris de `docs/DECISIONS.md`/`hub/src/data/games.ts`
@@ -1470,13 +1470,13 @@ du volume ; les bruitages eux-mêmes arrivent en partie 5 avec le socle audio.
   ne pas dupliquer le travail visuel entre les parties 3 et 5. Cette tâche-ci
   ne pose que le texte et le lien vers la source unique.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- Home.render`
 
   Attendu : `2 passed`.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "L'accueil reprend le pitch retenu pour l'identité, au lieu d'une phrase générique"`
 

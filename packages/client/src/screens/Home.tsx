@@ -43,8 +43,14 @@ export function Home({ initialCode }: { initialCode: string }) {
         <h1 className="text-4xl font-bold tracking-tight">
           Belo<span style={{ color: 'var(--gold)' }}>tom</span>
         </h1>
+        {/* Le pitch retenu pour l'identité de la table (« la dernière table,
+            après la fermeture »). Il remplace une phrase générique qui aurait
+            pu décrire n'importe quelle belote. Le catalogue du paquet
+            (`fiche('TBP-001').blurb`) porte encore l'ancien texte du hub :
+            c'est à Tom de le corriger à la source, le jour où il publie. */}
         <p className="mt-1 text-sm" style={{ color: 'var(--text-mid)' }}>
-          La belote classique, à quatre, entre amis.
+          Le café a fermé. Une table reste, sous la suspension : quatre habitués
+          finissent leur partie.
         </p>
 
         <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
