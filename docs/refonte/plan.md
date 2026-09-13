@@ -1984,7 +1984,7 @@ propres au feutre et au zinc, pas à l'atelier.
 - Créer : `packages/client/src/audio/bruitages.ts`
 - Test : `packages/client/src/audio/bruitages.test.ts`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   `packages/client/src/audio/bruitages.test.ts` :
   ```ts
@@ -2016,13 +2016,13 @@ propres au feutre et au zinc, pas à l'atelier.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- bruitages`
 
   Attendu : `Failed to resolve import "./bruitages.js"`.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   `packages/client/src/audio/moteur.ts` (patron direct de
   `Tartopom/packages/client/src/audio/moteur.ts` — lire ce fichier pour la
@@ -2161,13 +2161,13 @@ propres au feutre et au zinc, pas à l'atelier.
   }
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- bruitages`
 
   Attendu : `1 passed`.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Ajoute le socle audio synthétisé, sur le modèle de Tartopom — zéro asset"`
 
