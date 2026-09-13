@@ -30,6 +30,7 @@ import {
 } from '@belotom/engine';
 
 import { useStore } from '../lib/store.js';
+import { IconFermer } from './Icons.js';
 
 /** Le nom parlé de chaque rang : « valet », pas « J ». */
 const RANK_LABEL: Record<Rank, string> = {
@@ -245,7 +246,7 @@ export function HelpPanel({ onClose }: { onClose: () => void }): JSX.Element {
             ))}
           </div>
           <button type="button" className="help-close" onClick={onClose} aria-label="Fermer">
-            ✕
+            <IconFermer />
           </button>
         </header>
 

@@ -5,6 +5,7 @@ import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { progressText } from '../lib/hud-text.js';
 import { useStore } from '../lib/store.js';
 import { HelpButton } from './HelpPanel.js';
+import { IconOeil, IconPause, IconSortie } from './Icons.js';
 
 interface HudProps {
   room: RoomView;
@@ -122,7 +123,7 @@ export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudP
           className="glass grid size-11 shrink-0 place-items-center rounded-xl text-base transition hover:brightness-125"
           title="M’absenter — la table vous attend au lieu de jouer à votre place"
         >
-          <span aria-hidden>⏸</span>
+          <IconPause />
           <span className="sr-only">M’absenter</span>
         </button>
       )}
@@ -134,8 +135,8 @@ export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudP
           className="glass grid h-11 place-items-center rounded-xl px-3 text-xs font-semibold"
           title={`Regardent : ${room.spectators.map((watcher) => watcher.name).join(', ')}`}
         >
-          <span>
-            <span aria-hidden="true">👁</span> {room.spectators.length}
+          <span className="flex items-center gap-1.5">
+            <IconOeil className="size-4" /> {room.spectators.length}
           </span>
         </span>
       )}
@@ -153,7 +154,7 @@ export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudP
         className="glass grid size-11 shrink-0 place-items-center rounded-xl text-base transition hover:brightness-125"
         title="Quitter la table"
       >
-        <span aria-hidden>⏻</span>
+        <IconSortie />
         <span className="sr-only">Quitter la table</span>
       </button>
     </div>

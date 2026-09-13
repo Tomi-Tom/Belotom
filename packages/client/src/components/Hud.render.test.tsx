@@ -37,4 +37,9 @@ describe('<Hud>', () => {
     renderHud();
     expect(screen.getByRole('button', { name: /son|volume/i })).toBeInTheDocument();
   });
+  it('n’affiche plus d’émoji système pour la pause', () => {
+    renderHud();
+    const pause = screen.getByRole('button', { name: /m’absenter/i });
+    expect(pause.textContent).not.toContain('⏸');
+  });
 });

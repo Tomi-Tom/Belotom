@@ -12,6 +12,7 @@ import { Scoreboard } from '../components/Scoreboard.js';
 import { SeatPanel } from '../components/SeatPanel.js';
 import { TurnBanner } from '../components/TurnBanner.js';
 import { OrdreAtout } from '../components/HelpPanel.js';
+import { IconOeil, IconTelephone } from '../components/Icons.js';
 import { TrickArea } from '../components/TrickArea.js';
 import {
   bid,
@@ -306,7 +307,7 @@ export function Table({ room }: { room: RoomView }) {
         {seatPanel(mySeat)}
         {watching ? (
           <p className="spectator-note">
-            <span aria-hidden="true">👁</span>{' '}
+            <IconOeil className="inline size-4 align-text-bottom" />{' '}
             {room.players.some((player) => player.isBot)
               ? 'Vous regardez la partie. Pour jouer, prenez la place d’un robot : le bouton est sur son siège.'
               : 'Vous regardez la partie. Les mains restent cachées — un spectateur qui voit les cartes n’est plus un spectateur.'}
@@ -344,9 +345,7 @@ export function Table({ room }: { room: RoomView }) {
           qui décide, pour que la table ne se remonte pas à chaque rotation. */}
       <div className="rotate-note" role="status">
         <div className="flex flex-col items-center gap-3">
-          <span className="rotate-note-glyph" aria-hidden="true">
-            📱
-          </span>
+          <IconTelephone className="rotate-note-glyph size-10" />
           <p className="text-base font-bold">Belotom se joue à la verticale.</p>
           <p className="max-w-[22rem] text-sm" style={{ color: 'var(--text-mid)' }}>
             Quatre sièges, un tapis et huit cartes en main : couché, votre éventail passe
