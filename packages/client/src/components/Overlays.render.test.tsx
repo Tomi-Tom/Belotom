@@ -1,8 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { capot } from '../audio/bruitages.js';
+
 import { FIXTURE_GAME, FIXTURE_ROOM } from '../test/fixtures.js';
 import { DealSummary, GameOver } from './Overlays.js';
+
+vi.mock('../audio/bruitages.js', () => ({ capot: vi.fn() }));
 
 describe('<GameOver>', () => {
   it('affiche le verdict et le score final via l’écran de fin commun', () => {
@@ -53,5 +57,32 @@ describe('<DealSummary> — la craie', () => {
       'data-chuted',
       'true',
     );
+  });
+});
+
+describe('<DealSummary> — le capot', () => {
+  it('joue le bruitage du capot', () => {
+    const game = {
+      ...FIXTURE_GAME,
+      deal: {
+        ...FIXTURE_GAME.deal,
+        phase: 'over' as const,
+        result: {
+          kind: 'capot-takers' as const,
+          dealer: 3 as const,
+          taker: 0 as const,
+          trump: 'S' as const,
+          raw: [252, 0] as [number, number],
+          scored: [252, 0] as [number, number],
+          totals: [432, 140] as [number, number],
+          tricksWon: [8, 0] as [number, number],
+          beloteTeam: null,
+          litigeAdded: 0,
+          litigeClaimed: 0,
+        },
+      },
+    };
+    render(<DealSummary game={game} room={FIXTURE_ROOM} onReady={vi.fn()} />);
+    expect(capot).toHaveBeenCalled();
   });
 });

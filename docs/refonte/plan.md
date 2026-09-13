@@ -3055,7 +3055,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
 - Modifier : `packages/client/src/components/Overlays.tsx` (`DealSummary`)
 - Test : `packages/client/src/components/Overlays.render.test.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   Ajouter à `Overlays.render.test.tsx` :
   ```tsx
@@ -3071,13 +3071,13 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   (ajouter en tête du fichier `vi.mock('../audio/bruitages.js', () => ({ capot: vi.fn() }));`
   et `import { capot } from '../audio/bruitages.js';`).
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- Overlays.render`
 
   Attendu : `expected "spy" to be called at least once`.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Dans `DealSummary`, ajouter :
   ```tsx
@@ -3096,7 +3096,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   fournit déjà le total, pas le détail carte par carte, ce qui est
   suffisant pour la mise en scène).
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- Overlays.render`
 
@@ -3111,7 +3111,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   npx playwright screenshot --viewport-size=1280,800 http://localhost:5173 /tmp/geste7.png
   ```
 
-- [ ] **Étape 6 : commit**
+- [x] **Étape 6 : commit**
 
   `git commit -m "Geste 7 : le capot — la salle s'assombrit, les huit plis s'empilent, un son grave"`
 
