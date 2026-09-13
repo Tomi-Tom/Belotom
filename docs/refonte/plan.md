@@ -3209,14 +3209,14 @@ est encore locale), `📱` (rotation, `Table.tsx`).
 
 **Fichiers :** aucun changement de code attendu.
 
-- [ ] **Étape 1** : `npm run typecheck` — attendu : vert, quatre paquets.
-- [ ] **Étape 2** : `npm test` — attendu : vert, quatre paquets, y compris les
+- [x] **Étape 1** : `npm run typecheck` — attendu : vert, quatre paquets.
+- [x] **Étape 2** : `npm test` — attendu : vert, quatre paquets, y compris les
       nouveaux tests de rendu de la partie 2 et de la partie 5.
-- [ ] **Étape 3** : `npm run build -w @belotom/client` — attendu : succès ;
+- [x] **Étape 3** : `npm run build -w @belotom/client` — attendu : succès ;
       vérifier `find packages/client/dist -name "*.woff*" | wc -l` → `0`.
-- [ ] **Étape 4** : si un des trois échoue, corriger avant de continuer — ne
+- [x] **Étape 4** : si un des trois échoue, corriger avant de continuer — ne
       pas avancer vers la tâche 6.2 avec un rouge quelque part.
-- [ ] **Étape 5** : pas de commit dédié si tout était déjà vert (vérification
+- [x] **Étape 5** : pas de commit dédié si tout était déjà vert (vérification
       seule) ; sinon, commit du correctif trouvé avec un message qui dit ce
       qui manquait.
 
