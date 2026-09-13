@@ -11,6 +11,7 @@ import { DealSummary, GameOver, PausedOverlay } from '../components/Overlays.js'
 import { Scoreboard } from '../components/Scoreboard.js';
 import { SeatPanel } from '../components/SeatPanel.js';
 import { TurnBanner } from '../components/TurnBanner.js';
+import { OrdreAtout } from '../components/HelpPanel.js';
 import { TrickArea } from '../components/TrickArea.js';
 import {
   bid,
@@ -228,6 +229,15 @@ export function Table({ room }: { room: RoomView }) {
           style={{ gridArea: '2 / 2 / 3 / 3' }}
           className="relative grid place-items-center"
         >
+          {/* L'antisèche descend dans le jeu les trois premières donnes : c'est
+              là qu'on hésite, et ouvrir un panneau pour vérifier que le valet
+              passe devant le neuf coupe la partie. Ensuite elle s'efface —
+              l'aide complète reste derrière son bouton. */}
+          {game.dealNumber <= 3 && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-2 opacity-30">
+              <OrdreAtout className="tnum text-center" />
+            </div>
+          )}
           <TrickArea
             cards={trickCards}
             mySeat={mySeat}

@@ -67,6 +67,38 @@ function tableFor(asTrump: boolean): { rank: Rank; label: string; points: number
     .map(({ rank, label, points }) => ({ rank, label, points }));
 }
 
+/** Le rang tel qu'il s'écrit sur la carte : « V », pas « Valet ». */
+const RANK_SIGNE: Record<Rank, string> = {
+  A: 'A',
+  '10': '10',
+  K: 'R',
+  Q: 'D',
+  J: 'V',
+  '9': '9',
+  '8': '8',
+  '7': '7',
+};
+
+/**
+ * L'ordre de force, en une ligne — la même donnée que les échelles du panneau,
+ * calculée par le moteur, mais assez courte pour tenir en filigrane sur le
+ * tapis. C'est ce qu'on garde sur un coin de table les premières parties, et
+ * qu'on n'ouvre plus ensuite.
+ */
+export function OrdreAtout({ className = '' }: { className?: string }) {
+  const signes = (asTrump: boolean) =>
+    tableFor(asTrump)
+      .map((row) => RANK_SIGNE[row.rank])
+      .join(' · ');
+  return (
+    <p className={`text-[11px] leading-tight ${className}`.trim()}>
+      <span className="font-semibold">Ordre à l’atout</span> {signes(true)}
+      <span aria-hidden="true"> — </span>
+      <span className="font-semibold">à la couleur</span> {signes(false)}
+    </p>
+  );
+}
+
 function Ladder({ title, hint, rows }: {
   title: string;
   hint: string;

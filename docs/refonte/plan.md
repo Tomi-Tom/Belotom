@@ -2401,7 +2401,7 @@ propres au feutre et au zinc, pas à l'atelier.
 - Modifier : `packages/client/src/screens/Table.tsx`
 - Modifier : `packages/client/src/components/HelpPanel.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   `packages/client/src/screens/Table.render.test.tsx` (premier test de rendu
   de `<Table>`, utilise les fixtures de la tâche 2.3) :
@@ -2429,13 +2429,13 @@ propres au feutre et au zinc, pas à l'atelier.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- Table.render`
 
   Attendu : `Unable to find element` (le filigrane n'existe pas encore).
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Extraire de `HelpPanel.tsx` un composant `<OrdreAtout compact />` réutilisable
   (les deux tableaux « à l'atout »/« à la couleur » existent déjà dans le
@@ -2453,13 +2453,13 @@ propres au feutre et au zinc, pas à l'atelier.
   Le seuil « trois premières donnes » suit exactement la demande de l'audit
   (section D, point 5).
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- Table.render`
 
   Attendu : `2 passed`.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Descend l'aide dans le jeu : l'ordre des cartes en filigrane, les trois premières donnes"`
 
