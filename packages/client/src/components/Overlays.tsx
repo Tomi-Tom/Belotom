@@ -5,10 +5,11 @@ import { teamOf, type DealResult, type GameView, type RoomView, type TeamId } fr
 import { EcranFin, LienArcade } from '@tombp/arcade';
 
 import { ANNOUNCEMENT_MS, NOTICE_MS, SPOTLIGHT_MS, SPRING } from '../anim/tokens.js';
+import { capot } from '../audio/bruitages.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
-import { IconPause } from './Icons.js';
 import { factSentence } from '../store/history.js';
+import { IconPause } from './Icons.js';
 import { TimerBar } from './TimerBar.js';
 
 /**
@@ -41,6 +42,15 @@ export function DealSummary({
   const result = game.deal.result;
   const countdown = useCountdown(room.nextDealDeadline);
   const me = room.players.find((player) => player.seat === game.seat);
+  const estCapot = result?.kind === 'capot-takers' || result?.kind === 'capot-defense';
+
+  /* Les huit plis : la salle baisse d'un cran et une note grave tombe. Le
+     capot est rare au point que beaucoup de joueurs n'en voient pas en une
+     soirée — il ne doit pas passer pour une donne comme une autre. */
+  useEffect(() => {
+    if (estCapot) capot();
+  }, [estCapot]);
+
   if (!result) return null;
 
   const myTeam = teamOf(game.seat);
@@ -48,7 +58,7 @@ export function DealSummary({
   const takerName = room.players.find((player) => player.seat === result.taker)?.name;
 
   return (
-    <Backdrop>
+    <Backdrop sombre={estCapot}>
       <motion.div
         initial={{ y: 26, opacity: 0, scale: 0.97 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
@@ -96,6 +106,27 @@ export function DealSummary({
             taker={result.taker !== null && teamOf(result.taker) === them}
           />
         </div>
+
+        {estCapot && (
+          /* Les huit plis empilés devant celui qui les a pris. Ce n'est pas
+             l'historique carte par carte — le résumé n'en dispose pas — mais
+             la forme du tas, qui est ce qu'on retient d'un capot. */
+          <div className="mt-4 flex justify-center" aria-hidden="true">
+            <div className="relative h-10 w-16">
+              {Array.from({ length: 8 }).map((_, index) => (
+                <span
+                  key={index}
+                  className="absolute inset-x-0 top-0 h-9 rounded-md"
+                  style={{
+                    background: 'var(--color-surface-3)',
+                    border: '1px solid var(--border-strong)',
+                    transform: `translate(${index * 2}px, ${index * -2}px)`,
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
 
         {result.litigeAdded > 0 && (
           <p className="mt-3 text-xs" style={{ color: 'var(--gold)' }}>
@@ -362,14 +393,17 @@ export function PausedOverlay({
   );
 }
 
-function Backdrop({ children }: { children: React.ReactNode }) {
+function Backdrop({ children, sombre = false }: { children: React.ReactNode; sombre?: boolean }) {
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       className="absolute inset-0 z-100 grid place-items-center p-4"
-      style={{ background: 'rgb(3 12 10 / 0.68)' }}
+      data-capot={sombre ? 'true' : undefined}
+      /* La salle baisse d'un cran au capot : c'est la seule fois où le fond
+         change de densité, et c'est ce qui fait qu'on lève les yeux. */
+      style={{ background: sombre ? 'rgb(3 12 10 / 0.82)' : 'rgb(3 12 10 / 0.68)' }}
     >
       {children}
     </motion.div>
