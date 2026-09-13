@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { FIXTURE_GAME, FIXTURE_ROOM } from '../test/fixtures.js';
-import { GameOver } from './Overlays.js';
+import { DealSummary, GameOver } from './Overlays.js';
 
 describe('<GameOver>', () => {
   it('affiche le verdict et le score final via l’écran de fin commun', () => {
@@ -23,5 +23,35 @@ describe('<GameOver>', () => {
     // Le gabarit commun impose l'ordre REJOUER · ARCADE · PARTAGER : c'est
     // « REJOUER » qui doit être là, pas la « Revanche » de la maison.
     expect(screen.getByRole('button', { name: /rejouer/i })).toBeInTheDocument();
+  });
+});
+
+describe('<DealSummary> — la craie', () => {
+  it('marque une donne chutée d’une barre de craie', () => {
+    const game = {
+      ...FIXTURE_GAME,
+      deal: {
+        ...FIXTURE_GAME.deal,
+        phase: 'over' as const,
+        result: {
+          kind: 'fail' as const,
+          dealer: 3 as const,
+          taker: 0 as const,
+          trump: 'H' as const,
+          raw: [60, 102] as [number, number],
+          scored: [0, 162] as [number, number],
+          totals: [180, 302] as [number, number],
+          tricksWon: [3, 5] as [number, number],
+          beloteTeam: null,
+          litigeAdded: 0,
+          litigeClaimed: 0,
+        },
+      },
+    };
+    render(<DealSummary game={game} room={FIXTURE_ROOM} onReady={vi.fn()} />);
+    expect(screen.getByText('Dedans !').closest('[data-chuted]')).toHaveAttribute(
+      'data-chuted',
+      'true',
+    );
   });
 });

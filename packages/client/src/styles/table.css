@@ -123,6 +123,30 @@
     }
   }
 
+  /*
+   * La barre de craie. Le contrat était annoncé et il n'est pas tenu : sur
+   * l'ardoise d'un café, cette donne-là se raye. Le trait traverse le bloc de
+   * l'équipe qui avait pris, et pas l'autre.
+   */
+  [data-chuted='true'] .team-card--taker {
+    position: relative;
+  }
+
+  [data-chuted='true'] .team-card--taker::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      75deg,
+      transparent 46%,
+      var(--text-hi) 49%,
+      var(--text-hi) 52%,
+      transparent 55%
+    );
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
   /* ── Siège actif ─────────────────────────────────────────────────────────── */
 
   /* Le siège entier s'allume, pas seulement l'avatar : à trois mètres d'un
