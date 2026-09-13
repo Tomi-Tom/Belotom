@@ -2974,7 +2974,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
 - Modifier : `packages/client/src/components/Hand.tsx`
 - Test : `packages/client/src/components/Hand.render.test.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   import { render, screen } from '@testing-library/react';
@@ -2999,14 +2999,14 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- Hand.render`
 
   Attendu : échec — soit erreur de type (`beloteAnnounced` n'existe pas
   encore sur `HandProps`), soit `verre` jamais appelé.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Dans `Hand.tsx`, ajouter la prop `beloteAnnounced?: boolean`. Sur
   passage de `false`/`undefined` à `true` (via un `useEffect` avec
@@ -3029,7 +3029,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   (annonce existante, réutiliser le même point d'accroche que le spotlight
   « Belote ! »/« Rebelote ! » plutôt que d'en ajouter un nouveau).
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- Hand.render`
 
@@ -3043,7 +3043,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   npx playwright screenshot --viewport-size=390,844 http://localhost:5173 /tmp/geste6.png
   ```
 
-- [ ] **Étape 6 : commit**
+- [x] **Étape 6 : commit**
 
   `git commit -m "Geste 6 : Belote et rebelote — le roi et la dame se touchent, un ruban et un son de verre"`
 
