@@ -20,6 +20,7 @@ Ce document consigne les choix faits là où la demande initiale laissait une zo
 La demande était d'avoir des options **volontairement limitées**. Il y en a exactement deux :
 
 - **score cible** — 301, 501, 1000 ou 2000. 1000 est la valeur des tournois, 301 permet une partie en trois ou quatre donnes ;
+  Défaut changé de 1000 à 501 le 13 septembre 2026 : la simulation moteur pur (`packages/engine/src/simulate.ts`, 500 parties) mesure 5,4 donnes en moyenne pour 501 contre 11,1 pour 1000, et l'audit du 8 septembre 2026 a mesuré 92 s de temps machine par donne. 1000 restait le format le plus long proposé par défaut dans une collection de mini-jeux — 501 tient en une quinzaine de minutes réelles, 1000 reste disponible pour qui le redemande.
 - **valet forcé** — si la retourne est un valet, le premier joueur à parler prend d'office à cette couleur.
 
 Tout le reste est figé. En particulier, le choix des équipes se fait par les sièges dans le lobby (sièges 1 et 3 contre 2 et 4), ce qui évite un réglage supplémentaire.

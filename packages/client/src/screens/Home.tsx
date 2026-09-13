@@ -8,7 +8,7 @@ import { Signature } from '../components/Signature.js';
 import { createRoom, joinRoom } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
 
-const DEFAULT_OPTIONS: GameOptions = { targetScore: 1000, forcedJack: false };
+const DEFAULT_OPTIONS: GameOptions = { targetScore: 501, forcedJack: false };
 
 export function Home({ initialCode }: { initialCode: string }) {
   const [name, setName] = useState(loadName());
