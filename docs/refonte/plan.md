@@ -1597,7 +1597,7 @@ le calcul, les 92 s/donne mesurées en jouant. Le moteur n'est pas modifié.
 - Créer : `packages/engine/src/simulate.ts`
 - Test : `packages/engine/src/simulate.test.ts`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   `packages/engine/src/simulate.test.ts` :
   ```ts
@@ -1623,13 +1623,13 @@ le calcul, les 92 s/donne mesurées en jouant. Le moteur n'est pas modifié.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/engine -- simulate`
 
   Attendu : `Failed to resolve import "./simulate.js"`.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   `packages/engine/src/simulate.ts` :
   ```ts
@@ -1704,7 +1704,7 @@ le calcul, les 92 s/donne mesurées en jouant. Le moteur n'est pas modifié.
   réellement : `arena.ts` fait déjà tourner une boucle très proche, il sert de
   référence directe pour que cette fonction compile du premier coup.)*
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/engine -- simulate`
 
@@ -1723,7 +1723,10 @@ le calcul, les 92 s/donne mesurées en jouant. Le moteur n'est pas modifié.
   `docs/DECISIONS.md` (tâche 4.2) : c'est la preuve chiffrée qui justifie le
   changement de défaut.
 
-- [ ] **Étape 5 : commit**
+  Mesuré le 13 septembre 2026 (500 parties, graine 42, robot à l'enchère,
+  étalon à la carte) : 301 → 3,3 donnes, 501 → 5,4, 1000 → 11,1, 2000 → 22,4.
+
+- [x] **Étape 5 : commit**
 
   `git commit -m "Simule le rythme d'une partie, moteur pur, pour chiffrer le choix du score par défaut"`
 
