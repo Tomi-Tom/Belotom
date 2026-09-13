@@ -145,7 +145,7 @@ on recompose ce qui existe déjà dans le bon nombre et à la bonne place.
 - Modifier : `scripts/build-cards.py`
 - Régénérer : `packages/client/public/cards/classic/*.webp`, `packages/client/public/cards/four/*.webp`
 
-- [ ] **Étape 1 : écrire le garde-fou qui échoue**
+- [x] **Étape 1 : écrire le garde-fou qui échoue**
 
   `scripts/verify-cards.py` :
   ```python
@@ -202,7 +202,7 @@ on recompose ce qui existe déjà dans le bon nombre et à la bonne place.
       raise SystemExit(main())
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `python3 scripts/build-cards.py && python3 scripts/verify-cards.py`
 
@@ -210,7 +210,7 @@ on recompose ce qui existe déjà dans le bon nombre et à la bonne place.
   (et probablement d'autres lignes du même genre sur les autres couleurs), code
   de sortie 1.
 
-- [ ] **Étape 3 : l'implémentation — de vrais pips pour les rangs numériques**
+- [x] **Étape 3 : l'implémentation — de vrais pips pour les rangs numériques**
 
   Dans `scripts/build-cards.py`, ajouter après `FILENAME_FIXES` :
   ```python
@@ -314,7 +314,7 @@ on recompose ce qui existe déjà dans le bon nombre et à la bonne place.
   pas : `compose_numeral` s'exécute *avant* `recolor()`, donc les pips
   héritent de la recoloration comme le reste du dessin.)
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `python3 scripts/build-cards.py && python3 scripts/verify-cards.py`
 
@@ -328,7 +328,7 @@ on recompose ce qui existe déjà dans le bon nombre et à la bonne place.
   `packages/client/public/cards/classic/AC.webp` — le nombre de trèfles doit
   correspondre au rang, l'As doit porter un pip unique et grand.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git add scripts/build-cards.py scripts/verify-cards.py packages/client/public/cards`
 
@@ -347,7 +347,7 @@ produit le débordement de 108 px mesuré à 1280×800.
 - Modifier : `packages/client/src/lib/layout.ts`
 - Test : `packages/client/src/lib/layout.test.ts`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   Ajouter à `packages/client/src/lib/layout.test.ts` :
   ```ts
@@ -369,14 +369,14 @@ produit le débordement de 108 px mesuré à 1280×800.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- layout`
 
   Attendu : `clampBoxSize is not defined` / échec de compilation (la fonction
   n'existe pas encore).
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Ajouter à `packages/client/src/lib/layout.ts` (à côté de `fitSpread`) :
   ```ts
@@ -400,14 +400,14 @@ produit le débordement de 108 px mesuré à 1280×800.
   }
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- layout`
 
   Attendu : les trois nouveaux tests passent (16 au total dans ce fichier au
   lieu de 13).
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Ajoute clampBoxSize : une taille se borne à la place réelle, pas l'inverse"`
 
@@ -425,7 +425,7 @@ sur téléphone » — même cause, même correctif.
 - Modifier : `packages/client/src/components/TrickArea.tsx`
 - Modifier : `packages/client/src/screens/Table.tsx`
 
-- [ ] **Étape 1 : constater le défaut en local (avant correctif)**
+- [x] **Étape 1 : constater le défaut en local (avant correctif)**
 
   `npm run dev`, ouvrir `http://localhost:5173`, créer une table, ajouter
   trois robots, lancer la partie, agrandir la fenêtre à 1280×800. Au premier
@@ -434,7 +434,7 @@ sur téléphone » — même cause, même correctif.
   automatiquement ici : c'est le point que la tâche corrige et que l'étape 4
   vérifie avec l'outil de la maison.
 
-- [ ] **Étape 2 : le hook de mesure**
+- [x] **Étape 2 : le hook de mesure**
 
   Ajouter à `packages/client/src/lib/layout.ts` (imports en tête du fichier :
   ajouter `useRef` à l'import existant `{ useEffect, useState }` de `react`) :
@@ -471,7 +471,7 @@ sur téléphone » — même cause, même correctif.
   }
   ```
 
-- [ ] **Étape 3 : `TrickArea` consomme la taille mesurée**
+- [x] **Étape 3 : `TrickArea` consomme la taille mesurée**
 
   Dans `packages/client/src/components/TrickArea.tsx`, ajouter l'import
   `clampBoxSize` et deux props :
@@ -507,7 +507,7 @@ sur téléphone » — même cause, même correctif.
   (`width: width * 3.05`) utilisent aussi `width` : les remplacer par
   `effectiveWidth` pour que tout le contenu du tapis se réduise ensemble.
 
-- [ ] **Étape 4 : `Table` mesure sa cellule centrale et la transmet**
+- [x] **Étape 4 : `Table` mesure sa cellule centrale et la transmet**
 
   Dans `packages/client/src/screens/Table.tsx`, ajouter l'import :
   ```ts
@@ -539,7 +539,7 @@ sur téléphone » — même cause, même correctif.
   </div>
   ```
 
-- [ ] **Étape 5 : vérifier avec l'outil de la maison**
+- [x] **Étape 5 : vérifier avec l'outil de la maison**
 
   Commande (deux terminaux) :
   ```
@@ -559,7 +559,7 @@ sur téléphone » — même cause, même correctif.
   premier pli — la vérification desktop automatisée à l'outil arrive en
   partie 6 (Playwright, toutes tailles).
 
-- [ ] **Étape 6 : commit**
+- [x] **Étape 6 : commit**
 
   `git commit -m "Donne sa rangée au tapis : le pli se réduit avant de recouvrir un siège"`
 
@@ -579,7 +579,7 @@ la tuile.
 - Modifier : `packages/client/src/components/Hud.tsx`
 - Test : `packages/client/src/lib/layout.test.ts`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   Ajouter à `packages/client/src/lib/layout.test.ts` :
   ```ts
@@ -593,14 +593,14 @@ la tuile.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- layout`
 
   Attendu : `Property 'ultraCompact' does not exist` (erreur de type) ou
   `undefined` reçu au lieu de `true`/`false`.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Dans `packages/client/src/lib/layout.ts`, ajouter au type `Metrics` :
   ```ts
@@ -647,7 +647,7 @@ la tuile.
   absents — vérifier `suitSymbol` span, lui ajouter
   `aria-label={\`Atout ${suitLabel(game.deal.trump)}, pris par ${taker.name}\`}` si ce n'est pas déjà porté ailleurs dans le HUD.)
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- layout`
 
@@ -655,7 +655,7 @@ la tuile.
   `npm run dev`, redimensionner à 320×700 pendant une donne où un atout est
   annoncé — la tuile blanche reste seule, plus de liseré de 3 px.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Replie le libellé d'atout sous 360 px au lieu de le réduire à un liseré"`
 
@@ -673,7 +673,7 @@ zéro test, absent du `typecheck` racine, absent de `.github/workflows/ci.yml`.
 - Modifier : `package.json` (racine)
 - Modifier : `.github/workflows/ci.yml`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   `packages/worker/src/index.test.ts` :
   ```ts
@@ -703,14 +703,14 @@ zéro test, absent du `typecheck` racine, absent de `.github/workflows/ci.yml`.
   test suffit à faire échouer une régression sur le routage, qui est ce que
   la CI ne voyait pas passer.)
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/worker`
 
   Attendu : `npm error Missing script: "test"` (le script n'existe pas
   encore).
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Dans `packages/worker/package.json`, ajouter le script et la dépendance :
   ```json
@@ -742,7 +742,7 @@ zéro test, absent du `typecheck` racine, absent de `.github/workflows/ci.yml`.
         run: npm run typecheck
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/worker && npm run typecheck`
 
@@ -751,7 +751,7 @@ zéro test, absent du `typecheck` racine, absent de `.github/workflows/ci.yml`.
   avoir affiché une vérification pour `@belotom/worker`, pas seulement les
   trois précédents).
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Fait entrer le worker — le code qui sert la production — dans le typecheck et les tests"`
 
@@ -768,7 +768,7 @@ justement remplacer par son propre message. La classe utilitaire existe déjà
 **Fichiers :**
 - Modifier : `packages/client/src/App.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   Ce module n'a pas encore de test de rendu (le socle arrive en partie 2). Le
   garde-fou de cette tâche est une inspection directe, précise et reproductible
@@ -788,12 +788,12 @@ justement remplacer par son propre message. La classe utilitaire existe déjà
   Attendu (avant correctif) : la classe ne contient ni `safe-top` ni
   `env(safe-area-inset-top)` — seulement `py-1.5`.
 
-- [ ] **Étape 2 : constater l'échec**
+- [x] **Étape 2 : constater l'échec**
 
   Confirmé à l'étape précédente : `className` vaut
   `"absolute inset-x-0 top-0 z-110 py-1.5 text-center text-xs font-semibold"`.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Dans `packages/client/src/App.tsx`, remplacer :
   ```tsx
@@ -824,7 +824,7 @@ justement remplacer par son propre message. La classe utilitaire existe déjà
   remplir tout le bandeau depuis `top: 0`, encoche comprise — seul le texte
   se décale.)
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Reprendre l'inspection de l'étape 1 : `className` doit maintenant contenir
   `safe-top`. Vérification visuelle : DevTools → mode responsive → un
@@ -832,7 +832,7 @@ justement remplacer par son propre message. La classe utilitaire existe déjà
   `npm run dev:server`) → le bandeau rouge apparaît sous l'encoche, le texte
   ne s'y superpose pas.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Le bandeau de connexion perdue respecte l'encoche, comme le reste de la barre du haut"`
 
@@ -853,7 +853,7 @@ installe l'outillage, extrait un premier module pur état → affichage, et
 - Modifier : `packages/client/vite.config.ts`
 - Créer : `packages/client/src/test/setup.ts`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   `packages/client/src/test/setup.test.ts` (temporaire, sert à prouver que
   l'environnement DOM existe — sera remplacé par de vrais tests de rendu dès
@@ -870,14 +870,14 @@ installe l'outillage, extrait un premier module pur état → affichage, et
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- setup`
 
   Attendu : `document is not defined` (Vitest tourne par défaut en
   environnement `node`, sans DOM).
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   ```
   npm install -D jsdom @testing-library/react @testing-library/jest-dom -w @belotom/client
@@ -908,7 +908,7 @@ installe l'outillage, extrait un premier module pur état → affichage, et
   });
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client`
 
@@ -917,7 +917,7 @@ installe l'outillage, extrait un premier module pur état → affichage, et
   `setup.test.ts` — il n'avait qu'un rôle de preuve, la tâche 2.3 le remplace
   par un vrai test de composant.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Installe jsdom et Testing Library : le socle qui manquait pour rendre un composant"`
 
@@ -936,7 +936,7 @@ pas à de la logique.
 - Test : `packages/client/src/lib/hud-text.test.ts`
 - Modifier : `packages/client/src/components/Hud.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   `packages/client/src/lib/hud-text.test.ts` :
   ```ts
@@ -971,13 +971,13 @@ pas à de la logique.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- hud-text`
 
   Attendu : `Failed to resolve import "./hud-text.js"`.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   `packages/client/src/lib/hud-text.ts` :
   ```ts
@@ -1032,14 +1032,14 @@ pas à de la logique.
   ```
   et ajouter l'import `import { progressText } from '../lib/hud-text.js';`.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- hud-text`
 
   Attendu : `4 passed`. Vérifier aussi que rien n'a changé à l'écran :
   `npm run dev`, jouer une donne, comparer le texte affiché à avant la tâche.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Extrait la traduction du HUD en module pur, testable sans navigateur"`
 
@@ -1184,7 +1184,7 @@ collection.
 **Fichiers :**
 - Aucun changement de code attendu si la tâche 1.5 est déjà faite ; vérification seule.
 
-- [ ] **Étape 1 : écrire le test qui échoue (une assertion de process, pas de code)**
+- [x] **Étape 1 : écrire le test qui échoue (une assertion de process, pas de code)**
 
   Commande de référence, à exécuter avant toute correction :
   ```
@@ -1193,7 +1193,7 @@ collection.
   Attendu (avant la tâche 1.5) : la ligne `test` ne mentionne que engine,
   server et client.
 
-- [ ] **Étape 2 : constater l'écart**
+- [x] **Étape 2 : constater l'écart**
 
   Comparer avec la liste réelle des workspaces :
   ```
@@ -1202,13 +1202,13 @@ collection.
   Quatre paquets déclarés (`engine`, `server`, `client`, `worker`) contre
   trois appelés par `test` avant la tâche 1.5.
 
-- [ ] **Étape 3 : confirmer la correction**
+- [x] **Étape 3 : confirmer la correction**
 
   Si la tâche 1.5 a déjà été exécutée, cette étape ne change rien : elle
   relit `package.json` pour confirmer que `test` et `typecheck` appellent
   bien les quatre workspaces, dans le même ordre que `workspaces`.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm test`
 
@@ -1216,7 +1216,7 @@ collection.
   `@belotom/server`, `@belotom/client`, `@belotom/worker` — quatre blocs, zéro
   échec. Compter les lignes `Test Files` : quatre occurrences.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   Si un écart a été trouvé et corrigé ici (parce que la tâche 1.5 n'avait pas
   encore été exécutée), commit avec :
