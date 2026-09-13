@@ -57,6 +57,18 @@
 
   /* Largeur de référence d'une carte ; surchargée par contexte. */
   --card-w: 104px;
+
+  /*
+   * Ce que le cadre commun (`@tombp/arcade`) demande, et rien de plus : ses
+   * composants n'écrivent aucune couleur en dur, ils lisent ces quatre-là. Le
+   * lien retour, le bouton de son et l'écran de fin portent ainsi la couleur
+   * de cette table et pas celle du hub.
+   */
+  --arcade-encre: var(--text-hi);
+  --arcade-fond: var(--surface-glass);
+  --arcade-trait: var(--border-strong);
+  --arcade-accent: var(--gold);
+  --arcade-fond-sur-accent: #000;
 }
 
 * {
