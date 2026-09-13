@@ -2178,7 +2178,7 @@ propres au feutre et au zinc, pas à l'atelier.
 **Fichiers :**
 - Modifier : `packages/client/src/screens/Lobby.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   `packages/client/src/screens/Lobby.render.test.tsx` :
   ```tsx
@@ -2207,14 +2207,14 @@ propres au feutre et au zinc, pas à l'atelier.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- Lobby.render`
 
   Attendu : `Unable to find role="region" with name /table/i` — le salon
   actuel est deux colonnes de texte, sans région nommée « table ».
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Restructurer `packages/client/src/screens/Lobby.tsx` : remplacer la
   `<section className="grid gap-4 sm:grid-cols-2">` des deux équipes par une
@@ -2268,13 +2268,13 @@ propres au feutre et au zinc, pas à l'atelier.
   l'atteindre — sur un plateau de 26rem de côté au lieu de deux colonnes
   empilées, la page est mécaniquement plus courte.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- Lobby.render`
 
   Attendu : `2 passed`.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Le salon devient une table vue de dessus, pas une liste administrative"`
 
