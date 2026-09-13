@@ -1052,7 +1052,7 @@ pas à de la logique.
 - Créer : `packages/client/src/components/Hud.render.test.tsx`
 - Supprimer : `packages/client/src/test/setup.test.ts` (preuve de la tâche 2.1, remplacée)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   `packages/client/src/test/fixtures.ts` (une donne en cours, atout cœur pris
   par le siège 0, utilisée par ce test et les suivants de la partie 5) :
@@ -1140,7 +1140,7 @@ pas à de la logique.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- Hud.render`
 
@@ -1151,7 +1151,7 @@ pas à de la logique.
   échoue *pour la bonne raison* (assertions non satisfaites, pas erreur de
   typage) avant de continuer.
 
-- [ ] **Étape 3 : rendre le test vrai**
+- [x] **Étape 3 : rendre le test vrai**
 
   Aucune implémentation de `Hud.tsx` n'est nécessaire ici : le composant existe
   déjà et fonctionne (l'audit l'a joué en production sans erreur). Cette
@@ -1162,13 +1162,13 @@ pas à de la logique.
   l'ajouter à `Hud.tsx` à cette étape, à la marge, sans changer son
   comportement.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- Hud.render`
 
   Attendu : `2 passed`.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Premier test de rendu : monte le HUD sur une fixture, plus aucun composant à zéro test"`
 
