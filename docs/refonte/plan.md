@@ -2287,7 +2287,7 @@ propres au feutre et au zinc, pas à l'atelier.
 - Modifier : `packages/client/src/lib/store.ts` (alimente l'historique depuis `applyStep`)
 - Modifier : `packages/client/src/components/Overlays.tsx` (`GameOver`)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   `packages/client/src/store/history.test.ts` :
   ```ts
@@ -2313,13 +2313,13 @@ propres au feutre et au zinc, pas à l'atelier.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- history`
 
   Attendu : `Failed to resolve import "./history.js"`.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   `packages/client/src/store/history.ts` :
   ```ts
@@ -2382,14 +2382,14 @@ propres au feutre et au zinc, pas à l'atelier.
   </ol>
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- history`
 
   Attendu : `2 passed`. Vérification visuelle : jouer une partie complète en
   local, l'écran de fin doit lister chaque donne.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "La fin de partie devient une feuille de score : donne par donne, et un fait saillant"`
 
