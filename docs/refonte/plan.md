@@ -1287,7 +1287,7 @@ aujourd'hui alors que la synthèse le demande sur les trois écrans.
 - Modifier : `packages/client/src/components/Overlays.tsx`
 - Supprimer : `packages/client/src/components/BackToHub.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   `packages/client/src/screens/Home.render.test.tsx` :
   ```tsx
@@ -1305,7 +1305,7 @@ aujourd'hui alors que la synthèse le demande sur les trois écrans.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- Home.render`
 
@@ -1315,7 +1315,7 @@ aujourd'hui alors que la synthèse le demande sur les trois écrans.
   nommé différemment, mais le `href` contenant `TBP-001` doit rester
   l'assertion qui échoue avant la tâche).
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Dans `packages/client/src/screens/Home.tsx`, remplacer l'import et l'usage :
   ```tsx
@@ -1351,14 +1351,14 @@ aujourd'hui alors que la synthèse le demande sur les trois écrans.
   ainsi que tous ses imports restants (`grep -rn "BackToHub" packages/client/src`
   doit ne plus rien trouver).
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- Home.render && npm run typecheck -w @belotom/client`
 
   Attendu : le test passe ; le typecheck ne signale plus d'import cassé vers
   `BackToHub`.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Remplace le lien retour maison par <LienArcade>, sur l'accueil, la pause et la fin"`
 

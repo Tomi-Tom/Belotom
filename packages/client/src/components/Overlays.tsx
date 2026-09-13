@@ -2,11 +2,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 
 import { teamOf, type DealResult, type GameView, type RoomView, type TeamId } from '@belotom/engine';
+import { LienArcade } from '@tombp/arcade';
 
 import { ANNOUNCEMENT_MS, NOTICE_MS, SPOTLIGHT_MS, SPRING } from '../anim/tokens.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
-import { BackToHub } from './BackToHub.js';
 import { TimerBar } from './TimerBar.js';
 
 /**
@@ -287,7 +287,7 @@ export function GameOver({
         {/* La partie est finie : c'est le moment où l'on veut pouvoir repartir
             vers un autre jeu sans passer par la barre d'adresse. */}
         <div className="mt-4 flex justify-center">
-          <BackToHub />
+          <LienArcade id="TBP-001" />
         </div>
       </motion.div>
     </Backdrop>
@@ -351,6 +351,13 @@ export function PausedOverlay({
             Je suis de retour
           </button>
         )}
+
+        {/* La table est en pause : c'est le seul autre moment, avec l'accueil
+            et la fin, où repartir n'interrompt aucune action. Après le bouton
+            de retour, pour que le pouce trouve d'abord celui qui reprend. */}
+        <div className="mt-4 flex justify-center">
+          <LienArcade id="TBP-001" />
+        </div>
       </motion.div>
     </Backdrop>
   );

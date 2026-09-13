@@ -2,8 +2,8 @@ import { motion } from 'motion/react';
 import { useState } from 'react';
 
 import { TARGET_SCORE_CHOICES, type GameOptions } from '@belotom/engine';
+import { LienArcade } from '@tombp/arcade';
 
-import { BackToHub } from '../components/BackToHub.js';
 import { Signature } from '../components/Signature.js';
 import { createRoom, joinRoom } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
@@ -38,7 +38,7 @@ export function Home({ initialCode }: { initialCode: string }) {
         transition={{ type: 'spring', stiffness: 220, damping: 24 }}
         className="glass relative z-10 w-[min(26rem,100%)] rounded-3xl p-7"
       >
-        <BackToHub className="absolute right-5 top-5" />
+        <LienArcade id="TBP-001" className="absolute right-5 top-5" />
 
         <h1 className="text-4xl font-bold tracking-tight">
           Belo<span style={{ color: 'var(--gold)' }}>tom</span>

@@ -9,4 +9,9 @@ describe('<Home>', () => {
     const selected = screen.getByRole('button', { name: '501' });
     expect(selected).toHaveStyle({ background: 'var(--gold)' });
   });
+  it('porte un lien vers l’arcade, identifié TBP-001', () => {
+    render(<Home initialCode="" />);
+    const lien = screen.getByRole('link', { name: /arcade/i });
+    expect(lien).toHaveAttribute('href', expect.stringContaining('TBP-001'));
+  });
 });
