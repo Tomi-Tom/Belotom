@@ -2831,7 +2831,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
 - Modifier : `packages/client/src/components/SeatPanel.tsx`
 - Test : `packages/client/src/components/TurnBanner.render.test.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   import { render, screen } from '@testing-library/react';
@@ -2850,7 +2850,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- TurnBanner.render`
 
@@ -2859,7 +2859,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   composant n'a pas été lu ligne à ligne dans l'audit et doit être ouvert par
   l'exécutant à cette étape).
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Retirer la pastille textuelle « Au tour de … » de `TurnBanner.tsx` (garder
   le rôle `aria-live="polite"` du conteneur pour l'annonce aux lecteurs
@@ -2874,7 +2874,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   de progression si elle est exportée, sinon en la dupliquant localement en
   une ligne (`Math.max(0, (deadline - now) / totalMs)`).
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- TurnBanner.render`
 
@@ -2888,7 +2888,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   npx playwright screenshot --viewport-size=1280,800 http://localhost:5173 /tmp/geste4.png
   ```
 
-- [ ] **Étape 6 : commit**
+- [x] **Étape 6 : commit**
 
   `git commit -m "Geste 4 : le halo désigne qui parle, plus de pastille en collision avec les cartes"`
 

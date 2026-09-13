@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 
-import { teamOf, type PlayerInfo, type Seat } from '@belotom/engine';
+import { type PlayerInfo, type Seat } from '@belotom/engine';
 
 import { SPRING } from '../anim/tokens.js';
 import { TimerBar } from './TimerBar.js';
@@ -37,7 +37,6 @@ export function TurnBanner({
 }: TurnBannerProps) {
   const mine = turn === mySeat;
   const player = players.find((candidate) => candidate.seat === turn);
-  const accent = teamOf(turn) === teamOf(mySeat) ? 'var(--color-us)' : 'var(--color-them)';
 
   return (
     <div className="flex h-14 flex-col items-center justify-center gap-1.5" aria-live="polite">
@@ -49,11 +48,7 @@ export function TurnBanner({
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: -4, opacity: 0 }}
             transition={SPRING.badge}
-            className={
-              mine
-                ? 'turn-banner--mine rounded-full px-5 py-1.5'
-                : 'glass flex items-center gap-2 rounded-full px-3.5 py-1.5'
-            }
+            className={mine ? 'turn-banner--mine rounded-full px-5 py-1.5' : undefined}
             style={mine ? { background: 'var(--gold)' } : undefined}
           >
             {mine ? (
@@ -61,27 +56,30 @@ export function TurnBanner({
                 {bidding ? 'À VOUS DE PARLER' : 'À VOUS DE JOUER'}
               </span>
             ) : (
-              <>
-                <span className="size-2 rounded-full" style={{ background: accent }} aria-hidden />
-                <span className="text-sm" style={{ color: 'var(--text-mid)' }}>
-                  Au tour de{' '}
-                  <strong style={{ color: accent }}>{player?.name ?? '…'}</strong>
-                </span>
-              </>
+              /*
+                 Le tour d'un autre ne se dit plus ici : le halo de son siège le
+                 désigne, et une pastille de plus au-dessus de la main entrait
+                 en collision avec les cartes levées. Le texte reste, pour les
+                 lecteurs d'écran — c'est le doublon visuel qui part, pas
+                 l'information.
+              */
+              <span className="sr-only">Au tour de {player?.name ?? '…'}</span>
             )}
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* La barre se remplit jusqu'à l'échéance du tour : le temps qui passe
-          se perçoit du coin de l'oeil, sans quitter ses cartes des yeux. */}
-      {active && (
+          se perçoit du coin de l'oeil, sans quitter ses cartes des yeux. Pour
+          le tour d'un autre, c'est le halo de son siège qui décroît — inutile
+          de compter deux fois le même temps à deux endroits. */}
+      {active && mine && (
         <TimerBar
           deadline={deadline}
           totalMs={turnDurationMs}
-          accent={mine ? 'var(--gold)' : accent}
-          width={mine ? 210 : 170}
-          label={mine ? 'Temps restant pour jouer' : `Temps restant pour ${player?.name ?? 'le joueur'}`}
+          accent="var(--gold)"
+          width={210}
+          label="Temps restant pour jouer"
         />
       )}
     </div>

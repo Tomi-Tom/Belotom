@@ -143,10 +143,30 @@
     pointer-events: none;
   }
 
+  /*
+   * Le cône de lumière. Il s'ouvre du côté du tapis et s'éteint avec le temps
+   * restant : le siège dit à la fois « c'est à lui » et « il lui reste ça »,
+   * là où il fallait auparavant lire une pastille au centre de l'écran.
+   */
+  .seat-avatar--turn::before {
+    content: '';
+    position: absolute;
+    inset: -20px;
+    border-radius: 999px;
+    background: radial-gradient(
+      circle at var(--seat-cone-x, 50%) var(--seat-cone-y, 50%),
+      color-mix(in srgb, var(--seat-accent, #e0a144) 40%, transparent),
+      transparent 68%
+    );
+    opacity: var(--seat-halo, 1);
+    transition: opacity 0.25s linear;
+    pointer-events: none;
+  }
+
   @keyframes seat-turn-pulse {
     0%,
     100% {
-      box-shadow: 0 0 0 0 color-mix(in srgb, var(--seat-accent, #f2a93b) 55%, transparent);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--seat-accent, #e0a144) 55%, transparent);
     }
     70% {
       box-shadow: 0 0 0 12px transparent;
@@ -209,7 +229,7 @@
     }
     /* Sans battement, le repère doit exister en permanence. */
     .seat-avatar--turn::after {
-      box-shadow: 0 0 0 4px color-mix(in srgb, var(--seat-accent, #f2a93b) 55%, transparent);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--seat-accent, #e0a144) 55%, transparent);
     }
     .felt--my-turn::before {
       box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--gold) 70%, transparent);

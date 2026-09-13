@@ -9,7 +9,7 @@ import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import type { Position } from '../lib/layout.js';
 import { useStore } from '../lib/store.js';
 import { CardBack } from './Card.js';
-import { TurnRing } from './TurnRing.js';
+import { TurnRing, useRemainingRatio } from './TurnRing.js';
 
 /**
  * Au-delà, la pile de dos ne se compte plus à l'oeil : c'est la pastille
@@ -19,6 +19,17 @@ const MAX_VISIBLE_BACKS = 5;
 
 /** Durée du halo de prise, accordée à l'animation `lampe-penche`. */
 const FLASH_MS = 400;
+
+/**
+ * Où se trouve le centre du tapis, vu de chaque siège : le cône de lumière
+ * s'ouvre de ce côté-là, comme une lampe penchée au-dessus de la table.
+ */
+const CONE: Record<Position, { x: string; y: string }> = {
+  bottom: { x: '50%', y: '20%' },
+  top: { x: '50%', y: '80%' },
+  left: { x: '80%', y: '50%' },
+  right: { x: '20%', y: '50%' },
+};
 
 interface SeatPanelProps {
   seat: Seat;
@@ -92,6 +103,7 @@ export function SeatPanel({
     return undefined;
   }, [isTaker, trump]);
 
+  const resteDuTour = useRemainingRatio(deadline, turnDurationMs);
   const ally = teamOf(seat) === teamOf(mySeat);
   const accent = ally ? 'var(--color-us)' : 'var(--color-them)';
   const vertical = position === 'left' || position === 'right';
@@ -181,7 +193,21 @@ export function SeatPanel({
   );
 
   const avatar = (
-    <div className={`relative shrink-0 ${isTurn ? 'seat-avatar--turn' : ''}`}>
+    <div
+      className={`relative shrink-0 ${isTurn ? 'seat-avatar--turn' : ''}`}
+      /* Le cône de lumière du siège actif : il pointe vers le centre du tapis,
+         et son intensité décroît avec le temps restant — le même décompte que
+         l'anneau, lu autrement. */
+      style={
+        isTurn
+          ? ({
+              '--seat-halo': String(0.3 + 0.7 * resteDuTour),
+              '--seat-cone-x': CONE[position].x,
+              '--seat-cone-y': CONE[position].y,
+            } as React.CSSProperties)
+          : undefined
+      }
+    >
       <div
         className="grid size-10 place-items-center rounded-full text-[13px] font-bold transition-transform"
         style={{
