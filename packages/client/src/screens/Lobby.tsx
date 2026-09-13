@@ -14,11 +14,20 @@ import {
 import { useStore } from '../lib/store.js';
 import { OptionsEditor } from './Home.js';
 
-/** Sièges regroupés par équipe : les partenaires se font face. */
-const TEAMS: { label: string; accent: string; seats: Seat[] }[] = [
-  { label: 'Équipe 1', accent: 'var(--color-us)', seats: [0, 2] },
-  { label: 'Équipe 2', accent: 'var(--color-them)', seats: [1, 3] },
-];
+/**
+ * La couleur de chaque place, par siège.
+ *
+ * Les partenaires se font face (0/2 et 1/3) : sur la table vue de dessus, la
+ * paire se lit d'un coup d'œil, gauche-droite contre haut-bas. C'est
+ * l'information que deux colonnes intitulées « Équipe 1 » et « Équipe 2 »
+ * donnaient en texte, et que la disposition donne maintenant en forme.
+ */
+const ACCENT: Record<Seat, string> = {
+  0: 'var(--color-us)',
+  1: 'var(--color-them)',
+  2: 'var(--color-us)',
+  3: 'var(--color-them)',
+};
 
 export function Lobby({ room }: { room: RoomView }) {
   const playerId = useStore((state) => state.playerId);
@@ -43,22 +52,11 @@ export function Lobby({ room }: { room: RoomView }) {
         animate={{ y: 0, opacity: 1 }}
         className="relative z-10 mx-auto flex w-[min(46rem,100%)] flex-col gap-5"
       >
-        <header className="glass flex flex-wrap items-center justify-between gap-3 rounded-3xl p-5">
-          <div>
-            <p className="text-[11px] font-bold tracking-[0.1em]" style={{ color: 'var(--text-lo)' }}>
-              CODE DE LA TABLE
-            </p>
-            <p className="tnum text-4xl font-bold tracking-[0.22em]">{room.code}</p>
-          </div>
+        {/* Le code de la table a déménagé au centre du plateau, là où il est
+            posé dans la vraie vie : au milieu, entre les quatre places. Le
+            bandeau ne garde donc que la sortie. */}
+        <header className="flex items-center justify-end gap-3">
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={copyLink}
-              className="rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:brightness-125"
-              style={{ background: 'var(--color-surface-3)' }}
-            >
-              Copier l’invitation
-            </button>
             <button
               type="button"
               onClick={() => void leaveRoom()}
@@ -70,29 +68,42 @@ export function Lobby({ room }: { room: RoomView }) {
           </div>
         </header>
 
-        <section className="grid gap-4 sm:grid-cols-2">
-          {TEAMS.map((team) => (
-            <div key={team.label} className="glass rounded-3xl p-4">
-              <h2
-                className="mb-3 text-[11px] font-bold tracking-[0.1em]"
-                style={{ color: team.accent }}
-              >
-                {team.label.toUpperCase()}
-              </h2>
-              <div className="flex flex-col gap-2">
-                {team.seats.map((seat) => (
-                  <SeatRow
-                    key={seat}
-                    seat={seat}
-                    accent={team.accent}
-                    player={room.players.find((candidate) => candidate.seat === seat)}
-                    isMe={room.players.find((candidate) => candidate.seat === seat)?.id === playerId}
-                    isHost={isHost}
-                  />
-                ))}
-              </div>
-            </div>
-          ))}
+        {/*
+          La table, vue de dessus. Deux colonnes intitulées « Équipe 1 » et
+          « Équipe 2 » étaient une feuille d'inscription ; une croix autour du
+          code est la table qu'on va rejoindre — et elle est mécaniquement plus
+          courte, donc le bouton de lancement remonte au-dessus de la ligne de
+          flottaison sur téléphone.
+        */}
+        <section
+          role="region"
+          aria-label="Disposition de la table"
+          className="glass relative mx-auto grid w-full max-w-[30rem] grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-3 rounded-3xl p-4"
+        >
+          <div className="col-start-2 row-start-1 w-full max-w-[15rem]">
+            <Place seat={1} room={room} playerId={playerId} isHost={isHost} />
+          </div>
+          <div className="col-start-1 row-start-2 w-full">
+            <Place seat={0} room={room} playerId={playerId} isHost={isHost} />
+          </div>
+          <div
+            className="col-start-2 row-start-2 flex flex-col items-center gap-1 rounded-2xl px-4 py-3"
+            style={{ background: 'var(--color-surface-2)' }}
+          >
+            <p className="text-[10px] font-bold tracking-[0.1em]" style={{ color: 'var(--text-lo)' }}>
+              TABLE
+            </p>
+            <p className="tnum text-2xl font-bold tracking-[0.2em]">{room.code}</p>
+            <button type="button" onClick={copyLink} className="text-[11px] underline">
+              copier
+            </button>
+          </div>
+          <div className="col-start-3 row-start-2 w-full">
+            <Place seat={2} room={room} playerId={playerId} isHost={isHost} />
+          </div>
+          <div className="col-start-2 row-start-3 w-full max-w-[15rem]">
+            <Place seat={3} room={room} playerId={playerId} isHost={isHost} />
+          </div>
         </section>
 
         <section className="glass rounded-3xl p-5">
@@ -159,6 +170,30 @@ export function Lobby({ room }: { room: RoomView }) {
         )}
       </motion.main>
     </div>
+  );
+}
+
+/** Une place de la croix : le siège, sa couleur d'équipe, et qui l'occupe. */
+function Place({
+  seat,
+  room,
+  playerId,
+  isHost,
+}: {
+  seat: Seat;
+  room: RoomView;
+  playerId: string | null;
+  isHost: boolean;
+}) {
+  const player = room.players.find((candidate) => candidate.seat === seat);
+  return (
+    <SeatRow
+      seat={seat}
+      accent={ACCENT[seat]}
+      player={player}
+      isMe={player?.id === playerId}
+      isHost={isHost}
+    />
   );
 }
 
