@@ -33,4 +33,8 @@ describe('<Hud>', () => {
     renderHud();
     expect(screen.getByText('ABCD')).toBeInTheDocument();
   });
+  it('porte un bouton de volume', () => {
+    renderHud();
+    expect(screen.getByRole('button', { name: /son|volume/i })).toBeInTheDocument();
+  });
 });

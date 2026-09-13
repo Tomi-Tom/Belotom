@@ -1373,7 +1373,7 @@ du volume ; les bruitages eux-mêmes arrivent en partie 5 avec le socle audio.
 **Fichiers :**
 - Modifier : `packages/client/src/components/Hud.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   Ajouter à `packages/client/src/components/Hud.render.test.tsx` :
   ```tsx
@@ -1385,13 +1385,13 @@ du volume ; les bruitages eux-mêmes arrivent en partie 5 avec le socle audio.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- Hud.render`
 
   Attendu : `Unable to find role="button" with name /son|volume/i`.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Dans `packages/client/src/components/Hud.tsx`, importer
   `import { BoutonSon } from '@tombp/arcade';` et l'ajouter dans `buttons`,
@@ -1412,13 +1412,13 @@ du volume ; les bruitages eux-mêmes arrivent en partie 5 avec le socle audio.
   vérifier contre l'implémentation réelle du paquet, et à ajuster si son API
   diffère.)
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- Hud.render`
 
   Attendu : `3 passed` dans ce fichier.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Ajoute le bouton de son partagé — Belotom n'en avait aucun"`
 
