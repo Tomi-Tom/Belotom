@@ -1739,7 +1739,7 @@ le calcul, les 92 s/donne mesurées en jouant. Le moteur n'est pas modifié.
 - Modifier : `packages/engine/src/types.ts` (si l'ordre de `TARGET_SCORE_CHOICES` doit changer pour que 501 s'affiche en premier)
 - Modifier : `docs/DECISIONS.md` (documente le changement et sa mesure)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   Ajouter à `packages/client/src/screens/Home.render.test.tsx` :
   ```tsx
@@ -1750,13 +1750,13 @@ le calcul, les 92 s/donne mesurées en jouant. Le moteur n'est pas modifié.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- Home.render`
 
   Attendu : échec — le bouton actif est `1000`, pas `501`.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Dans `packages/client/src/screens/Home.tsx` :
   ```ts
@@ -1765,8 +1765,8 @@ le calcul, les 92 s/donne mesurées en jouant. Le moteur n'est pas modifié.
   Dans `docs/DECISIONS.md`, sous la ligne « score cible — 301, 501, 1000 ou
   2000 » de la table « Options de table », ajouter une note (ou une ligne) :
   ```
-  Défaut changé de 1000 à 501 le <date> : la simulation moteur pur mesure
-  <X.X> donnes en moyenne pour 501 contre <Y.Y> pour 1000, et l'audit du
+  Défaut changé de 1000 à 501 le 13 septembre 2026 : la simulation moteur pur mesure
+  5,4 donnes en moyenne pour 501 contre 11,1 pour 1000, et l'audit du
   8 septembre 2026 a mesuré 92 s de temps machine par donne. 1000 restait le
   format le plus long proposé par défaut dans une collection de mini-jeux —
   501 tient en une quinzaine de minutes réelles, 1000 reste disponible pour
@@ -1775,7 +1775,7 @@ le calcul, les 92 s/donne mesurées en jouant. Le moteur n'est pas modifié.
   *(Remplacer `<X.X>`/`<Y.Y>` par les chiffres obtenus à l'étape 4 de la
   tâche 4.1, et `<date>` par la date d'exécution de cette tâche.)*
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- Home.render`
 
@@ -1784,7 +1784,7 @@ le calcul, les 92 s/donne mesurées en jouant. Le moteur n'est pas modifié.
   locale — rien à changer côté salon, le nouveau défaut ne s'applique qu'à la
   création d'une table.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Passe le score cible par défaut à 501 : 1000 était le format le plus long, offert par défaut"`
 
