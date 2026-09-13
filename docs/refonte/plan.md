@@ -1810,7 +1810,7 @@ huit gestes.
 **Fichiers :**
 - Modifier : `packages/client/src/styles/index.css`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   `packages/client/src/styles/palette.test.ts` (test de contenu de fichier,
   pas de rendu — la palette est une donnée statique) :
@@ -1829,13 +1829,13 @@ huit gestes.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- palette`
 
   Attendu : échec, aucune des cinq couleurs n'est présente.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Dans `packages/client/src/styles/index.css`, remplacer le bloc `@theme` et
   les variables de `:root` par la nouvelle palette :
@@ -1901,14 +1901,14 @@ huit gestes.
   `--color-error` séparément à cette étape plutôt que de réutiliser
   `--color-danger` partout — noté aussi en question pour Tom en fin de plan.)*
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- palette`
 
   Attendu : `1 passed`. Vérification visuelle : `npm run dev`, l'accueil doit
   passer du vert casino au bois sombre/feutre/laiton.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Remplace la palette casino par « la dernière table » : salle, feutre, laiton, craie, cerise"`
 
