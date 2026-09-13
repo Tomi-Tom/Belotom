@@ -1237,7 +1237,7 @@ partagé.*
 **Fichiers :**
 - Modifier : `packages/client/package.json`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```
   npm run typecheck -w @belotom/client
@@ -1246,14 +1246,14 @@ partagé.*
   test au sens strict, mais la preuve que l'import suivant est la seule chose
   qui doit se mettre à échouer si le paquet est absent.
 
-- [ ] **Étape 2 : le constater**
+- [x] **Étape 2 : le constater**
 
   ```
   node -e "require('@tombp/arcade')" 2>&1 | head -1
   ```
   Attendu : `Cannot find module '@tombp/arcade'`.
 
-- [ ] **Étape 3 : ajouter la dépendance**
+- [x] **Étape 3 : ajouter la dépendance**
 
   Dans `packages/client/package.json`, `dependencies` :
   ```json
@@ -1261,7 +1261,7 @@ partagé.*
   ```
   Commande : `npm install`.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   ```
   node -e "require('@tombp/arcade')" 2>&1 | head -1
@@ -1270,7 +1270,7 @@ partagé.*
   build à ce stade, ce n'est pas encore un problème : les tâches suivantes
   l'utilisent réellement et le typecheck le validera).
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Dépend de @tombp/arcade, le cadre commun de la collection"`
 
