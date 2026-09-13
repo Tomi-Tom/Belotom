@@ -222,6 +222,7 @@ export function SeatPanel({
             // n'aurait pas l'air d'être servie.
             <CardBack
               key={`${dealKey}:${index}`}
+              className="card-back--deal"
               width={backWidth}
               style={{
                 marginTop: vertical && index > 0 ? -backWidth * 1.12 : 0,
