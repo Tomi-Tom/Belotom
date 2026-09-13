@@ -1,3 +1,4 @@
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { DECK, type SyncPayload } from '@belotom/engine';
@@ -27,6 +28,10 @@ export function App() {
   const [code, setCode] = useState(readCode);
   const [sessionEpoch, setSessionEpoch] = useState(0);
   const queue = useMemo(() => createSyncQueue(), []);
+  /* Le rideau est un mouvement plein écran : c'est exactement ce que le
+     réglage système désigne. Sans cette garde, il resterait le seul geste de
+     la table à ne pas l'écouter. */
+  const reduit = useReducedMotion() ?? false;
 
   useEffect(() => {
     const onHash = () => setCode(readCode());
@@ -136,7 +141,26 @@ export function App() {
 
   return (
     <div className="relative h-full">
-      {screen}
+      {/*
+        Le rideau de la collection, en deux moitiés : le hub écrase le tube en
+        un point, chaque jeu le rouvre à l'inverse. Le point est celui du lien
+        de retour, en haut à gauche — d'où l'on vient, et par où l'on repart.
+        Un écran qui se substitue à un autre sans geste donne l'impression
+        d'avoir rechargé la page.
+      */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={!room ? 'home' : room.status === 'lobby' ? 'lobby' : 'table'}
+          data-screen-transition
+          initial={reduit ? false : { clipPath: 'circle(0% at 40px 40px)' }}
+          animate={{ clipPath: 'circle(150% at 40px 40px)' }}
+          exit={reduit ? {} : { clipPath: 'circle(0% at 40px 40px)' }}
+          transition={reduit ? { duration: 0 } : { duration: 0.32, ease: [0.65, 0, 0.35, 1] }}
+          className="absolute inset-0"
+        >
+          {screen}
+        </motion.div>
+      </AnimatePresence>
       <Spotlights />
       <Announcements />
       <Notices />

@@ -3123,7 +3123,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
 - Modifier : `packages/client/src/App.tsx`
 - Modifier : `packages/client/src/screens/Home.tsx`, `screens/Lobby.tsx`, `screens/Table.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   `packages/client/src/App.render.test.tsx` :
   ```tsx
@@ -3140,13 +3140,13 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- App.render`
 
   Attendu : `Unable to find [data-screen-transition]`.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Dans `App.tsx`, envelopper `screen` (accueil/salon/table) dans un
   `<AnimatePresence mode="wait">` avec `data-screen-transition` sur le
@@ -3182,7 +3182,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   ajouter une garde `useReducedMotion()` de `motion/react` et sauter
   directement à l'état `animate` sans transition.)*
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- App.render`
 
@@ -3197,7 +3197,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   (une capture par écran suffit à vérifier l'absence de saut brutal ; le
   mouvement lui-même se vérifie à l'œil en local, `npm run dev`.)
 
-- [ ] **Étape 6 : commit**
+- [x] **Étape 6 : commit**
 
   `git commit -m "Geste 8 : une seule transition en deux moitiés relie accueil, salon et table"`
 
