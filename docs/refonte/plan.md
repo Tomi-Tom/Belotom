@@ -2476,7 +2476,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
 - Créer : `packages/client/src/components/Icons.tsx`
 - Modifier : `packages/client/src/components/Hud.tsx`, `screens/Table.tsx`, `screens/Lobby.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   Ajouter à `packages/client/src/components/Hud.render.test.tsx` :
   ```tsx
@@ -2489,13 +2489,13 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- Hud.render`
 
   Attendu : échec, `⏸` est présent dans le texte du bouton.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   `packages/client/src/components/Icons.tsx` : six pictogrammes SVG au trait,
   1,5 px, couleur `currentColor`, 20×20, dans le laiton par défaut (hérité de
@@ -2563,13 +2563,13 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   spectateur, `📱` de l'écran paysage → `<IconTelephone />`), et dans
   `screens/Lobby.tsx` (`👁` des spectateurs).
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- Hud.render`
 
   Attendu : `4 passed` (les tests précédents du fichier restent verts).
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "Remplace les émojis système par six pictogrammes au trait, dans le laiton"`
 

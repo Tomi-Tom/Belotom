@@ -11,6 +11,7 @@ import {
   startGame,
   updateOptions,
 } from '../lib/actions.js';
+import { IconEchange, IconOeil } from '../components/Icons.js';
 import { useStore } from '../lib/store.js';
 import { OptionsEditor } from './Home.js';
 
@@ -127,7 +128,7 @@ export function Lobby({ room }: { room: RoomView }) {
 
         {room.spectators.length > 0 && (
           <p className="text-center text-xs" style={{ color: 'var(--text-lo)' }}>
-            <span aria-hidden="true">👁</span>{' '}
+            <IconOeil className="inline size-4 align-text-bottom" />{' '}
             {room.spectators.map((watcher) => watcher.name).join(', ')}{' '}
             {room.spectators.length > 1 ? 'regardent' : 'regarde'} — la table est complète, ils
             prendront la place d’un robot s’il y en a un.
@@ -147,7 +148,9 @@ export function Lobby({ room }: { room: RoomView }) {
             className="rounded-2xl px-4 py-3 text-sm font-semibold transition hover:brightness-125"
             style={{ background: 'var(--color-surface-3)' }}
           >
-            <span aria-hidden="true">⇄</span> Mélanger les équipes
+            <span className="inline-flex items-center gap-2">
+              <IconEchange /> Mélanger les équipes
+            </span>
           </button>
         )}
 

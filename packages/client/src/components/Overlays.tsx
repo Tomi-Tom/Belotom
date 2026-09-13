@@ -7,6 +7,7 @@ import { EcranFin, LienArcade } from '@tombp/arcade';
 import { ANNOUNCEMENT_MS, NOTICE_MS, SPOTLIGHT_MS, SPRING } from '../anim/tokens.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
+import { IconPause } from './Icons.js';
 import { factSentence } from '../store/history.js';
 import { TimerBar } from './TimerBar.js';
 
@@ -303,9 +304,7 @@ export function PausedOverlay({
         transition={SPRING.badge}
         className="glass w-[min(24rem,92vw)] rounded-3xl p-7 text-center"
       >
-        <p className="text-4xl" aria-hidden>
-          ⏸
-        </p>
+        <IconPause className="mx-auto size-9" />
         <h2 className="mt-3 text-2xl font-bold">
           {isMe ? 'Vous vous êtes absenté' : `${who} s’est absenté`}
         </h2>
