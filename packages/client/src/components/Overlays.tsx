@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 
 import { teamOf, type DealResult, type GameView, type RoomView, type TeamId } from '@belotom/engine';
-import { LienArcade } from '@tombp/arcade';
+import { EcranFin, LienArcade } from '@tombp/arcade';
 
 import { ANNOUNCEMENT_MS, NOTICE_MS, SPOTLIGHT_MS, SPRING } from '../anim/tokens.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
@@ -209,7 +209,15 @@ function Row({ label, value }: { label: string; value: number }) {
   );
 }
 
-/** Écran de fin de partie. */
+/**
+ * Écran de fin de partie — le gabarit commun de la collection.
+ *
+ * Le verdict, le chiffre, les lignes de détail et l'ordre des actions
+ * (REJOUER · ARCADE · PARTAGER) appartiennent au paquet : c'est ce qui fait
+ * qu'on quitte une table de belote comme on quitte un yams. « Quitter » est
+ * propre à cette table — une partie en ligne se quitte, un solitaire non — et
+ * vient donc après les trois, comme le contrat le demande.
+ */
 export function GameOver({
   game,
   room,
@@ -232,64 +240,19 @@ export function GameOver({
 
   return (
     <Backdrop>
-      <motion.div
-        initial={{ scale: 0.9, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 240, damping: 20 }}
-        className="glass w-[min(28rem,92vw)] rounded-3xl p-7 text-center"
-      >
-        <motion.p
-          initial={{ y: -8, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.15 }}
-          className="text-5xl"
-          aria-hidden
-        >
-          {won ? '🏆' : '🃏'}
-        </motion.p>
-        <h2 className="mt-3 text-3xl font-bold">{won ? 'Victoire !' : 'Défaite'}</h2>
-        <p className="mt-1 text-sm" style={{ color: 'var(--text-mid)' }}>
-          {mates.map((player) => player.name).join(' & ')} l’emporte
-        </p>
-        <p className="tnum mt-5 text-4xl font-bold">
-          {game.scores[myTeam]} <span style={{ color: 'var(--text-lo)' }}>—</span>{' '}
-          {game.scores[them]}
-        </p>
-        <p className="mt-1 text-xs" style={{ color: 'var(--text-lo)' }}>
-          en {game.dealNumber} donnes
-        </p>
-
-        <div className="mt-6 flex gap-2">
-          <button
-            type="button"
-            onClick={onLeave}
-            className="flex-1 rounded-2xl px-4 py-3 text-sm font-semibold transition hover:brightness-125"
-            style={{ background: 'var(--color-surface-3)' }}
-          >
-            Quitter
-          </button>
-          {isHost ? (
-            <button
-              type="button"
-              onClick={onRestart}
-              className="flex-1 rounded-2xl px-4 py-3 text-sm font-bold text-black transition hover:brightness-110"
-              style={{ background: 'var(--gold)' }}
-            >
-              Revanche
-            </button>
-          ) : (
-            <p className="flex-1 self-center text-xs" style={{ color: 'var(--text-lo)' }}>
-              L’hôte peut lancer une revanche.
-            </p>
-          )}
-        </div>
-
-        {/* La partie est finie : c'est le moment où l'on veut pouvoir repartir
-            vers un autre jeu sans passer par la barre d'adresse. */}
-        <div className="mt-4 flex justify-center">
-          <LienArcade id="TBP-001" />
-        </div>
-      </motion.div>
+      <EcranFin
+        id="TBP-001"
+        verdict={won ? 'GAGNÉ' : 'PERDU'}
+        chiffre={`${game.scores[myTeam]} – ${game.scores[them]}`}
+        lignes={[
+          `${mates.map((player) => player.name).join(' & ')} l’emporte`,
+          `en ${game.dealNumber} donnes`,
+        ]}
+        /* Seul l'hôte relance : pour les autres, le bouton disparaît plutôt
+           que de rester là sans rien faire. */
+        surRejouer={isHost ? onRestart : undefined}
+        actions={[{ libelle: 'QUITTER', surClic: onLeave }]}
+      />
     </Backdrop>
   );
 }

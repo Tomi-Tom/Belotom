@@ -1487,7 +1487,7 @@ du volume ; les bruitages eux-mêmes arrivent en partie 5 avec le socle audio.
 **Fichiers :**
 - Modifier : `packages/client/src/components/Overlays.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   `packages/client/src/components/Overlays.render.test.tsx` :
   ```tsx
@@ -1511,7 +1511,7 @@ du volume ; les bruitages eux-mêmes arrivent en partie 5 avec le socle audio.
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- Overlays.render`
 
@@ -1523,7 +1523,7 @@ du volume ; les bruitages eux-mêmes arrivent en partie 5 avec le socle audio.
   pas encore ici avant la tâche 3.2 — si 3.2 est déjà faite, ce sous-test
   passe déjà et seule la présence du composant `EcranFin` reste à couvrir).
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Remplacer le corps de `GameOver` (`packages/client/src/components/Overlays.tsx`) :
   ```tsx
@@ -1571,13 +1571,13 @@ du volume ; les bruitages eux-mêmes arrivent en partie 5 avec le socle audio.
   laisser à deux lignes pour l'instant est correct, `EcranFin` accepte un
   tableau de longueur variable d'après le contrat de la synthèse.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- Overlays.render`
 
   Attendu : `1 passed`.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
 
   `git commit -m "L'écran de fin utilise <EcranFin>, le gabarit commun de la collection"`
 
