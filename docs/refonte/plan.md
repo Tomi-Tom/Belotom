@@ -2662,7 +2662,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
 - Modifier : `packages/client/src/components/TrickArea.tsx`
 - Test : `packages/client/src/components/TrickArea.render.test.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   import { render, screen } from '@testing-library/react';
@@ -2691,13 +2691,13 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- TrickArea.render`
 
   Attendu : `Unable to find attribute data-collecting`.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Dans `TrickArea.tsx`, ajouter `data-collecting={winner !== null}` sur le
   conteneur racine. Remplacer l'animation de disparition des cartes (pas
@@ -2719,7 +2719,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   et déclencher `ramasse()` (import `../audio/bruitages.js`) dans l'effet qui
   observe `winner` (ajouter un `useEffect` sur `winner` dans `TrickArea`).
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- TrickArea.render`
 
@@ -2733,7 +2733,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   npx playwright screenshot --viewport-size=1280,800 http://localhost:5173 /tmp/geste2.png
   ```
 
-- [ ] **Étape 6 : commit**
+- [x] **Étape 6 : commit**
 
   `git commit -m "Geste 2 : le pli se ramasse en éventail vers son gagnant, pas vers un encart"`
 

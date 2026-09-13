@@ -1,8 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react';
+import { useEffect } from 'react';
 
 import { suitOf, type PlayedCard, type Seat, type Suit } from '@belotom/engine';
 
 import { SPRING } from '../anim/tokens.js';
+import { ramasse } from '../audio/bruitages.js';
 import { suitLabel, suitSymbol } from '../lib/cards.js';
 import { clampBoxSize, positionOf, type Position } from '../lib/layout.js';
 import { Card } from './Card.js';
@@ -42,6 +44,18 @@ export function TrickArea({
   const effectiveWidth = boxSize / 3.2;
   const reach = { x: effectiveWidth * 1.02, y: effectiveWidth * 0.94 };
 
+  /*
+   * Le pli se ramasse à la main : au moment où le gagnant est désigné, les
+   * quatre cartes glissent vers lui en se resserrant en éventail, avec le
+   * bruit du carton sur le feutre. Elles ne se contentaient jusqu'ici que de
+   * rester en place puis de disparaître — un pli qui s'évapore n'a jamais été
+   * ramassé par personne.
+   */
+  useEffect(() => {
+    if (winner === null) return;
+    ramasse();
+  }, [winner]);
+
   const offsetFor = (position: Position): { x: number; y: number } => {
     switch (position) {
       case 'bottom':
@@ -60,6 +74,7 @@ export function TrickArea({
       className="relative"
       style={{ width: boxSize, height: boxSize }}
       aria-label="Pli en cours"
+      data-collecting={winner !== null ? 'true' : undefined}
     >
       {/* Le centre du tapis reste vide entre deux cartes : on y pose l'enseigne
           d'atout en filigrane. Elle occupe l'espace et rappelle en permanence
@@ -139,13 +154,26 @@ export function TrickArea({
                 opacity: 0,
                 scale: 0.6,
               }}
-              animate={{
-                x: offset.x,
-                y: offset.y,
-                rotate: TILT[position],
-                opacity: 1,
-                scale: isWinner ? 1.08 : 1,
-              }}
+              animate={
+                winner === null
+                  ? {
+                      x: offset.x,
+                      y: offset.y,
+                      rotate: TILT[position],
+                      opacity: 1,
+                      scale: 1,
+                    }
+                  : {
+                      // Vers le gagnant, en éventail resserré : c'est le geste
+                      // de la main qui rassemble, pas quatre cartes qui
+                      // s'effacent chacune de son côté.
+                      x: offsetFor(positionOf(winner, mySeat)).x * 1.4 + index * 6,
+                      y: offsetFor(positionOf(winner, mySeat)).y * 1.4,
+                      rotate: TILT[position] * 4 + index * 8,
+                      opacity: 1,
+                      scale: isWinner ? 1.08 : 1,
+                    }
+              }
               transition={SPRING.flight}
             >
               <Card
