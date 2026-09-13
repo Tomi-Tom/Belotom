@@ -2900,7 +2900,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
 - Modifier : `packages/client/src/components/Overlays.tsx` (`DealSummary`, `TeamCard`)
 - Test : `packages/client/src/components/Overlays.render.test.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   Ajouter à `Overlays.render.test.tsx` :
   ```tsx
@@ -2914,13 +2914,13 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   });
   ```
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue**
+- [x] **Étape 2 : lancer et vérifier que ça échoue**
 
   Commande : `npm run test -w @belotom/client -- Overlays.render`
 
   Attendu : `Unable to find attribute data-chuted`.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Dans `DealSummary`, ajouter `data-chuted={result.kind === 'fail'}` sur le
   conteneur `motion.div` principal, et une classe CSS qui trace une barre en
@@ -2949,7 +2949,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   ralentir légèrement `duration` (900 → 1100 ms) pour laisser le geste se
   lire comme une écriture plutôt qu'un calcul.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
 
   Commande : `npm run test -w @belotom/client -- Overlays.render`
 
@@ -2962,7 +2962,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   npx playwright screenshot --viewport-size=390,844 http://localhost:5173 /tmp/geste5.png
   ```
 
-- [ ] **Étape 6 : commit**
+- [x] **Étape 6 : commit**
 
   `git commit -m "Geste 5 : la craie écrit le score — une donne chutée reçoit sa barre"`
 

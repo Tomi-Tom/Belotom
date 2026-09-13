@@ -54,6 +54,10 @@ export function DealSummary({
         animate={{ y: 0, opacity: 1, scale: 1 }}
         transition={{ type: 'spring', stiffness: 260, damping: 26 }}
         className="glass w-[min(30rem,92vw)] rounded-3xl p-6"
+        /* Une donne chutée se barre à la craie, comme sur l'ardoise : le
+           contrat était annoncé, il n'est pas tenu. C'est le seul résultat que
+           l'on raye — les autres se marquent. */
+        data-chuted={result.kind === 'fail' ? 'true' : 'false'}
       >
         <p className="text-[11px] font-bold tracking-[0.1em]" style={{ color: 'var(--text-lo)' }}>
           FIN DE LA DONNE {game.dealNumber}
@@ -79,6 +83,7 @@ export function DealSummary({
             total={result.totals[myTeam]}
             tricks={result.tricksWon[myTeam]}
             belote={result.beloteTeam === myTeam}
+            taker={result.taker !== null && teamOf(result.taker) === myTeam}
           />
           <TeamCard
             label="Eux"
@@ -88,6 +93,7 @@ export function DealSummary({
             total={result.totals[them]}
             tricks={result.tricksWon[them]}
             belote={result.beloteTeam === them}
+            taker={result.taker !== null && teamOf(result.taker) === them}
           />
         </div>
 
@@ -137,6 +143,7 @@ function TeamCard({
   total,
   tricks,
   belote,
+  taker,
 }: {
   label: string;
   accent: string;
@@ -145,10 +152,15 @@ function TeamCard({
   total: number;
   tricks: number;
   belote: boolean;
+  /** Cette équipe avait le contrat : c'est sur elle que la barre se trace. */
+  taker: boolean;
 }) {
   const shown = useCountUp(scored);
   return (
-    <div className="rounded-2xl p-3" style={{ background: 'var(--color-surface-2)' }}>
+    <div
+      className={`rounded-2xl p-3${taker ? ' team-card--taker' : ''}`}
+      style={{ background: 'var(--color-surface-2)' }}
+    >
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-bold tracking-[0.1em]" style={{ color: accent }}>
           {label.toUpperCase()}
@@ -177,9 +189,10 @@ function TeamCard({
  *
  * Un score qui apparaît d'un coup se lit comme un fait ; un score qui monte se
  * regarde. À la fin d'une manche, c'est le moment où l'on veut que le joueur
- * suive ce qui vient de se passer.
+ * suive ce qui vient de se passer — assez lentement pour que cela ressemble à
+ * une écriture à la craie plutôt qu'à un calcul.
  */
-function useCountUp(value: number, duration = 900): number {
+function useCountUp(value: number, duration = 1100): number {
   const [shown, setShown] = useState(0);
 
   useEffect(() => {
