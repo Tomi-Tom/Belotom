@@ -1,4 +1,5 @@
 import { teamOf, type GameView, type RoomView } from '@belotom/engine';
+import { BoutonSon } from '@tombp/arcade';
 
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { progressText } from '../lib/hud-text.js';
@@ -138,6 +139,11 @@ export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudP
           </span>
         </span>
       )}
+      {/* Le son partagé de la collection : le bouton pose lui-même l'amorce
+          audio sur le premier geste, et le réglage suit l'utilisateur d'un jeu
+          à l'autre. Il porte sa propre pastille de 44 px — on ne lui donne que
+          le `shrink-0` de la barre, sinon les deux fonds se superposent. */}
+      <BoutonSon className="shrink-0" />
       {/* L'aide vit à côté des autres réglages : c'est un outil de table, pas
           une action de jeu. */}
       <HelpButton />
