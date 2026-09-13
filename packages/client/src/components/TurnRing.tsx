@@ -9,15 +9,14 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
  * Le décompte est piloté par l'échéance envoyée par le serveur, jamais par une
  * durée locale : un onglet mis en veille ne dérive donc pas.
  */
-export function TurnRing({
-  deadline,
-  totalMs,
-  accent,
-}: {
-  deadline: number | null;
-  totalMs: number;
-  accent: string;
-}) {
+/**
+ * La part de temps restante sur le tour courant, entre 1 et 0.
+ *
+ * Elle est pilotée par l'échéance envoyée par le serveur, jamais par une durée
+ * locale : un onglet mis en veille ne dérive pas. Le halo du siège actif s'en
+ * sert pour décroître comme l'anneau — un seul décompte, deux lectures.
+ */
+export function useRemainingRatio(deadline: number | null, totalMs: number): number {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -27,8 +26,20 @@ export function TurnRing({
   }, [deadline]);
 
   const remaining = deadline === null ? totalMs : Math.max(0, deadline - now);
-  const ratio = totalMs > 0 ? Math.min(1, remaining / totalMs) : 0;
-  const urgent = remaining < 10_000;
+  return totalMs > 0 ? Math.min(1, remaining / totalMs) : 0;
+}
+
+export function TurnRing({
+  deadline,
+  totalMs,
+  accent,
+}: {
+  deadline: number | null;
+  totalMs: number;
+  accent: string;
+}) {
+  const ratio = useRemainingRatio(deadline, totalMs);
+  const urgent = ratio * totalMs < 10_000;
 
   return (
     <svg
