@@ -7,6 +7,7 @@ import { EcranFin, LienArcade } from '@tombp/arcade';
 import { ANNOUNCEMENT_MS, NOTICE_MS, SPOTLIGHT_MS, SPRING } from '../anim/tokens.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
+import { factSentence } from '../store/history.js';
 import { TimerBar } from './TimerBar.js';
 
 /**
@@ -237,6 +238,7 @@ export function GameOver({
   const mates = room.players.filter(
     (player) => player.seat !== null && teamOf(player.seat) === game.winner,
   );
+  const dealHistory = useStore((state) => state.dealHistory);
 
   return (
     <Backdrop>
@@ -247,12 +249,34 @@ export function GameOver({
         lignes={[
           `${mates.map((player) => player.name).join(' & ')} l’emporte`,
           `en ${game.dealNumber} donnes`,
+          factSentence(dealHistory),
         ]}
         /* Seul l'hôte relance : pour les autres, le bouton disparaît plutôt
            que de rester là sans rien faire. */
         surRejouer={isHost ? onRestart : undefined}
         actions={[{ libelle: 'QUITTER', surClic: onLeave }]}
-      />
+      >
+        {/* La feuille de score, donne par donne : c'est elle qu'on relit en
+            rangeant les cartes, et le gabarit commun laisse exprès ce milieu
+            au jeu. */}
+        {dealHistory.length > 0 && (
+          <ol
+            className="max-h-40 space-y-1 overflow-y-auto text-left text-xs"
+            style={{ color: 'var(--text-mid)' }}
+          >
+            {dealHistory.map((record) => (
+              <li key={record.dealNumber} className="tnum flex justify-between gap-3">
+                <span>
+                  Donne {record.dealNumber} — {record.taker ?? 'personne n’a pris'}
+                </span>
+                <span>
+                  {record.scored[myTeam]} – {record.scored[them]}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </EcranFin>
     </Backdrop>
   );
 }

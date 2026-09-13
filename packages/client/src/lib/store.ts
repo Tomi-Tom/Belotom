@@ -14,6 +14,7 @@ import {
   SUIT_LABELS,
   SUIT_SYMBOLS,
   type CompletedTrick,
+  type DealResult,
   type Suit,
   type GameEvent,
   type GameView,
@@ -22,6 +23,7 @@ import {
   type SyncPayload,
 } from '@belotom/engine';
 
+import type { DealRecord } from '../store/history.js';
 import { HOLD } from '../anim/tokens.js';
 import { loadDeckTheme, saveDeckTheme, type DeckTheme } from './identity.js';
 
@@ -65,6 +67,12 @@ interface StoreState {
   syncing: boolean;
   notices: Notice[];
   announcements: Announcement[];
+  /**
+   * Les donnes déjà jouées, dans l'ordre. Le serveur porte le même historique,
+   * mais `GameView` ne le transporte pas : on le reconstitue ici au fil des
+   * évènements `deal-end`, là où l'annonce « Capot ! » est déjà détectée.
+   */
+  dealHistory: DealRecord[];
   deckTheme: DeckTheme;
   setDeckTheme: (theme: DeckTheme) => void;
   setSyncing: (syncing: boolean) => void;
@@ -93,6 +101,7 @@ export const useStore = create<StoreState>((set) => ({
   heldTrick: null,
   displayedLastTrick: null,
   dealKey: 0,
+  dealHistory: [],
   syncing: false,
   notices: [],
   announcements: [],
@@ -127,12 +136,21 @@ export const useStore = create<StoreState>((set) => ({
       heldTrick: null,
       displayedLastTrick: null,
       announcements: [],
+      dealHistory: [],
     }),
 
   applyStep: (payload) =>
     set((state) => {
       const trickEnd = payload.events.find((event) => event.type === 'trick-end');
       const newDeal = payload.events.some((event) => event.type === 'deal-start');
+      const dealHistory = [
+        ...state.dealHistory,
+        ...payload.events
+          .filter((event) => event.type === 'deal-end')
+          .map((event, index) =>
+            record(event.result, state.dealHistory.length + index + 1, payload.room),
+          ),
+      ];
       const announcements = [
         ...state.announcements,
         ...describe(payload.events, payload.room),
@@ -142,6 +160,7 @@ export const useStore = create<StoreState>((set) => ({
         room: payload.room,
         game: payload.game,
         announcements,
+        dealHistory,
         dealKey: newDeal ? state.dealKey + 1 : state.dealKey,
         heldTrick: trickEnd ? trickEnd.trick : newDeal ? null : state.heldTrick,
         // Tant qu'un pli est maintenu au centre, l'encart garde le précédent :
@@ -193,6 +212,29 @@ function nameOf(room: RoomView, seat: Seat): string {
 }
 
 /** Traduit les événements du moteur en annonces lisibles. */
+/**
+ * Une donne finie, telle qu'on la relit sur la feuille de score : le numéro,
+ * qui a pris, l'atout, et ce que chaque équipe a marqué. Le preneur est nommé
+ * plutôt que numéroté — un siège ne dit rien une fois la partie finie.
+ *
+ * Le numéro vient du rang dans l'historique, pas de `game.dealNumber` : à la
+ * fin d'une donne, le serveur a déjà ouvert la suivante dans le même envoi, et
+ * chaque ligne aurait porté le numéro de la donne d'après.
+ */
+function record(result: DealResult, dealNumber: number, room: RoomView): DealRecord {
+  const taker =
+    result.taker === null
+      ? null
+      : (room.players.find((player) => player.seat === result.taker)?.name ?? null);
+  return {
+    dealNumber,
+    taker,
+    trump: result.trump,
+    result: result.kind,
+    scored: [result.scored[0], result.scored[1]],
+  };
+}
+
 function describe(events: readonly GameEvent[], room: RoomView): Announcement[] {
   const out: Announcement[] = [];
   for (const event of events) {
