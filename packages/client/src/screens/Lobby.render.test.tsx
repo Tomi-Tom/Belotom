@@ -17,6 +17,21 @@ describe('<Lobby>', () => {
     expect(screen.getByRole('region', { name: /table/i })).toBeInTheDocument();
   });
 
+  /*
+   * Mesuré sous Playwright sur la production, aux trois formats : le bouton
+   * « copier » rendait 49 × 24 px, sous le plancher du pouce de 44 px que la
+   * tâche 6.2 exige partout. C'est la seule commande qui amène les trois
+   * autres joueurs à la table — celle qu'il faut le moins rater.
+   *
+   * jsdom ne met rien en page : on ne peut pas mesurer ici. On fige donc
+   * l'idiome du dépôt pour ce plancher, `min-h-11`, le même que les choix de
+   * score de l'accueil.
+   */
+  it('donne au bouton « copier » le plancher du pouce', () => {
+    renderLobby();
+    expect(screen.getByRole('button', { name: /copier/i }).className).toContain('min-h-11');
+  });
+
   it('garde le bouton de lancement au-dessus de 844 px de haut', () => {
     renderLobby();
     // jsdom ne met rien en page : la position réelle se vérifie à la partie 6,
