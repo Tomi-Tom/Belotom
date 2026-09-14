@@ -95,7 +95,13 @@ export function Lobby({ room }: { room: RoomView }) {
               TABLE
             </p>
             <p className="tnum text-2xl font-bold tracking-[0.2em]">{room.code}</p>
-            <button type="button" onClick={copyLink} className="text-[11px] underline">
+            {/* Le plancher du pouce, comme les choix de score de l'accueil :
+                le texte reste un lien discret, la cible fait ses 44 px. */}
+            <button
+              type="button"
+              onClick={copyLink}
+              className="min-h-11 px-3 text-[11px] underline"
+            >
               copier
             </button>
           </div>
