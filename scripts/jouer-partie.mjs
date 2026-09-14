@@ -17,6 +17,11 @@
  *
  *   node scripts/jouer-partie.mjs http://localhost:5173
  *
+ * Chaque passage laisse une table derrière lui, et le serveur en tolère huit
+ * par origine pendant un quart d'heure : au neuvième lancement d'affilée sur
+ * le même serveur de développement, c'est lui qui refuse, pas le jeu. On le
+ * lit dans le message rapporté.
+ *
  * Sortie : le nombre d'erreurs, de donnes, l'équipe gagnante et la durée. Un
  * échec sort en code 1.
  */
@@ -95,6 +100,27 @@ async function agir({ page }) {
   return null;
 }
 
+/**
+ * Attend que la table s'ouvre — ou dit pourquoi elle ne s'ouvre pas.
+ *
+ * Un `waitForSelector` seul rend un délai dépassé et rien d'autre, alors que
+ * le serveur a presque toujours expliqué son refus dans un bandeau : table
+ * inconnue, table pleine, trop de tables ouvertes depuis cette connexion. Ce
+ * message-là vaut vingt secondes d'attente muette, et il s'efface au bout de
+ * quelques secondes — on le guette donc au lieu de le chercher après coup.
+ */
+async function attendreLaTable(page, quoi) {
+  const echeance = Date.now() + 20_000;
+  while (Date.now() < echeance) {
+    if ((await page.locator('[aria-label="Disposition de la table"]').count()) > 0) return;
+    const bandeaux = await page.locator('[role="status"][aria-live="polite"]').allInnerTexts();
+    const dit = bandeaux.join(' ').trim();
+    if (dit) throw new Error(`${quoi} : « ${dit} »`);
+    await page.waitForTimeout(150);
+  }
+  throw new Error(`${quoi} : la table ne s'ouvre pas, et rien n'est dit`);
+}
+
 /** Ce que la page dit de la fin de partie, ou `null` tant qu'elle n'y est pas. */
 const lireFin = (page) =>
   page.evaluate(() => {
@@ -120,7 +146,7 @@ async function main() {
     const hote = await ouvrir(navigateur, NOMS[0], incidents, URL);
     joueurs.push(hote);
     await hote.page.getByRole('button', { name: 'Créer la table' }).click();
-    await hote.page.waitForSelector('[aria-label="Disposition de la table"]', { timeout: 20_000 });
+    await attendreLaTable(hote.page, 'création de la table');
     const code = await hote.page.evaluate(() => location.hash.replace('#/t/', ''));
     if (!/^[A-Z0-9]{4}$/.test(code)) throw new Error(`code de table illisible : « ${code} »`);
 
@@ -128,9 +154,7 @@ async function main() {
       const invite = await ouvrir(navigateur, nom, incidents, `${URL}/#/t/${code}`);
       joueurs.push(invite);
       await invite.page.getByRole('button', { name: 'Rejoindre la table' }).click();
-      await invite.page.waitForSelector('[aria-label="Disposition de la table"]', {
-        timeout: 20_000,
-      });
+      await attendreLaTable(invite.page, `${nom} rejoint la table`);
     }
 
     await hote.page.getByRole('button', { name: 'Lancer la partie' }).click({ timeout: 20_000 });
