@@ -130,7 +130,7 @@ et de main après F5 en pleine donne, le parcours clavier complet avec un
 contour visible sur chaque arrêt, et `prefers-reduced-motion` qui neutralise
 le rideau (`transition: 1e-05s` au lieu de 320 ms).
 
-**Trois défauts trouvés. Deux réparés.**
+**Quatre défauts trouvés. Trois réparés.**
 
 - `b03a9e9` — le premier choix de score s'annonçait « PARTIE EN 501 1000
   2000 » au lecteur d'écran, au lieu de « 301 » : `<Field>` rend un `<label>`,
@@ -140,6 +140,11 @@ le rideau (`transition: 1e-05s` au lieu de 320 ms).
 - `2be2f50` — le bouton « copier », qui porte le lien d'invitation et donc
   l'arrivée des trois autres joueurs, mesurait 49 × 24 px, sous le plancher
   de 44 px que la tâche 6.2 exige et se disait respecter. Il mesure 73 × 44.
+- `cc6a3cc` — `index.html` portait encore la palette casino d'avant la tâche
+  5.1 : `theme-color` à `#0d2b21`, favicone `#0e3a31`/`#c9a227`. Aucun
+  contrôle ne l'ouvrait — ce n'est un composant pour personne — et sur
+  téléphone c'est pourtant la couleur que le navigateur peint autour de la
+  page. Salle, feutre et laiton à la place, plus un test qui lit le fichier.
 - Non réparé : les deux écarts de la tâche 6.7, **confirmés en production et
   élargis**, plus un troisième de la même origine. Le détail, les mesures et
   trois options pour chacun sont écrits dans le plan, tâche 6.7 : ils
