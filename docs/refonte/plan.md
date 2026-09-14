@@ -3188,7 +3188,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
 
   Attendu : `1 passed`.
 
-- [ ] **Étape 5 : vérification visuelle (Playwright)**
+- [x] **Étape 5 : vérification visuelle (Playwright)**
 
   Enregistrer le passage accueil → salon → table :
   ```
@@ -3196,6 +3196,15 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   ```
   (une capture par écran suffit à vérifier l'absence de saut brutal ; le
   mouvement lui-même se vérifie à l'œil en local, `npm run dev`.)
+
+  *Fait le 14 septembre au soir, sur la production, aux trois formats :
+  accueil, salon, table et fin, aucun écran coupé ni sauté. Et le réglage
+  système est tenu — sous `reducedMotion: 'reduce'`, `[data-screen-transition]`
+  se rend directement à `circle(150% at 40px 40px)` avec une transition de
+  `1e-05s`, là où le contexte normal l'anime sur 320 ms. C'est la seule des
+  huit vérifications visuelles dont le critère écrit — « absence de saut
+  brutal » — se tranche sur des images fixes ; les sept autres portent sur du
+  mouvement et restent décochées.*
 
 - [x] **Étape 6 : commit**
 
@@ -3407,21 +3416,40 @@ correspond plus à l'identité retenue.
 
 **Fichiers :** aucun.
 
-- [ ] **Étape 1** : `git log --oneline main..HEAD | wc -l` — confirmer le
+- [x] **Étape 1** : `git log --oneline main..HEAD | wc -l` — confirmer le
       nombre de commits à pousser correspond aux tâches exécutées.
-- [ ] **Étape 2** : `git push`. Attendu : la CI (`.github/workflows/ci.yml`)
+- [x] **Étape 2** : `git push`. Attendu : la CI (`.github/workflows/ci.yml`)
       passe au vert sur les deux jobs (`verify`, `end-to-end`), worker
       compris (tâche 1.5).
-- [ ] **Étape 3** : attendre le déploiement (Vercel/Fly selon
+
+      *Fait le 14 septembre au matin par le chef d'orchestre : `origin/main`
+      et `main` portent le même `c515709`.*
+- [x] **Étape 3** : attendre le déploiement (Vercel/Fly selon
       `docs/RESEAU.md` au moment de l'exécution), puis une seule capture de
       l'adresse publique :
   ```
   npx playwright screenshot --viewport-size=1280,800 https://belotom.tombp.fr /tmp/prod-finale.png
   ```
-- [ ] **Étape 4** : comparer la capture de production à celles de la tâche
+
+      *Fait le 14 septembre au soir, mais bien plus qu'une capture : une
+      partie entière à quatre contextes sur `https://belotom.tombp.fr`, aux
+      trois formats à la fois — « 0 erreurs, 5 donnes, 473 s », zéro
+      `pageerror`, zéro réponse ≥ 400, la fin vue des quatre écrans. La
+      fonction `api/socket` répond donc vraiment.*
+- [x] **Étape 4** : comparer la capture de production à celles de la tâche
       6.4 — même palette, mêmes cartes, aucune régression entre local et
       production (la leçon de `verifier-en-ligne` : deux jeux étaient noirs
       en production sans que rien ne le dise localement).
+
+      *Fait : même palette (fond mesuré `rgb(21, 26, 24)`, soit `#151A18`,
+      la salle éteinte), mêmes cartes à pips, mêmes pictogrammes. Et les
+      polices sont servies **et appliquées** en ligne — `document.fonts.size`
+      vaut 17, l'état est `loaded`, trois `.woff2` partent vers
+      `fonts.gstatic.com`, et Bricolage Grotesque mesure 984 px là où son
+      repli en mesure 866. Belotom n'est pas touché par le défaut trouvé
+      ailleurs dans la collection (`@import` de polices placé après
+      `@import 'tailwindcss'`, supprimé au build) : `f146279` l'avait déjà
+      remis en tête, et l'artefact en ligne le confirme.*
 - [ ] **Étape 5** : si `hub/` a été modifié en tâche 6.5, le pousser aussi et
       vérifier `https://arcade.tombp.fr` (ou l'URL en vigueur) montre la
       cartouche corrigée.
@@ -3455,6 +3483,50 @@ fin). Deux annonces identiques peuvent même s'empiler.
   calques se tait, et si les annonces doivent aussi être vidées entre deux
   donnes, n'est pas tranché : à voir avec Tom.
 
+  **Vérifié le 14 septembre au soir.** La cause est confirmée au pixel, et
+  pas par raisonnement : deux sondes opaques posées dans la page en
+  production locale — une rouge à `z-100` *dans* le conteneur de transition,
+  là où vit `Backdrop`, une bleue dans le calque `z-90` du projecteur — et
+  la couleur relevée au centre de l'écran est **bleue**. Le projecteur passe
+  donc bien au-dessus de l'écran de fin, quel que soit son `z-index`. À
+  noter pour qui voudra le remesurer : `elementFromPoint` ne sert à rien ici,
+  les deux calques d'`App` portent `pointer-events: none` et la méthode les
+  traverse sans les voir ; seule la couleur du pixel dit la vérité.
+
+  Le défaut ne s'est pas *montré* dans la partie de production du 14 au soir
+  (aucune annonce n'était encore vivante à la seconde où l'écran de fin a
+  paru : elles durent 1 400 ms pour le projecteur, 2 200 ms pour les
+  bandeaux). Il reste donc intermittent, et dépend du dernier pli. Ce que la
+  partie a montré en revanche, à 1 280 × 800, c'est une carte du pli en cours
+  de ramassage peinte en plein sur le « 576 » pendant environ une seconde.
+
+  **Et un troisième écart, du même endroit, lui permanent :** à 390 × 844,
+  l'écran de fin n'est pas lisible. `Backdrop` n'assombrit qu'à 68 %
+  (`rgb(3 12 10 / 0.68)`), et sur un téléphone la table n'a pas la place de
+  s'écarter : l'encart « DERNIER PLI » et ses cartes se posent sur
+  « GAGNÉ », les pastilles de siège (`AL Alice`, `CH Chloé`, `DONNEUR`)
+  tombent exactement sur les lignes de la feuille de score — « Donne 2 —
+  Alice » se lit par-dessus « Alice ». Aux deux autres formats, la table est
+  assez large pour que rien ne se superpose.
+
+  **Trois options, aucune tranchée :**
+
+  1. *Taire les calques d'annonce quand la partie est finie* — une garde
+     `game.status === 'finished'` dans `<Spotlights>` et `<Announcements>`.
+     Corrige l'écart 1 seul, ne touche ni à la carte en vol ni au 390 × 844.
+     Petit, sûr, incomplet.
+  2. *Rendre l'écran de fin opaque* — `Backdrop` passe de 68 % à une surface
+     pleine quand c'est `<GameOver>` (et non le récapitulatif de donne, qui
+     doit garder la table visible). Corrige les trois d'un coup, y compris la
+     carte en vol, mais renonce à voir la table une dernière fois derrière le
+     score — ce que la direction « on range les cartes » voulait peut-être.
+  3. *Sortir l'écran de fin du conteneur de transition*, en frère des calques
+     d'annonce, à un `z-index` supérieur. Rend l'ordre de peinture vrai pour
+     de bon, mais l'écran de fin cesse alors de participer au rideau de la
+     collection (tâche 5.15).
+
+  La 2 et la 3 se combinent. Le choix appartient à Tom.
+
 **Écart 2 — le pseudo est tronqué dans le salon.** Sur la ligne de l'hôte, le
 badge « HÔTE » prend la place du nom : « Chlo… » à 1280×800 déjà, alors que
 les trois autres joueurs s'affichent en entier. À 390×844, les deux sièges
@@ -3468,6 +3540,36 @@ colonne étroite, et `truncate` y sacrifie le nom avant le badge.
   tâche 3.x voulait. Le choix à faire (le badge passe sous le nom, le nom
   passe sur deux lignes, ou la croix cède de la largeur au centre) est un
   choix de mise en page, pas une correction mécanique.
+
+  **Vérifié et élargi le 14 septembre au soir, sur la production.** Mesuré
+  au salon, table pleine : « Chloé » rend 21 px de large pour 40 px de texte
+  à 1 280 × 800 — soit « C… », le badge « HÔTE » ayant pris le reste. À
+  390 × 844, les deux sièges latéraux ne montrent **plus aucun nom**, juste
+  la pastille de deux lettres : `CH HÔTE` et `AL`. Ce n'est plus une
+  troncature, c'est une disparition.
+
+  Et le défaut est pire quand la table n'est pas pleine, cas le plus
+  fréquent puisque c'est celui où l'on attend ses amis : à 390 × 844, siège
+  vide, la colonne latérale mesure 26 px et les deux commandes qu'elle porte
+  débordent du cadre — « S'asseoir ici » se lit « S / ic », « + Robot » se
+  lit « + Ro », et les deux cibles mesurent 26 × 70 et 24 × 68, sous le
+  plancher du pouce en largeur. Capture :
+  `scratchpad/verif/Belotom/local/salon-corrige-390.png`.
+
+  **Trois options, aucune tranchée :**
+
+  1. *Le badge descend sous le nom* dans les sièges latéraux (une colonne,
+     deux lignes). Rend le nom entier partout, allonge la croix.
+  2. *La croix cède de la largeur au centre* : les colonnes latérales
+     passent de `5rem`/`26 px` à une largeur minimale qui tienne un pseudo
+     et une commande. Le code de table, au milieu, y perd.
+  3. *Sur téléphone, le salon quitte la croix* et redevient une liste de
+     quatre lignes — la table vue de dessus n'ayant de sens que là où il y a
+     de la place. Contredit la tâche 5.4 sur le format où elle tient le
+     moins.
+
+  La 1 est la moins coûteuse ; la 3 est la plus honnête vis-à-vis du
+  téléphone. Le choix appartient à Tom.
 
 ---
 

@@ -91,24 +91,94 @@ restait sur « créer une table », code vide.
   réponse ≥ 400, la fin vue des quatre écrans ;
 - `git status` vide, 37 commits d'avance sur `origin/main`, rien de poussé.
 
+## Vérifié en ligne le 14 septembre au soir
+
+Le dépôt est poussé et déployé : `main` et `origin/main` portent le même
+`c515709`, et `https://belotom.tombp.fr` le sert. Cette passe-ci ne vérifie
+plus sur le papier — elle joue.
+
+**En production, une partie entière, quatre contextes de navigateur, trois
+formats à la fois** (l'hôte et un invité à 1 280 × 800, un à 390 × 844, un à
+820 × 1 180) : **« 0 erreurs, 5 donnes, 473 s »**, table `W23E`. Zéro
+`pageerror`, zéro réponse ≥ 400, zéro avertissement de console, la fin vue
+des quatre écrans. La fonction `api/socket` répond donc vraiment, et pas
+seulement le fichier statique.
+
+Ce qui a été vu marcher en ligne : l'accueil et son pitch, le lien `ARCADE`
+(`https://arcade.tombp.fr/#TBP-001`), 501 par défaut, la création d'une
+table, l'arrivée des trois autres par le lien d'invitation, le salon en
+croix, la distribution, les deux tours d'enchères, les cartes à pips (7♣
+porte sept trèfles, A♣ un seul), le pli qui ne recouvre aucun siège, le
+récapitulatif de donne, l'écran de fin `<EcranFin>` avec sa feuille de score
+donne par donne, et les quatre actions `REJOUER · ARCADE · PARTAGER ·
+QUITTER` — `REJOUER` chez l'hôte seul, comme prévu.
+
+**Les polices, en ligne.** C'était la question ouverte du matin, et un défaut
+de classe trouvé ailleurs dans la collection (un `@import` de polices placé
+après `@import 'tailwindcss'`, que Vite supprime au build). Belotom n'est pas
+touché — `f146279` l'avait déjà remis en tête — et la production le prouve :
+`document.fonts.size` vaut 17, l'état est `loaded`, trois `.woff2` partent
+vers `fonts.gstatic.com`, et la mesure au banc donne 984 px pour Bricolage
+Grotesque contre 866 px pour son repli. Le corps et les titres rendent bien
+`"Bricolage Grotesque"`, les chiffres `"DM Mono"`.
+
+**En local**, ce que la partie à quatre ne montre pas : le refus expliqué
+(« Il faut fournir à pique. »), le panneau d'aide et ses deux tableaux, le
+`<BoutonSon>` du paquet commun (`aria-label` « Couper le son », qui écrit
+`tombp.volume` à `0.000` et le garde), les trois robots, la reprise de siège
+et de main après F5 en pleine donne, le parcours clavier complet avec un
+contour visible sur chaque arrêt, et `prefers-reduced-motion` qui neutralise
+le rideau (`transition: 1e-05s` au lieu de 320 ms).
+
+**Trois défauts trouvés. Deux réparés.**
+
+- `b03a9e9` — le premier choix de score s'annonçait « PARTIE EN 501 1000
+  2000 » au lecteur d'écran, au lieu de « 301 » : `<Field>` rend un `<label>`,
+  juste au-dessus d'un champ unique et faux au-dessus de quatre boutons. Un
+  `role="group"` à la place. Mesuré dans Chrome comme dans jsdom, deux tests
+  le figent.
+- `2be2f50` — le bouton « copier », qui porte le lien d'invitation et donc
+  l'arrivée des trois autres joueurs, mesurait 49 × 24 px, sous le plancher
+  de 44 px que la tâche 6.2 exige et se disait respecter. Il mesure 73 × 44.
+- Non réparé : les deux écarts de la tâche 6.7, **confirmés en production et
+  élargis**, plus un troisième de la même origine. Le détail, les mesures et
+  trois options pour chacun sont écrits dans le plan, tâche 6.7 : ils
+  demandent une décision de mise en page qui n'appartient pas à cette passe.
+
+**Ce que la vérification n'a pas pu trancher.** Sept des huit « vérifications
+visuelles » des tâches 5.8 à 5.14 portent sur du mouvement (une carte doit
+« claquer », pas flotter) qu'une capture fixe ne juge pas ; seule celle du
+geste 8 l'a été, son critère écrit étant l'absence de saut entre écrans. Et
+la partie locale n'a pas pu aller à son terme : le serveur de développement a
+été tué deux fois par le ménage d'une machine partagée (`exited with 143`),
+ce qui a au moins montré, gratuitement, que le bandeau « Connexion perdue »
+fonctionne.
+
 **Ce qui reste.**
 
 - **Tâche 6.5** — la fiche du hub (« Édition Contrée », palette casino) est à
   corriger **dans le dépôt `hub-mini-games`**, pas ici.
-- **Tâche 6.6** — pousser, attendre la CI et le déploiement, comparer une
-  capture de production aux captures locales. C'est au chef d'orchestre :
-  rien n'est poussé.
-- **Tâche 6.7** — les deux écarts que la revue visuelle (6.4) a trouvés,
-  consignés et non corrigés : à la fin de la partie, les annonces de la donne
-  écoulée se peignent par-dessus l'écran de fin et masquent le score ; et le
-  pseudo de l'hôte est tronqué dans le salon (« Chlo… » dès 1280 px). Les
-  deux demandent un choix de mise en page qui n'est écrit nulle part dans le
-  plan : à voir avec Tom.
-- **Les huit « vérifications visuelles » des tâches 5.8 à 5.15** restent
-  décochées : ce sont des jugements à l'œil sur des animations (une carte
-  doit « claquer », pas flotter), qu'une capture fixe ne tranche pas. Les
-  captures de la tâche 6.4 montrent bien la table au repos aux trois formats,
-  pas le mouvement.
+- **Tâche 6.6** — faite : poussé le 14 au matin, déployé, et vérifié en ligne
+  le 14 au soir par une partie entière (voir la section ci-dessus). Seule son
+  étape 5 reste ouverte, et elle dépend de la tâche 6.5, qui est dans un
+  autre dépôt.
+- **Tâche 6.7** — les écarts que la revue visuelle (6.4) a trouvés,
+  maintenant confirmés en production, mesurés, et toujours non corrigés. Ils
+  sont trois et non deux : les annonces qui se peignent par-dessus l'écran de
+  fin (cause prouvée au pixel, pas déduite) ; le pseudo qui disparaît des
+  sièges latéraux du salon — « C… » à 1 280 px, plus rien du tout à 390 px, et
+  des commandes qui débordent du cadre quand la table n'est pas pleine ; et
+  l'écran de fin illisible à 390 × 844, où la table transparaît à 32 % en
+  plein sur la feuille de score. Trois options écrites pour chacun dans le
+  plan. Tous demandent un choix de mise en page : à voir avec Tom.
+- **Sept des huit « vérifications visuelles » des tâches 5.8 à 5.14**
+  restent décochées : ce sont des jugements à l'œil sur des animations (une
+  carte doit « claquer », pas flotter), qu'une capture fixe ne tranche pas.
+  Les captures de la tâche 6.4 montrent bien la table au repos aux trois
+  formats, pas le mouvement. La huitième, celle du geste 8 (tâche 5.15), est
+  cochée depuis le 14 au soir : son critère écrit est l'absence de saut entre
+  écrans, et il se lit sur des images fixes — vérifié aux trois formats en
+  production, plus la garde `prefers-reduced-motion` mesurée.
 - Deux tests du moteur (`bot.test.ts`, `invariants.test.ts`, inchangés depuis
   août) tournent à 48–49 s pour un délai de 60 s, plus un à 4,9 s pour 5 s.
   Ils échouent si une autre suite lourde tourne en même temps sur la machine ;
