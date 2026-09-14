@@ -23,14 +23,6 @@ export default defineConfig(
     },
     test: {
       setupFiles: ['./src/test/setup.ts'],
-      server: {
-        deps: {
-          // Le `dist/` du paquet importe ses modules sans extension (`./fiches`) :
-          // Node seul ne sait pas les résoudre, Vite si. On lui confie donc le
-          // paquet au lieu de le laisser à Node, comme pour tout `node_modules`.
-          inline: ['@tombp/arcade'],
-        },
-      },
     },
     server: {
       // Écoute sur toutes les interfaces : en développement, on veut pouvoir
