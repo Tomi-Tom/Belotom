@@ -17,6 +17,12 @@ sous `docs/refonte/`.
 
 ## Où en est-on
 
+**14 septembre, la nuit** — `@tombp/arcade` passe à 0.1.1 : le bouton de son
+restaure le bon volume au lieu de le figer à zéro, `tombp.volume` traverse les
+sous-domaines par un cookie `.tombp.fr`, et le contournement
+`test.server.deps.inline` (le `dist/` du paquet importait sans extension) a
+disparu du `vite.config.ts` du client.
+
 **Vague 1 — parties 1, 2 et 4 du plan** (corrections qui rendent le jeu vrai,
 socle de test de rendu, rythme) : lancée le 8 septembre 2026, terminée le
 13 septembre.
