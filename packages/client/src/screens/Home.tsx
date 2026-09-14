@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import { TARGET_SCORE_CHOICES, type GameOptions } from '@belotom/engine';
 import { LienArcade, Rideau } from '@tombp/arcade';
@@ -147,7 +147,7 @@ export function OptionsEditor({
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <Field label="Partie en">
+      <Groupe label="Partie en">
         <div className="grid grid-cols-4 gap-1.5">
           {TARGET_SCORE_CHOICES.map((score) => (
             <button
@@ -168,7 +168,7 @@ export function OptionsEditor({
             </button>
           ))}
         </div>
-      </Field>
+      </Groupe>
 
       <label
         className="flex cursor-pointer items-start gap-3 rounded-xl p-3"
@@ -192,6 +192,33 @@ export function OptionsEditor({
           </span>
         </span>
       </label>
+    </div>
+  );
+}
+
+/**
+ * Le même intitulé, au-dessus d'un groupe de boutons.
+ *
+ * `<Field>` rend un `<label>` : juste au-dessus d'un champ unique, faux
+ * au-dessus des quatre choix de score. Le navigateur accroche alors
+ * l'intitulé au premier bouton du lot, qui s'annonce « PARTIE EN 501 1000
+ * 2000 » — l'intitulé du groupe et les trois autres chiffres — au lieu de
+ * « 301 ». Le joueur qui écoute la page entend le premier choix sous le nom
+ * des trois autres, et le groupe, lui, n'a aucun nom. Un ensemble de
+ * commandes se nomme avec `role="group"`, qui ne s'accroche à rien.
+ */
+function Groupe({ label, children }: { label: string; children: React.ReactNode }) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} className="flex flex-col gap-1.5">
+      <span
+        id={id}
+        className="text-[11px] font-bold tracking-[0.09em]"
+        style={{ color: 'var(--text-lo)' }}
+      >
+        {label.toUpperCase()}
+      </span>
+      {children}
     </div>
   );
 }
