@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { TARGET_SCORE_CHOICES, type GameOptions } from '@belotom/engine';
 import { LienArcade, Rideau } from '@tombp/arcade';
@@ -20,6 +20,21 @@ export function Home({ initialCode }: { initialCode: string }) {
      et il reste en place — le démonter rallumerait la table pendant que le hub
      charge. */
   const [depart, setDepart] = useState(false);
+
+  /*
+    Le code peut arriver après le montage : coller un lien d'invitation dans
+    un onglet déjà ouvert ne recharge rien, seul le fragment change. `App` le
+    relit et le repasse ici, mais l'état de départ, lui, était figé — l'écran
+    restait sur « créer une table », le champ du code vide, alors que
+    l'adresse en nommait une. On ne rebascule que vers « rejoindre » : un code
+    qui disparaît (on quitte la table) ne doit pas effacer ce qui est en train
+    d'être tapé.
+  */
+  useEffect(() => {
+    if (!initialCode) return;
+    setCode(initialCode);
+    setMode('join');
+  }, [initialCode]);
 
   const trimmed = name.trim();
   const canSubmit = trimmed.length > 0 && (mode === 'create' || code.trim().length === 4) && !busy;
