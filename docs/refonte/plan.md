@@ -3253,7 +3253,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
 - Créer : `scripts/jouer-partie.mjs` (quatre contextes navigateur, sur le
   modèle du `jouer.mjs` de l'audit original, cité dans son rapport)
 
-- [ ] **Étape 1 : écrire l'automate**
+- [x] **Étape 1 : écrire l'automate**
 
   `npx playwright install chromium` (une fois). Puis un script qui ouvre
   quatre contextes Chromium, crée une table dans le premier, rejoint avec le
@@ -3262,7 +3262,7 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   collecte les erreurs console (`page.on('pageerror', ...)`) et les requêtes
   ≥ 400 (`page.on('response', ...)`) de chaque contexte.
 
-- [ ] **Étape 2 : lancer et vérifier que ça échoue si un problème existe**
+- [x] **Étape 2 : lancer et vérifier que ça échoue si un problème existe**
 
   Commande : `node scripts/jouer-partie.mjs http://localhost:5173`
 
@@ -3271,17 +3271,34 @@ est encore locale), `📱` (rotation, `Table.tsx`).
   sans dépasser un budget de temps raisonnable (le script doit imprimer la
   durée totale et le nombre de donnes).
 
-- [ ] **Étape 3 : corriger si l'automate trouve quelque chose**
+- [x] **Étape 3 : corriger si l'automate trouve quelque chose**
 
   Sinon, rien à faire — cette tâche est elle-même la preuve, pas un
   correctif.
 
-- [ ] **Étape 4 : relancer, vérifier que ça passe**
+- [x] **Étape 4 : relancer, vérifier que ça passe**
 
   Même commande, sortie attendue : `0 erreurs, N donnes, victoire de l'équipe
   X, Ys écoulées`.
 
-- [ ] **Étape 5 : commit**
+  *Fait le 14 septembre.* L'automate (`scripts/jouer-partie.mjs`) mène la
+  partie de bout en bout : trois passages verts, « 0 erreurs, 4 donnes,
+  145 s », « 0 erreurs, 4 donnes, 148 s », « 0 erreurs, 5 donnes, 188 s » —
+  zéro `pageerror`, zéro réponse ≥ 400, la fin de partie vue des quatre
+  écrans, très loin du budget de dix minutes. L'étape 2 a été vérifiée pour
+  de bon : une faute volontaire semée dans `main.tsx` (un `throw` différé)
+  ressort en quatre incidents et en code de sortie 1.
+
+  Deux choses trouvées en chemin, toutes deux corrigées. Un invité qui colle
+  le lien de la table dans un onglet déjà ouvert restait sur « créer une
+  table », code vide (`<Home>` ne lisait le code qu'au montage). Et un refus
+  du serveur — « Aucune table avec ce code », « Trop de tables ouvertes
+  depuis cette connexion » — sortait en délai dépassé muet ; l'automate lit
+  maintenant le bandeau et le rapporte. À savoir pour les prochains
+  passages : chaque partie laisse une table derrière elle et le serveur en
+  tolère huit par origine pendant quinze minutes.
+
+- [x] **Étape 5 : commit**
 
   `git commit -m "Ajoute l'automate qui joue une partie complète à quatre contextes"`
 
@@ -3291,19 +3308,27 @@ est encore locale), `📱` (rotation, `Table.tsx`).
 
 **Fichiers :** aucun (captures non versionnées, revues manuellement).
 
-- [ ] **Étape 1 à N** : avec `scripts/jouer-partie.mjs` en pause à des points
+- [x] **Étape 1 à N** : avec `scripts/jouer-partie.mjs` en pause à des points
       clés (accueil, salon, premier pli, annonce de contrat, belote,
       récapitulatif de donne, fin de partie), capturer chaque écran à
       390×844, 820×1180 et 1280×800 :
   ```
   npx playwright screenshot --viewport-size=<w>,<h> http://localhost:5173 /tmp/<ecran>-<w>x<h>.png
   ```
-- [ ] **Étape finale : revue visuelle**
+- [x] **Étape finale : revue visuelle**
 
   Comparer chaque capture à la direction retenue (section D de l'audit) :
   palette, typographie, aucun chevauchement, pictogrammes plutôt qu'émojis.
   Consigner tout écart trouvé comme une tâche de correction rapide avant de
   continuer.
+
+  *Fait le 14 septembre*, aux trois formats, sept écrans chacun (accueil,
+  salon, enchères, annonce de contrat, premier pli, récapitulatif de donne,
+  fin de partie) : vingt-et-une captures, prises en menant trois parties
+  réelles avec la mécanique de l'automate. La direction tient — salle,
+  feutre, laiton, craie ; Bricolage Grotesque, Instrument Serif, DM Mono bien
+  chargées ; pictogrammes au trait partout, aucun émoji système. Deux écarts,
+  portés en tâche 6.7.
 
 - Pas de commit dédié (captures non versionnées) sauf correctifs trouvés,
   commités avec un message qui nomme l'écran corrigé.
@@ -3400,6 +3425,49 @@ correspond plus à l'identité retenue.
 - [ ] **Étape 5** : si `hub/` a été modifié en tâche 6.5, le pousser aussi et
       vérifier `https://arcade.tombp.fr` (ou l'URL en vigueur) montre la
       cartouche corrigée.
+
+---
+
+### Tâche 6.7 : les deux écarts trouvés par la revue visuelle (tâche 6.4)
+
+Consignés le 14 septembre, non corrigés : aucun des deux ne se répare sans un
+choix qui n'est écrit nulle part dans ce plan. Les captures qui les montrent
+ne sont pas versionnées (tâche 6.4) ; toutes deux se reproduisent en trois
+minutes avec `scripts/jouer-partie.mjs`.
+
+**Écart 1 — le score final est illisible à l'instant où il paraît.** Aux
+trois formats. Les annonces de la donne qui vient de finir (« Chloé
+distribue », « Second tour — chacun peut choisir une autre couleur ») et le
+projecteur (« Capot ! ») survivent à la fin de la partie et se peignent
+par-dessus `<EcranFin>`, en plein sur le chiffre (`565 – 31` masqué par deux
+bandeaux à 1280×800 ; à 390×844, « Capot ! » occupe le centre de l'écran de
+fin). Deux annonces identiques peuvent même s'empiler.
+
+  La cause n'est pas un `z-index` mal réglé mais l'endroit du rendu :
+  `<Spotlights>` (z-90) et `<Announcements>` (z-80) sont rendus par `<App>`,
+  frères du conteneur de transition, tandis que le fond de l'écran de fin
+  (`Backdrop`, z-100) vit *dans* ce conteneur — dont le `clipPath` animé
+  ouvre son propre contexte d'empilement. Les deux couches d'App passeront
+  donc toujours au-dessus, quel que soit le nombre.
+
+  Le geste juste tient probablement en une ligne — ne plus rien annoncer
+  quand `game.status === 'finished'` — mais *lequel* des deux jeux de
+  calques se tait, et si les annonces doivent aussi être vidées entre deux
+  donnes, n'est pas tranché : à voir avec Tom.
+
+**Écart 2 — le pseudo est tronqué dans le salon.** Sur la ligne de l'hôte, le
+badge « HÔTE » prend la place du nom : « Chlo… » à 1280×800 déjà, alors que
+les trois autres joueurs s'affichent en entier. À 390×844, les deux sièges
+latéraux de la croix tombent à deux lettres et un point (« A.. » pour
+Alice). La table vue de dessus (tâche 3.x) donne aux sièges latéraux une
+colonne étroite, et `truncate` y sacrifie le nom avant le badge.
+
+  Rien ici n'est cassé — pas de chevauchement, pas de cible sous 44 px,
+  l'audit mobile de la tâche 6.2 passe — mais un pseudo réduit à deux
+  lettres au moment où l'on cherche qui est à table va contre ce que la
+  tâche 3.x voulait. Le choix à faire (le badge passe sous le nom, le nom
+  passe sur deux lignes, ou la croix cède de la largeur au centre) est un
+  choix de mise en page, pas une correction mécanique.
 
 ---
 
