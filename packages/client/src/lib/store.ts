@@ -28,7 +28,8 @@ import {
 
 import type { DealRecord } from '../store/history.js';
 import { sonsDeLEtape, sonsDuPli } from '../audio/declencheurs.js';
-import type { TrickPhase } from '../anim/tokens.js';
+import { CRY, type TrickPhase } from '../anim/tokens.js';
+import { criesOf, type BeloteBeat, type Sticker } from './cries.js';
 import { loadDeckTheme, saveDeckTheme, type DeckTheme } from './identity.js';
 
 export interface Notice {
@@ -108,6 +109,14 @@ interface StoreState {
   notices: Notice[];
   announcements: Announcement[];
   /**
+   * Les temps de la belote, dans l'ordre : chacun devient un coup de tampon
+   * au siège de celui qui annonce. Une rebelote remplace la belote encore à
+   * l'écran : elle la complète, elle ne s'y ajoute pas.
+   */
+  beloteBeats: BeloteBeat[];
+  /** « Coupé ! », « Dix de der », « Capot ! » : les autocollants de table. */
+  stickers: Sticker[];
+  /**
    * Les donnes déjà jouées, dans l'ordre. Le serveur porte le même historique,
    * mais `GameView` ne le transporte pas : on le reconstitue ici au fil des
    * évènements `deal-end`, là où l'annonce « Capot ! » est déjà détectée.
@@ -121,6 +130,8 @@ interface StoreState {
   pushNotice: (message: string, tone?: 'info' | 'error') => void;
   dismissNotice: (id: number) => void;
   dismissAnnouncement: (id: number) => void;
+  dismissBeloteBeat: (id: number) => void;
+  dismissSticker: (id: number) => void;
   reset: () => void;
   /** Applique une étape déjà sortie de la file. */
   applyStep: (payload: SyncPayload) => void;
@@ -149,6 +160,8 @@ export const useStore = create<StoreState>((set) => ({
   syncing: false,
   notices: [],
   announcements: [],
+  beloteBeats: [],
+  stickers: [],
   deckTheme: loadDeckTheme(),
 
   setDeckTheme: (deckTheme) => {
@@ -171,6 +184,10 @@ export const useStore = create<StoreState>((set) => ({
   dismissNotice: (id) => set((state) => ({ notices: state.notices.filter((n) => n.id !== id) })),
   dismissAnnouncement: (id) =>
     set((state) => ({ announcements: state.announcements.filter((a) => a.id !== id) })),
+  dismissBeloteBeat: (id) =>
+    set((state) => ({ beloteBeats: state.beloteBeats.filter((beat) => beat.id !== id) })),
+  dismissSticker: (id) =>
+    set((state) => ({ stickers: state.stickers.filter((sticker) => sticker.id !== id) })),
 
   reset: () =>
     set({
@@ -183,6 +200,8 @@ export const useStore = create<StoreState>((set) => ({
       dealing: false,
       displayedLastTrick: null,
       announcements: [],
+      beloteBeats: [],
+      stickers: [],
       dealHistory: [],
     }),
 
@@ -210,10 +229,30 @@ export const useStore = create<StoreState>((set) => ({
           [...state.announcements, ...described].filter((a) => a.kind === 'bubble').slice(-4),
         );
 
+      // Le pli affiché avant l'envoi dit quelle couleur a été demandée : c'est
+      // ce qui fait d'un atout une coupe.
+      const cries = criesOf(
+        payload.events,
+        payload.room,
+        payload.game?.deal.trump ?? state.game?.deal.trump ?? null,
+        state.heldTrick ? [] : (state.game?.deal.trick ?? []),
+      );
+      const kept = newDeal ? [] : state.beloteBeats;
+      const beloteBeats = cries.beats.reduce<BeloteBeat[]>(
+        (queue, beat) => [...queue.filter((b) => b.seat !== beat.seat), { ...beat, id: nextId() }],
+        kept,
+      );
+      const stickers = [
+        ...(newDeal ? [] : state.stickers),
+        ...cries.stickers.map((sticker) => ({ ...sticker, id: nextId() })),
+      ].slice(-3);
+
       return {
         room: payload.room,
         game: payload.game,
         announcements,
+        beloteBeats,
+        stickers,
         dealHistory,
         dealKey: newDeal ? state.dealKey + 1 : state.dealKey,
         heldTrick: trickEnd ? trickEnd.trick : newDeal ? null : state.heldTrick,
@@ -353,16 +392,9 @@ export function describe(events: readonly GameEvent[], room: RoomView): Announce
           kind: 'toast',
         });
         break;
-      case 'belote':
-        out.push({
-          id: nextId(),
-          text: event.step === 'belote' ? 'Belote !' : 'Rebelote !',
-          detail: `${nameOf(room, event.seat)} · 20 points`,
-          seat: event.seat,
-          tone: 'gold',
-          kind: 'spotlight',
-        });
-        break;
+      // Belote, rebelote et capot ne passent plus par la pastille centrale :
+      // ce sont des coups de tampon posés au siège (`criesOf`, `TableCries`).
+      // Les dire deux fois, c'était les dire moins bien.
       // Un message court, le temps exact où le serveur retient la table avant
       // de redonner seul : pas de récapitulatif, il n'y a rien à compter.
       case 'no-bid':
@@ -373,17 +405,6 @@ export function describe(events: readonly GameEvent[], room: RoomView): Announce
           kind: 'toast',
           ms: DISPLAY_HOLD.noBid,
         });
-        break;
-      case 'deal-end':
-        if (event.result.kind === 'capot-takers' || event.result.kind === 'capot-defense') {
-          out.push({
-            id: nextId(),
-            text: 'Capot !',
-            detail: 'les huit plis',
-            tone: 'gold',
-            kind: 'spotlight',
-          });
-        }
         break;
       default:
         break;
@@ -409,6 +430,8 @@ export function createSyncQueue() {
   /** Les temps intermédiaires d'un pli complet : lecture, regroupement, départ du tapis. */
   let beats: ReturnType<typeof setTimeout>[] = [];
   let busy = false;
+  /** Les verres de belote, calés sur l'impact du tampon. */
+  let stamps: ReturnType<typeof setTimeout>[] = [];
 
   const clearBeats = (): void => {
     for (const beat of beats) clearTimeout(beat);
@@ -424,7 +447,19 @@ export function createSyncQueue() {
     }
     busy = true;
     useStore.getState().applyStep(payload);
-    sonsDeLEtape(payload.events, payload.game?.seat);
+    // Le verre de la belote sonne au coup de tampon, pas à l'arrivée de
+    // l'envoi : la carte se pose d'abord, puis le tampon s'abat — et le son
+    // avec lui. Un seul son, une seule fois.
+    sonsDeLEtape(
+      payload.events.filter((event) => event.type !== 'belote'),
+      payload.game?.seat,
+    );
+    for (const event of payload.events) {
+      if (event.type !== 'belote') continue;
+      stamps.push(
+        setTimeout(() => sonsDeLEtape([event], payload.game?.seat), CRY.delay + CRY.impact[event.step]),
+      );
+    }
     // La même pause que celle que le serveur compte avant de faire jouer un
     // robot (`room.displayUntil`) : une seule horloge pour les deux.
     const hold = displayHold(payload.events);
@@ -467,6 +502,8 @@ export function createSyncQueue() {
       pending.length = 0;
       busy = false;
       clearBeats();
+      for (const stamp of stamps) clearTimeout(stamp);
+      stamps = [];
       if (timer) clearTimeout(timer);
       timer = null;
       useStore.getState().setSyncing(false);

@@ -49,18 +49,3 @@ describe('<TrickArea> — le pli en trois temps', () => {
     expect(screen.getByText('+18')).toBeInTheDocument();
   });
 });
-
-describe('<TrickArea> — dix de der', () => {
-  it('annonce « +10 de der » au dernier pli, pendant la lecture', () => {
-    render(<TrickArea {...props} winner={2} phase="read" lastTrickBonus />);
-    expect(screen.getByText('+10 de der')).toBeInTheDocument();
-  });
-  it('ne l’annonce pas sur un pli ordinaire', () => {
-    render(<TrickArea {...props} winner={2} phase="read" />);
-    expect(screen.queryByText('+10 de der')).toBeNull();
-  });
-  it('ne l’annonce pas tant que la carte n’est pas posée', () => {
-    render(<TrickArea {...props} winner={null} phase="land" lastTrickBonus />);
-    expect(screen.queryByText('+10 de der')).toBeNull();
-  });
-});

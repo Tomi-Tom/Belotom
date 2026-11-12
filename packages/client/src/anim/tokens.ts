@@ -98,6 +98,32 @@ export const DEAL_DURATION_MS = (dealDelay(3, 4) + 0.35) * 1000;
 export type TrickPhase = 'land' | 'read' | 'gather';
 
 /**
+/**
+ * Les cris de table (`components/TableCries.tsx`), en millisecondes depuis
+ * l'application de l'envoi qui les porte.
+ */
+export const CRY = {
+  /** La carte annoncée finit de se poser avant que le tampon ne tombe. */
+  delay: 380,
+  /**
+   * L'impact du tampon sur le ticket, compté depuis `delay` : c'est là que
+   * sonne le verre de la belote (`lib/store`, file d'affichage).
+   */
+  impact: { belote: 420, rebelote: 380 },
+  /** Durée d'un « Belote ! », de la chute du roi à l'effacement. */
+  belote: 1300,
+  /** Durée d'un « Rebelote ! » : la dame, le V, le « +20 ». */
+  rebelote: 1800,
+  /** « Coupé ! », « Surcoupe ! » : un cri bref. */
+  coupe: 950,
+  /** « Dix de der » : il part avec la lecture du dernier pli. */
+  dixDeDer: 1250,
+  /** « Capot ! » attend que le dernier pli soit lu. */
+  capotDelay: 600,
+  capot: 1700,
+} as const;
+
+/**
  * L'axe z, en une seule table.
  *
  * Chaque chose posée sur la table a une hauteur, et cette hauteur se lit

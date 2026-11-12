@@ -16,6 +16,7 @@ import { SeatPanel } from '../components/SeatPanel.js';
 import { TurnBanner } from '../components/TurnBanner.js';
 import { OrdreAtout } from '../components/HelpPanel.js';
 import { IconOeil, IconTelephone } from '../components/Icons.js';
+import { TableCries } from '../components/TableCries.js';
 import { TrickArea } from '../components/TrickArea.js';
 import {
   bid,
@@ -397,13 +398,6 @@ export function Table({ room }: { room: RoomView }) {
             winner={heldTrick && trickPhase !== 'land' ? heldTrick.winner : null}
             phase={heldTrick ? trickPhase : null}
             winnerPoints={heldTrick?.points ?? 0}
-            // Au capot, le dernier pli vaut cent et la pastille « Capot ! »
-            // le dit : le badge des dix points serait faux.
-            lastTrickBonus={
-              heldTrick?.index === 7 &&
-              deal.result?.kind !== 'capot-takers' &&
-              deal.result?.kind !== 'capot-defense'
-            }
             containerWidth={trickCellSize.width}
             containerHeight={trickCellSize.height}
           />
@@ -533,6 +527,11 @@ export function Table({ room }: { room: RoomView }) {
           </p>
         </div>
       </div>
+
+      {/* Belote, rebelote, coupe, dix de der, capot : des coups de tampon
+          posés sur le tapis, au-dessus du pli, sous les fenêtres. Ils ne
+          captent aucun clic. */}
+      <TableCries />
 
       <AnimatePresence>
         {room.pausedBy && (
