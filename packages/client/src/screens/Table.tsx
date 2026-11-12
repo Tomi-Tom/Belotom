@@ -124,7 +124,10 @@ export function Table({ room }: { room: RoomView }) {
 
   const seatPanel = (seat: Seat) => (
     <SeatPanel
-      row={positionOf(seat, mySeat) === 'top'}
+      // En haut toujours, et partout dans une fenêtre basse : une rangée de
+      // dos posée à côté du joueur plutôt que sous lui.
+      row={positionOf(seat, mySeat) === 'top' || metrics.short}
+      tight={metrics.short}
       seat={seat}
       mySeat={mySeat}
       position={positionOf(seat, mySeat)}
@@ -177,7 +180,7 @@ export function Table({ room }: { room: RoomView }) {
    */
   // Sur téléphone, elle reste derrière le bouton d'aide : chaque ligne prise
   // en haut l'est sur le tapis.
-  const cheatSheet = game.dealNumber <= 3 && !metrics.compact && (
+  const cheatSheet = game.dealNumber <= 3 && !metrics.compact && !metrics.short && (
     <div
       className="glass mt-3 rounded-2xl px-3 py-2"
       style={{ color: 'var(--text-mid)' }}
@@ -194,7 +197,7 @@ export function Table({ room }: { room: RoomView }) {
       players={room.players}
       width={metrics.mini}
       dealKey={dealKey}
-      compact={metrics.compact}
+      compact={metrics.compact || metrics.short}
     />
   );
 
@@ -285,7 +288,7 @@ export function Table({ room }: { room: RoomView }) {
             jamais recouvrir personne. */}
         <div
           style={{ gridArea: '1 / 1 / 3 / 2' }}
-          className="flex h-full w-full flex-col justify-center gap-5"
+          className={`flex h-full w-full flex-col gap-5 ${metrics.short ? 'justify-between py-1' : 'justify-center'}`}
         >
           {!metrics.compact && (
             <div className="relative" style={{ zIndex: Z.hud }}>
@@ -301,11 +304,11 @@ export function Table({ room }: { room: RoomView }) {
             consulte sans quitter la table des yeux. */}
         <div
           style={{ gridArea: '1 / 3 / 3 / 4' }}
-          className="flex h-full w-full flex-col justify-center gap-5"
+          className={`flex h-full w-full flex-col gap-5 ${metrics.short ? 'justify-between py-1' : 'justify-center'}`}
         >
           {!metrics.compact && (
             <div className="relative" style={{ zIndex: Z.hud }}>
-              <Scoreboard game={game} compact={false} />
+              <Scoreboard game={game} compact={metrics.short} />
               {cheatSheet}
             </div>
           )}
@@ -399,6 +402,7 @@ export function Table({ room }: { room: RoomView }) {
           bidding={deal.phase === 'bidding'}
           deadline={room.turnDeadline}
           turnDurationMs={room.turnDurationMs}
+          slim={metrics.short}
         />
         {/* Sur ordinateur, mon siège se range à côté de la main plutôt qu'au-
             dessus : soixante-dix pixels de hauteur rendus au tapis. */}
@@ -432,6 +436,7 @@ export function Table({ room }: { room: RoomView }) {
           coarse={metrics.coarse}
           dealKey={dealKey}
           dealOrder={dealOrder(mySeat)}
+          peek={metrics.short}
           myTurn={myTurn}
           /* `beloteProgress` passe à 1 puis 2 quand le porteur annonce : c'est
              le même point d'accroche que le spotlight « Belote ! ». La main ne

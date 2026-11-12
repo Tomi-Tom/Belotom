@@ -66,6 +66,11 @@ interface HandProps {
    * voler.
    */
   dealFrom?: () => Anchor | null;
+  /**
+   * Fenêtre basse : la main ne montre que le haut des cartes, là où sont les
+   * index. Le bas passe sous le bord de l'écran, comme une main tenue.
+   */
+  peek?: boolean;
 }
 
 export function Hand({
@@ -85,6 +90,7 @@ export function Hand({
   onRefuse,
   beloteAnnounced = false,
   dealFrom,
+  peek = false,
 }: HandProps) {
   // Pendant les encheres, `trump` est encore nul : la couleur envisagee tient
   // sa place, pour l'ordre de la main comme pour le lisere dore.
@@ -227,10 +233,12 @@ export function Hand({
 
   return (
     <div
-      className={`relative flex items-center justify-center ${idle ? 'hand--idle' : ''} ${
+      className={`relative flex justify-center ${peek ? 'items-start pt-3' : 'items-center'} ${
+        idle ? 'hand--idle' : ''
+      } ${
         playable.length > 1 && playable.length === cards.length ? 'hand--all-playable' : ''
       }`}
-      style={{ height: width * 1.42 + 56 }}
+      style={{ height: peek ? width * 1.42 * 0.78 + 14 : width * 1.42 + 56 }}
       role="group"
       aria-label="Votre main"
     >

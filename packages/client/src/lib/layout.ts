@@ -164,6 +164,18 @@ function noHover(): boolean {
 
 export function pick(width: number, height: number): Metrics {
   const coarse = noHover();
+  /*
+   * Une fenêtre basse et large — un petit portable, une fenêtre de bureau
+   * réduite, 844 × 390. La disposition de téléphone y empilait barre, marque
+   * et encart sur la moitié de la hauteur : les sièges se chevauchaient et la
+   * main sortait de l'écran. C'est une table d'ordinateur en réduction : trois
+   * colonnes, cartes réglées sur la hauteur, et tout ce qui peut se mettre en
+   * ligne s'y met (`short`).
+   */
+  if (width >= 700 && height < 560 && width > height) {
+    return { ...scaled(DESKTOP, Math.max(0.42, height / 780), width, coarse), short: true };
+  }
+
   if (width >= 700 && height >= 560) {
     const tablet = width < 1100;
     return scaled(tablet ? TABLET : DESKTOP, tablet ? Math.min(1, height / 900) : desktopScale(height), width, coarse);
