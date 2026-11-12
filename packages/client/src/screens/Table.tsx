@@ -124,7 +124,7 @@ export function Table({ room }: { room: RoomView }) {
 
   const seatPanel = (seat: Seat) => (
     <SeatPanel
-      row={!metrics.compact && positionOf(seat, mySeat) === 'top'}
+      row={positionOf(seat, mySeat) === 'top'}
       seat={seat}
       mySeat={mySeat}
       position={positionOf(seat, mySeat)}
@@ -159,12 +159,31 @@ export function Table({ room }: { room: RoomView }) {
       game={game}
       players={room.players}
       cardWidth={metrics.trick * 0.9}
-      compact={metrics.compact}
+      // Sur une tablette, la case du pli est plus étroite que le panneau
+      // étalé : il débordait sur les sièges voisins. Il s'empile alors.
+      compact={metrics.compact || (trickCellSize.width > 0 && trickCellSize.width < 560)}
       coarse={metrics.coarse}
       onBid={(action, suit) => void bid(action, suit)}
       onPreviewSuit={setHoveredSuit}
       busy={deal.turn !== mySeat || syncing}
     />
+  );
+
+  /*
+   * L'antisèche des trois premières donnes : l'ordre des cartes, à l'atout et
+   * à la couleur. Elle était posée en bas du tapis, à 30 % d'opacité — un
+   * contraste de 1,2:1, et en travers du bandeau du tour et de l'avatar. Elle
+   * rejoint la marque, au calque du HUD, lisible en entier.
+   */
+  // Sur téléphone, elle reste derrière le bouton d'aide : chaque ligne prise
+  // en haut l'est sur le tapis.
+  const cheatSheet = game.dealNumber <= 3 && !metrics.compact && (
+    <div
+      className="glass mt-3 rounded-2xl px-3 py-2"
+      style={{ color: 'var(--text-mid)' }}
+    >
+      <OrdreAtout className="tnum text-center" />
+    </div>
   );
 
   const lastTrickPanel = (
@@ -208,7 +227,7 @@ export function Table({ room }: { room: RoomView }) {
       {metrics.compact && (
         <div className="safe-x flex shrink-0 flex-col gap-1 pb-1">
           <div className="flex items-stretch gap-1.5">
-            <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
               <Scoreboard game={game} compact />
             </div>
             <motion.button
@@ -287,6 +306,7 @@ export function Table({ room }: { room: RoomView }) {
           {!metrics.compact && (
             <div className="relative" style={{ zIndex: Z.hud }}>
               <Scoreboard game={game} compact={false} />
+              {cheatSheet}
             </div>
           )}
           <div className="relative" style={{ zIndex: Z.opponentHands }}>
@@ -307,11 +327,6 @@ export function Table({ room }: { room: RoomView }) {
               là qu'on hésite, et ouvrir un panneau pour vérifier que le valet
               passe devant le neuf coupe la partie. Ensuite elle s'efface —
               l'aide complète reste derrière son bouton. */}
-          {game.dealNumber <= 3 && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-2 opacity-30">
-              <OrdreAtout className="tnum text-center" />
-            </div>
-          )}
           <TrickArea
             cards={trickCards}
             mySeat={mySeat}

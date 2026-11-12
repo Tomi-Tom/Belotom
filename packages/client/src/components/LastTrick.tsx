@@ -80,9 +80,20 @@ export function LastTrick({
   // L'écartement est calibré sur l'index du coin haut-gauche : c'est lui qui
   // identifie la carte, il ne doit jamais passer sous une voisine.
   const reach = { x: width * 0.92, y: width * 0.86 };
-  const box = { width: width + reach.x * 2, height: width * 1.42 + reach.y * 2 };
+  /*
+   * Sur téléphone, l'encart est un bandeau : la croix y prenait trois hauteurs
+   * de carte, ou des cartes de 35 px aux index illisibles. Les quatre cartes
+   * s'y alignent dans l'ordre du tour de table — gauche, en face, droite,
+   * soi — à la taille où leurs index se lisent.
+   */
+  const ROW: Record<Position, number> = { left: -1.5, top: -0.5, right: 0.5, bottom: 1.5 };
+  const rowStep = width * 0.66;
+  const box = compact
+    ? { width: width + rowStep * 3, height: width * 1.42 }
+    : { width: width + reach.x * 2, height: width * 1.42 + reach.y * 2 };
 
   const offsetFor = (position: Position): { x: number; y: number } => {
+    if (compact) return { x: ROW[position] * rowStep, y: 0 };
     switch (position) {
       case 'bottom':
         return { x: 0, y: reach.y };
@@ -98,8 +109,14 @@ export function LastTrick({
   const cards = (pli: CompletedTrick, live: boolean) =>
     // La carte gagnante est écrite en dernier : l'ordre du DOM la pose
     // au-dessus des trois autres, sans z-index à elle.
+    // En bandeau, c'est l'ordre de gauche à droite qui compte : chaque carte
+    // recouvre la droite de sa voisine, jamais son index.
     [...pli.cards]
-      .sort((a, b) => Number(a.seat === pli.winner) - Number(b.seat === pli.winner))
+      .sort((a, b) =>
+        compact
+          ? ROW[positionOf(a.seat, mySeat)] - ROW[positionOf(b.seat, mySeat)]
+          : Number(a.seat === pli.winner) - Number(b.seat === pli.winner),
+      )
       .map((played) => {
         const won = played.seat === pli.winner;
         const offset = offsetFor(positionOf(played.seat, mySeat));
