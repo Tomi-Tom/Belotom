@@ -1,0 +1,869 @@
+/**
+ * « Le Bistrot » — la peau de la table.
+ *
+ * 18 h, un café de village. Une suspension en tôle émaillée, ampoule à
+ * filament 2 700 K, à 1,10 m au-dessus d'un tapis de belote publicitaire en
+ * caoutchouc floqué bordeaux ; le chêne ciré tout autour ; le score à la craie
+ * sur l'ardoise du menu, l'atout sur un sous-bock, le dernier pli sur un
+ * ticket de caisse. Le reste du café est dans l'ombre.
+ *
+ * Cette feuille ne change que la matière : couleurs, ombres, objets. Les
+ * places, l'ordre z (`anim/tokens.ts`) et la chorégraphie restent ceux de la
+ * table. Elle lit deux attributs de la racine, posés par `lib/qualite` :
+ * `data-palier` (bas | moyen | haut) et `data-mouvement` (plein | reduit).
+ */
+
+/* ── Le décor ────────────────────────────────────────────────────────────── */
+
+.decor {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-table);
+  overflow: hidden;
+  pointer-events: none;
+  background: #120b07;
+}
+
+.decor__tex,
+.decor__gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Le relief éclairé ne se montre qu'une fois prêt ; la table cuite reste
+   dessous en attendant, et pour qui n'a pas WebGL. */
+.decor__gl {
+  display: none;
+}
+
+[data-palier='haut'][data-decor='gl'] .decor__gl {
+  display: block;
+}
+
+[data-palier='haut'][data-decor='gl'] .decor__tex {
+  visibility: hidden;
+}
+
+/* Le halo de la lampe : un grand calque peint une fois, qu'on déplace. */
+.decor__halo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 300vmax;
+  height: 300vmax;
+  margin: -150vmax 0 0 -150vmax;
+  background: radial-gradient(
+    circle at 50% 50%,
+    transparent 0 8%,
+    rgb(18 10 6 / 0.18) 26%,
+    rgb(14 8 5 / 0.46) 48%
+  );
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+[data-palier='moyen'] .decor__halo {
+  opacity: 1;
+  transition:
+    opacity 0.5s,
+    transform 0.7s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+[data-palier='haut'] .decor__halo {
+  opacity: 1;
+}
+
+/* Palier bas : la lumière du joueur actif apparaît en fondu, sans glisser. */
+.decor__lueur {
+  position: absolute;
+  left: -160px;
+  top: -160px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 214 150 / 0.22) 0, transparent 68%);
+  opacity: 0;
+  transition: opacity 0.45s;
+}
+
+[data-palier='bas'] .decor__lueur[data-on='true'] {
+  opacity: 1;
+}
+
+.decor__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 75% 70% at 50% 48%, transparent 55%, rgb(10 6 4 / 0.6) 100%);
+}
+
+.decor__grain {
+  position: absolute;
+  inset: -64px;
+  opacity: 0.06;
+  will-change: transform;
+  display: none;
+}
+
+[data-palier='moyen'] .decor__grain,
+[data-palier='haut'] .decor__grain {
+  display: block;
+}
+
+/* ── Les cartes ──────────────────────────────────────────────────────────── */
+
+/* Le jeu du Bistrot dessine ses index dans l'image : on cache ceux du HTML
+   (le nœud reste, pour les lecteurs d'écran) et le fond passe au papier. */
+[data-deck='bistrot'] .card {
+  background: #f0e4c8;
+}
+
+[data-deck='bistrot'] .card__index {
+  visibility: hidden;
+}
+
+[data-deck='bistrot'] .card-back {
+  background: url('/cards/bistrot/back.svg') center / 100% 100%;
+}
+
+[data-deck='bistrot'] .card-back::before,
+[data-deck='bistrot'] .card-back::after {
+  display: none;
+}
+
+/*
+ * Deux ombres, selon la lampe : le contact, net, juste sous le bord ; et
+ * l'ambiance, diffuse, poussée à l'opposé de la lampe (`--sx`, `--sy`, écrits
+ * par `decor/ombres.ts`). Ce sont des calques sous la carte : on déplace et
+ * on estompe le calque, on ne repeint jamais l'ombre.
+ */
+.card {
+  box-shadow: none;
+  /* Les calques d'ombre (z négatif) restent sous la carte, pas sous la table. */
+  isolation: isolate;
+}
+
+.card__ombre {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.card__ombre--contact {
+  box-shadow: 0 1px 1.5px rgb(20 8 3 / 0.6);
+  transform: translate(calc(var(--sx, 0) * 0.15px), calc(var(--sy, 0) * 0.15px + 1px));
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+
+.card__ombre--ambiance {
+  box-shadow: 0 10px 22px rgb(25 10 4 / 0.5);
+  opacity: 0.75;
+  transform: translate(calc(var(--sx, 0) * 1px), calc(var(--sy, 0) * 1px + 4px));
+  transition:
+    opacity 0.22s,
+    transform 0.22s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+/* Palier bas : une seule ombre, posée. */
+[data-palier='bas'] .card__ombre--ambiance {
+  display: none;
+}
+
+[data-palier='bas'] .card__ombre--contact {
+  box-shadow: 0 3px 6px rgb(25 10 4 / 0.45);
+}
+
+/* Une carte levée : l'ombre d'ambiance s'éloigne et s'estompe, le contact
+   disparaît — la carte a quitté le tapis. */
+.card[data-leve='true'] .card__ombre--ambiance,
+.card--armed .card__ombre--ambiance {
+  opacity: 0.5;
+  transform: translate(calc(var(--sx, 0) * 1.8px), calc(var(--sy, 0) * 1.8px + 16px)) scale(1.04);
+}
+
+.card[data-leve='true'] .card__ombre--contact,
+.card--armed .card__ombre--contact {
+  opacity: 0.25;
+}
+
+/* En vol, une carte est tenue en l'air. */
+.card-flight .card__ombre--ambiance {
+  opacity: 0.5;
+  transform: translate(0, 18px) scale(1.05);
+}
+
+.card-flight .card__ombre--contact {
+  opacity: 0;
+}
+
+/* Le reflet du vernis, au palier haut seulement, sous le pointeur. */
+.card__reflet {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 30%),
+    rgb(255 240 215 / 0.38) 0,
+    transparent 42%
+  );
+  mix-blend-mode: soft-light;
+  transition: opacity 0.25s;
+}
+
+[data-palier='haut'] .card[data-leve='true'] .card__reflet {
+  opacity: 1;
+}
+
+/* L'atout : un liseré ocre, comme dans la maquette, et le bandeau du haut. */
+.card--trump::after {
+  box-shadow: inset 0 0 0 calc(var(--card-w) * 0.028) var(--gold);
+}
+
+.card--trump::before {
+  background: linear-gradient(90deg, #c88f2c, #e2b45a);
+}
+
+.card--muted {
+  filter: saturate(0.6) brightness(0.58);
+  opacity: 0.75;
+}
+
+.hand--idle .card {
+  filter: brightness(0.82);
+}
+
+/* Le balancement d'une main au repos : à peine, et seulement si l'on bouge. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-mouvement='plein']:not([data-palier='bas']) .hand--idle .card > .card__art {
+    animation: carte-balance 5.2s ease-in-out infinite;
+  }
+}
+
+@keyframes carte-balance {
+  0%,
+  100% {
+    transform: rotate(-0.4deg);
+  }
+  50% {
+    transform: rotate(0.4deg) translateY(-1px);
+  }
+}
+
+/* ── Les plaques émaillées (boutons de la table) ─────────────────────────── */
+
+.plaque-bouton,
+.help-button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 50%;
+  background: #efe3c8;
+  color: #6e2328;
+  box-shadow:
+    inset 0 0 0 3px #6e2328,
+    inset 0 0 0 5px #efe3c8,
+    inset 0 0 0 6px rgb(110 35 40 / 0.35),
+    0 2px 2px rgb(0 0 0 / 0.5),
+    0 8px 14px rgb(0 0 0 / 0.35);
+  font-family: var(--font-serif);
+  transition:
+    transform 140ms ease,
+    filter 140ms ease;
+}
+
+.plaque-bouton:hover,
+.help-button:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.help-button:hover {
+  box-shadow:
+    inset 0 0 0 3px #6e2328,
+    inset 0 0 0 5px #efe3c8,
+    inset 0 0 0 6px rgb(110 35 40 / 0.35),
+    0 2px 2px rgb(0 0 0 / 0.5),
+    0 8px 14px rgb(0 0 0 / 0.35);
+}
+
+/* Le bouton de son du cadre commun porte sa propre pastille : on la peint. */
+.plaque-bouton.arcade-son,
+.plaque-bouton .arcade-son {
+  color: #6e2328;
+}
+
+/* ── Le carton de table (code d'invitation) ──────────────────────────────── */
+
+.carton-table {
+  background: #efe3c8;
+  color: #231c17;
+  padding: 0.35rem 0.7rem 0.3rem;
+  transform: rotate(-2deg);
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.45),
+    0 6px 10px rgb(0 0 0 / 0.3);
+  text-align: left;
+  line-height: 1.05;
+  transition: transform 140ms ease;
+}
+
+.carton-table:hover {
+  transform: rotate(-1deg) translateY(-1px);
+}
+
+.carton-table__titre {
+  display: block;
+  font: italic 500 11px/1 var(--font-sans);
+  color: #6e2328;
+}
+
+.carton-table__code {
+  display: block;
+  font: 700 17px/1.1 var(--font-sans);
+  letter-spacing: 0.16em;
+}
+
+/* ── L'ardoise du score ──────────────────────────────────────────────────── */
+
+.ardoise {
+  --k: clamp(0.8, calc(100vh / 900px), 1.3);
+  transform: rotate(-2.2deg);
+  transform-origin: 0 0;
+  padding: 9px;
+  background: repeating-linear-gradient(
+    91deg,
+    #6b4628 0 3px,
+    #5d3c21 3px 7px,
+    #77522f 7px 9px,
+    #62401f 9px 14px
+  );
+  box-shadow:
+    0 1px 1.5px rgb(0 0 0 / 0.6),
+    0 14px 26px rgb(0 0 0 / 0.45);
+}
+
+.ardoise__plaque {
+  min-width: 13rem;
+  padding: 0.55rem 1rem 0.5rem;
+  color: #ede6d6;
+  font-family: var(--font-chalk);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .9 0 0 0 0 .84 2.4 0 0 0 -1.55'/%3E%3C/filter%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .9 0 0 0 0 .86 1.1 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.5'/%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.35'/%3E%3C/svg%3E"),
+    var(--color-slate);
+}
+
+/* La craie : un léger flou de bord et une matière qui accroche. */
+.craie {
+  text-shadow:
+    0 0 1px rgb(237 230 214 / 0.55),
+    0.5px 0.5px 0 rgb(237 230 214 / 0.18);
+}
+
+.ardoise table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ardoise th,
+.ardoise td {
+  font-weight: 400;
+}
+
+.ardoise__col {
+  font-size: 13px;
+  opacity: 0.7;
+  text-align: right;
+  padding: 0 0 0 0.6rem;
+}
+
+.ardoise__equipe {
+  font-size: 21px;
+  text-align: left;
+}
+
+.ardoise__partie {
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ardoise__donne {
+  font-size: 18px;
+  text-align: right;
+  opacity: 0.78;
+  padding-left: 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ardoise tbody tr + tr > * {
+  border-top: 2px solid rgb(237 230 214 / 0.55);
+}
+
+.ardoise__pied {
+  margin-top: 0.15rem;
+  font-family: var(--font-chalk);
+  font-size: 15px;
+  color: rgb(237 230 214 / 0.78);
+  line-height: 1.25;
+}
+
+.ardoise__pied p {
+  color: inherit !important;
+  font-size: inherit !important;
+}
+
+.ardoise__pied span {
+  color: inherit !important;
+}
+
+/* L'antisèche, écrite à la craie plus petite sous le score. */
+.ardoise__antiseche {
+  margin-top: 0.4rem;
+  padding-top: 0.35rem;
+  border-top: 1px dashed rgb(237 230 214 / 0.35);
+  font-family: var(--font-chalk);
+  font-size: 13px;
+  line-height: 1.3;
+  color: rgb(237 230 214 / 0.82);
+}
+
+.ardoise__antiseche * {
+  font-family: inherit !important;
+}
+
+/* ── Le sous-bock de l'atout ─────────────────────────────────────────────── */
+
+.sous-bock {
+  position: relative;
+  width: 134px;
+  aspect-ratio: 1;
+  transform: rotate(7deg);
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.55)) drop-shadow(0 9px 12px rgb(0 0 0 / 0.35));
+}
+
+.sous-bock svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sous-bock__crayon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 68%;
+  text-align: center;
+  font: 15px/1 var(--font-chalk);
+  color: #4a4440;
+  transform: rotate(-6deg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 22%;
+}
+
+/* ── Le ticket du dernier pli ────────────────────────────────────────────── */
+
+.ticket {
+  background: #f3ecdb;
+  color: #231c17;
+  padding: 14px 12px 10px;
+  transform: rotate(-3deg);
+  font: 500 13px/1.2 var(--font-sans);
+  -webkit-mask:
+    linear-gradient(#000 0 0) 0 8px / 100% calc(100% - 8px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 0 0 / 10px 8px repeat-x;
+  mask:
+    linear-gradient(#000 0 0) 0 8px / 100% calc(100% - 8px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 0 0 / 10px 8px repeat-x;
+}
+
+/* Le masque coupe l'ombre portée : elle vit sur l'enveloppe. */
+.ticket-ombre {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(0 8px 10px rgb(0 0 0 / 0.3));
+}
+
+.ticket__entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-weight: 700;
+  border-bottom: 1px dashed #8a7f6c;
+  padding-bottom: 5px;
+  margin-bottom: 7px;
+}
+
+.ticket__entete h2 {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.ticket__points {
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket__pied {
+  margin-top: 7px;
+  font-style: italic;
+  min-height: 1.2em;
+}
+
+.ticket__vide {
+  color: #7d7262;
+  font-style: italic;
+}
+
+/* ── Les sièges : plaques émaillées et cartons de table ──────────────────── */
+
+.seat-plaque {
+  border-radius: 50%;
+  background: #efe3c8;
+  color: #6e2328;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  box-shadow:
+    inset 0 0 0 3px var(--plaque-equipe, #d9a441),
+    inset 0 0 0 5px #efe3c8,
+    inset 0 0 0 6px rgb(35 28 23 / 0.35),
+    0 2px 2px rgb(0 0 0 / 0.5),
+    0 8px 14px rgb(0 0 0 / 0.35);
+}
+
+.seat-plaque[data-equipe='nous'] {
+  --plaque-equipe: var(--color-us);
+}
+
+.seat-plaque[data-equipe='eux'] {
+  --plaque-equipe: var(--color-them);
+}
+
+.seat-plaque[data-tour='true'] {
+  background: #f6e7bf;
+}
+
+.seat-nom {
+  display: inline-block;
+  background: #efe3c8;
+  color: #231c17 !important;
+  padding: 3px 8px 2px;
+  transform: rotate(-1.5deg);
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.45),
+    0 4px 8px rgb(0 0 0 / 0.3);
+}
+
+[data-position='right'] .seat-nom {
+  transform: rotate(1.8deg);
+}
+
+.seat--turn .seat-nom {
+  background: #f8e9c0;
+  box-shadow:
+    0 0 0 2px var(--seat-accent),
+    0 4px 8px rgb(0 0 0 / 0.3);
+}
+
+/* Les jetons du siège : donneur, premier à parler, preneur, belote. */
+.seat-jeton {
+  background: #231c17 !important;
+  color: #efe3c8 !important;
+  font-family: var(--font-sans);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+}
+
+.seat-jeton--or {
+  background: #d9a441 !important;
+  color: #231c17 !important;
+}
+
+.seat-etiquette {
+  font-style: italic;
+  font-weight: 500 !important;
+  color: #f0d8a6 !important;
+}
+
+/* Le siège actif : la lumière, pas un aplat. */
+.seat--turn {
+  background: radial-gradient(closest-side, rgb(255 214 150 / 0.16), transparent);
+  box-shadow: none;
+}
+
+/* Le liseré du tour, à la couleur de la lampe. */
+.felt--my-turn::before {
+  box-shadow:
+    inset 0 0 0 2px rgb(243 207 122 / 0.45),
+    inset 0 0 120px -30px rgb(243 207 122 / 0.55);
+}
+
+/* ── L'accueil : dos de boîte ────────────────────────────────────────────── */
+
+.accueil {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem;
+  min-height: 100%;
+  padding: 3rem 4vw 3rem 10vw;
+}
+
+.plaque-emaillee {
+  position: relative;
+  justify-self: start;
+  transform: rotate(-1.4deg);
+  background: #efe3c8;
+  color: #6e2328;
+  padding: 1.25rem 2.1rem 1rem;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 5px #6e2328,
+    inset 0 0 0 9px #efe3c8,
+    inset 0 0 0 10px rgb(110 35 40 / 0.6),
+    0 2px 2px rgb(0 0 0 / 0.6),
+    0 22px 36px rgb(0 0 0 / 0.5);
+}
+
+/* L'éclat de l'émail, au coin : la plaque a vécu. */
+.plaque-emaillee::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  top: -3px;
+  width: 22px;
+  height: 13px;
+  background: #1b1512;
+  border-radius: 40% 60% 50% 50%;
+  clip-path: polygon(0 0, 100% 0, 80% 70%, 40% 100%, 10% 60%);
+}
+
+.plaque-emaillee__titre {
+  display: block;
+  font: clamp(54px, 7vw, 96px) / 0.95 var(--font-serif);
+  letter-spacing: -0.01em;
+}
+
+.plaque-emaillee__sous-titre {
+  display: block;
+  margin-top: 0.4rem;
+  font: italic 500 19px/1.3 var(--font-sans);
+  color: #231c17;
+}
+
+.menu-ardoise {
+  position: relative;
+  max-width: 30rem;
+  margin-top: 1.6rem;
+  padding: 1.3rem 1.75rem 1.4rem;
+  color: #ede6d6;
+  font-family: var(--font-chalk);
+  border: 11px solid #6b4628;
+  border-image: repeating-linear-gradient(91deg, #6b4628 0 3px, #5d3c21 3px 7px, #77522f 7px 9px) 11;
+  box-shadow:
+    0 2px 2px rgb(0 0 0 / 0.6),
+    0 22px 36px rgb(0 0 0 / 0.5);
+  transform: rotate(0.8deg);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .9 0 0 0 0 .84 2.4 0 0 0 -1.55'/%3E%3C/filter%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .9 0 0 0 0 .86 1.1 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.5'/%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.35'/%3E%3C/svg%3E"),
+    var(--color-slate);
+}
+
+.menu-ardoise__jour {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.menu-ardoise__plat {
+  margin-top: 0.15rem;
+  font-size: 17px;
+  color: rgb(237 230 214 / 0.75);
+}
+
+.menu-ardoise label,
+.menu-ardoise [role='group'] > span {
+  color: rgb(237 230 214 / 0.85) !important;
+  font-family: var(--font-chalk);
+  font-size: 19px !important;
+  letter-spacing: 0 !important;
+  font-weight: 400 !important;
+  text-transform: none;
+}
+
+.menu-ardoise input[type='text'],
+.menu-ardoise input:not([type]) {
+  background: none !important;
+  border: 0;
+  border-bottom: 2px dashed rgb(237 230 214 / 0.6);
+  border-radius: 0;
+  color: #fff7e6;
+  font: 700 24px var(--font-chalk);
+  padding: 4px 2px;
+}
+
+.menu-ardoise input::placeholder {
+  color: rgb(237 230 214 / 0.35);
+}
+
+/* Les choix de score, entourés à la craie. */
+.menu-ardoise .choix-craie {
+  background: none !important;
+  color: #ede6d6 !important;
+  font: 700 22px var(--font-chalk);
+  border-radius: 48% 52% 45% 55% / 55% 45% 52% 48%;
+}
+
+.menu-ardoise .choix-craie[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px #ede6d6;
+}
+
+.menu-ardoise .option-craie {
+  background: none !important;
+  padding-inline: 0;
+}
+
+.menu-ardoise .option-craie input {
+  accent-color: #d9a441;
+}
+
+.menu-ardoise .option-craie span {
+  color: rgb(237 230 214 / 0.8) !important;
+  font-family: var(--font-chalk);
+}
+
+.menu-ardoise .onglets-craie {
+  background: none !important;
+  gap: 1rem;
+  padding: 0;
+}
+
+.menu-ardoise .onglets-craie button {
+  font: 700 20px var(--font-chalk);
+  color: rgb(237 230 214 / 0.6);
+  background: none !important;
+  text-decoration: none;
+}
+
+.menu-ardoise .onglets-craie button[aria-pressed='true'] {
+  color: #ede6d6;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+}
+
+.bouton-ocre {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  background: #d9a441;
+  color: #231c17;
+  font: 26px/1 var(--font-serif);
+  padding: 16px 14px 13px;
+  border-radius: 4px;
+  box-shadow:
+    0 2px 0 #8d6420,
+    0 8px 14px rgb(0 0 0 / 0.35);
+  transition:
+    transform 140ms ease,
+    filter 140ms ease;
+}
+
+.bouton-ocre:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.bouton-ocre:disabled {
+  opacity: 0.5;
+}
+
+/* Le paquet posé sur le tapis, à droite de l'ardoise. */
+.accueil__paquet {
+  position: relative;
+  justify-self: center;
+  width: 170px;
+  height: 242px;
+}
+
+.accueil__paquet img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 6% / 4.3%;
+  box-shadow:
+    0 1px 1.5px rgb(0 0 0 / 0.55),
+    0 8px 16px rgb(0 0 0 / 0.4);
+}
+
+.accueil__lien {
+  margin-top: 1.1rem;
+}
+
+@media (max-width: 900px) {
+  .accueil {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.5rem 1rem 2rem;
+  }
+
+  .accueil__paquet {
+    display: none;
+  }
+
+  .plaque-emaillee__titre {
+    font-size: clamp(46px, 14vw, 72px);
+  }
+
+  .plaque-emaillee__sous-titre {
+    font-size: 16px;
+  }
+
+  .menu-ardoise {
+    padding: 1rem 1.1rem 1.2rem;
+  }
+}
+
+/* ── Le sélecteur de rendu, dans l'aide et sur l'accueil ─────────────────── */
+
+.rendu-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.rendu-pick {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  background: var(--color-surface-2);
+  color: var(--text-mid);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.rendu-pick[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--text-hi);
+}
+
+/* ── Mouvement réduit : on coupe le mouvement, pas la qualité ────────────── */
+
+[data-mouvement='reduit'] .card__ombre,
+[data-mouvement='reduit'] .decor__halo {
+  transition: none !important;
+}

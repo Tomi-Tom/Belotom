@@ -3,7 +3,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App.js';
+import { useFlights } from './anim/flight.js';
 import { applyZTokens } from './anim/tokens.js';
+import { qualite } from './lib/qualite/index.js';
 // Le cadre commun d'abord, la table ensuite : ses quatre variables sont
 // redéfinies dans `index.css`, qui doit donc passer après.
 import '@tombp/arcade/arcade.css';
@@ -11,6 +13,18 @@ import './styles/index.css';
 
 // La table des calques z, publiée en variables CSS avant le premier rendu.
 applyZTokens();
+
+/*
+ * Le palier de rendu : estimé tout de suite, mesuré une seconde et demie plus
+ * tard (le décor se cuit pendant ce temps), surveillé ensuite. Un changement
+ * décidé par l'automatique attend que la table soit calme : aucune carte en
+ * vol, aucun pli en train d'être ramassé.
+ */
+qualite({
+  estCalme: () =>
+    useFlights.getState().flights.length === 0 &&
+    document.querySelector('[data-collecting="true"]') === null,
+}).demarrer();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -4,7 +4,13 @@ const NAME_KEY = 'belotom.name';
 const TOKENS_KEY = 'belotom.tokens';
 const DECK_KEY = 'belotom.deck';
 
-export type DeckTheme = 'classic' | 'four';
+/**
+ * Le jeu de cartes. « Le Bistrot » est le jeu de la maison : un jeu
+ * publicitaire de café en quatre encres, figures du portrait de Paris (1853).
+ */
+export type DeckTheme = 'bistrot' | 'classic' | 'four';
+
+const THEMES: readonly DeckTheme[] = ['bistrot', 'classic', 'four'];
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -44,7 +50,8 @@ export function saveToken(code: string, token: string): void {
 }
 
 export function loadDeckTheme(): DeckTheme {
-  return read<DeckTheme>(DECK_KEY, 'classic');
+  const theme = read<DeckTheme>(DECK_KEY, 'bistrot');
+  return THEMES.includes(theme) ? theme : 'bistrot';
 }
 
 export function saveDeckTheme(theme: DeckTheme): void {

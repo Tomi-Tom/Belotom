@@ -1,81 +1,86 @@
 /*
- * Les trois polices de la table, en latin seulement.
+ * Les trois polices du Bistrot, en latin seulement.
  *
- * Les polices embarquées livraient vingt fichiers — latin, latin-ext, grec,
- * cyrillique, vietnamien, en woff et woff2 — pour une interface entièrement
- * française, et les mettaient dans le bundle. Google Fonts avec `subset=latin`
- * ne sert que ce qui se lit ici.
+ * Ultra pour les enseignes (la plaque émaillée, le tapis imprimé), Kalam pour
+ * la craie de l'ardoise et le crayon du sous-bock, Zilla Slab pour tout ce qui
+ * se lit : noms, libellés, tickets. Google Fonts avec `subset=latin` ne sert
+ * que ce qui se lit ici — les jeux embarqués livraient vingt fichiers.
  */
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&display=swap&subset=latin');
+@import url('https://fonts.googleapis.com/css2?family=Ultra&family=Kalam:wght@400;700&family=Zilla+Slab:ital,wght@0,500;0,600;0,700;1,500&display=swap&subset=latin');
 
 @import 'tailwindcss';
 @import './card.css';
 @import './table.css';
+@import './bistrot.css';
 
 @theme {
-  --font-sans: 'Bricolage Grotesque', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-serif: 'Instrument Serif', Georgia, serif;
-  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-sans: 'Zilla Slab', Georgia, 'Times New Roman', serif;
+  /* L'enseigne : la plaque émaillée, le tapis imprimé, les gros chiffres. */
+  --font-serif: 'Ultra', Georgia, serif;
+  /* Les chiffres qui changent : Zilla Slab en chiffres tabulaires (`.tnum`). */
+  --font-mono: 'Zilla Slab', Georgia, serif;
+  /* La craie et le crayon. */
+  --font-chalk: 'Kalam', 'Comic Sans MS', cursive;
 
   /*
-   * « La dernière table, après la fermeture. » Le café a fermé, la salle est
-   * éteinte, une suspension en laiton éclaire un feutre usé ; le score s'écrit
-   * à la craie sur l'ardoise du menu. Règle de contraste : tout ce qui se
-   * commande est du bois et du zinc, tout ce qui se joue est du papier sous la
-   * lampe — le contraste vit entre les deux zones, jamais à l'intérieur d'une.
+   * « Le Bistrot ». 18 h, un café de village : une suspension émaillée à
+   * 2 700 K au-dessus d'un tapis de belote publicitaire, le chêne ciré tout
+   * autour, le score à la craie. Cinq couleurs : chêne, tapis bordeaux,
+   * crème, ardoise, ocre — et les encres du jeu de cartes.
    */
-  --color-felt-900: #151a18; /* salle éteinte */
-  --color-felt-800: #1b211f;
-  --color-felt-700: #202824;
-  --color-felt-600: #28483c; /* feutre usé, sous la lampe */
-  --color-felt-500: #315949;
+  --color-felt-900: #120b07; /* la salle, dans l'ombre */
+  --color-felt-800: #1b100a;
+  --color-felt-700: #2a1a10;
+  --color-felt-600: #6e2328; /* tapis bordeaux */
+  --color-felt-500: #5b3a22; /* chêne ciré */
 
-  --color-surface-1: #10130f;
-  --color-surface-2: #1a1f19;
-  --color-surface-3: #232a23;
+  --color-surface-1: #1a110b;
+  --color-surface-2: #2a1c12;
+  --color-surface-3: #3b2819;
 
-  --color-ink-hi: #ede6d6; /* craie */
-  --color-ink-mid: #b9b2a2;
-  --color-ink-lo: #837c6f;
+  --color-ink-hi: #efe3c8; /* crème */
+  --color-ink-mid: #cdbb95;
+  --color-ink-lo: #9c8a6c;
 
-  --color-us: #e0a144; /* jeton d'ambre */
-  --color-them: #6e93a6; /* jeton d'ardoise */
-  --color-gold: #c98f3c; /* laiton chaud */
-  --color-ok: #6e93a6;
-  --color-danger: #b8332c; /* cerise du jeu — l'enseigne, pas un rouge d'erreur */
+  --color-us: #d9a441; /* ocre : nous */
+  --color-them: #c4513d; /* cerise : eux */
+  --color-gold: #d9a441;
+  --color-ok: #8fae7a;
+  --color-danger: #b3302a; /* le rouge des cartes, pas un rouge d'erreur */
+  --color-slate: #2c3230; /* ardoise */
 
   /*
-   * L'alerte, distincte de la cerise. Sans elle, un message d'erreur aurait
-   * exactement la couleur d'un pique de cœur posé sur le tapis : le rouge le
-   * plus voyant de l'écran ne dirait plus rien. Celui-ci est plus clair et
-   * plus saturé — il ne peut pas passer pour une carte.
+   * L'alerte, distincte du rouge des cartes : sans elle, un message d'erreur
+   * aurait la couleur d'un cœur posé sur le tapis.
    */
   --color-error: #e0584c;
 
-  --color-suit-red: #b8332c;
-  --color-suit-black: #151a18;
-  --color-suit-green: #28483c;
-  --color-suit-blue: #6e93a6;
+  --color-suit-red: #b3302a;
+  --color-suit-black: #231c17;
+  --color-suit-green: #3d6a3a;
+  --color-suit-blue: #2f4a68;
 }
 
 :root {
   color-scheme: dark;
 
-  --text-hi: #ede6d6;
-  --text-mid: #b9b2a2;
-  --text-lo: #837c6f;
-  --border-subtle: rgb(237 230 214 / 0.09);
-  --border-strong: rgb(237 230 214 / 0.18);
-  --surface-glass: rgb(16 19 15 / 0.72);
+  --text-hi: #efe3c8;
+  --text-mid: #cdbb95;
+  --text-lo: #a8957a;
+  --border-subtle: rgb(239 227 200 / 0.1);
+  --border-strong: rgb(239 227 200 / 0.22);
+  --surface-glass: rgb(26 17 11 / 0.84);
 
-  --gold: #c98f3c;
-  --gold-soft: rgb(201 143 60 / 0.22);
-  --playable: #6e93a6;
-  --playable-glow: rgb(110 147 166 / 0.5);
+  --gold: #d9a441;
+  --gold-soft: rgb(217 164 65 / 0.24);
+  /* Jouable : la lumière chaude de la lampe sur le bord de la carte. */
+  --playable: #f3dca4;
+  --playable-glow: rgb(255 214 150 / 0.5);
 
-  --shadow-card: 0 1px 2px rgb(4 5 3 / 0.28), 0 6px 14px -6px rgb(4 5 3 / 0.45);
-  --shadow-card-lift: 0 6px 10px rgb(4 5 3 / 0.3), 0 22px 40px -12px rgb(4 5 3 / 0.62);
-  --shadow-panel: 0 2px 4px rgb(0 0 0 / 0.25), 0 18px 40px -20px rgb(0 0 0 / 0.7);
+  /* Ombres teintées de la salle, jamais noires : la lampe est à 2 700 K. */
+  --shadow-card: 0 1px 1.5px rgb(20 8 3 / 0.55), 0 6px 14px -6px rgb(25 10 4 / 0.5);
+  --shadow-card-lift: 0 6px 10px rgb(20 8 3 / 0.32), 0 22px 40px -12px rgb(25 10 4 / 0.62);
+  --shadow-panel: 0 2px 3px rgb(0 0 0 / 0.35), 0 18px 40px -20px rgb(0 0 0 / 0.7);
 
   /* Largeur de référence d'une carte ; surchargée par contexte. */
   --card-w: 104px;
@@ -172,41 +177,26 @@ textarea {
 }
 
 /*
- * Le grain du feutre est une couche du fond, peinte une fois. Il vivait dans
- * un calque plein écran en `mix-blend-mode: overlay`, que le navigateur
- * recomposait à chaque image où une carte bougeait au-dessus — le premier
- * poste de dépense pendant la distribution. À 3,5 % en mélange normal, il se
- * lit pareil.
+ * Les écrans sont posés sur la table : le décor du Bistrot (`decor/Decor.tsx`)
+ * vit dessous, peint une fois, et le « feutre » d'un écran le laisse voir.
  */
 .felt {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E"),
-    radial-gradient(
-      120% 82% at 50% 34%,
-      var(--color-felt-500) 0%,
-      var(--color-felt-700) 42%,
-      var(--color-felt-800) 72%,
-      var(--color-felt-900) 100%
-    ),
-    var(--color-felt-700);
-  box-shadow: inset 0 0 140px rgb(0 0 0 / 0.55);
+  background: transparent;
 }
 
 /*
- * Le verre des panneaux. Le flou d'arrière-plan (`backdrop-filter`) se payait
- * sur cinq à huit panneaux à chaque image d'une carte en vol, pour un fond
- * déjà opaque aux trois quarts : on ne le voyait presque pas, on le payait
- * toujours. Il reste sur les grands écrans à pointeur fin, en plus léger.
+ * Les panneaux : bois sombre ciré, bord crème. Le flou d'arrière-plan
+ * (`backdrop-filter`) se payait sur cinq à huit panneaux à chaque image d'une
+ * carte en vol, pour un fond déjà presque opaque : il n'y est plus.
  */
 .glass {
-  background: var(--surface-glass);
-  border: 1px solid var(--border-subtle);
-}
-
-@media (min-width: 1100px) and (hover: hover) {
-  .glass {
-    backdrop-filter: blur(6px);
-  }
+  background:
+    linear-gradient(rgb(255 236 200 / 0.04), transparent 40%),
+    rgb(30 19 11 / 0.9);
+  border: 1px solid rgb(239 227 200 / 0.12);
+  box-shadow:
+    0 1px 1.5px rgb(0 0 0 / 0.55),
+    0 14px 26px -8px rgb(0 0 0 / 0.5);
 }
 
 .sr-only {

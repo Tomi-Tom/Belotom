@@ -5,6 +5,7 @@ import { DECK, type SyncPayload } from '@belotom/engine';
 
 import { Z } from './anim/tokens.js';
 import { FlightLayer } from './components/FlightLayer.js';
+import { Decor } from './decor/Decor.js';
 import { Announcements, Notices, Spotlights } from './components/Overlays.js';
 import { SeatBubbles } from './components/SeatBubbles.js';
 import { joinRoom } from './lib/actions.js';
@@ -51,6 +52,9 @@ export function App() {
 
   useEffect(() => {
     preloadDeck(deckTheme, DECK);
+    // La feuille de style adapte la carte au jeu : le Bistrot dessine ses
+    // index dans l'image, il faut masquer ceux du HTML.
+    document.documentElement.dataset.deck = deckTheme;
   }, [deckTheme]);
 
   useEffect(() => {
@@ -151,6 +155,8 @@ export function App() {
 
   return (
     <div className="relative h-full">
+      {/* La table de chêne, le tapis et la lampe, sous tous les écrans. */}
+      <Decor />
       {/*
         Le rideau de la collection, en deux moitiés : le hub écrase le tube en
         un point, chaque jeu le rouvre à l'inverse. Le point est celui du lien

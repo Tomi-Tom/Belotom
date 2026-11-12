@@ -11,12 +11,13 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-describe('typographie « dernière table »', () => {
+describe('typographie « Le Bistrot »', () => {
   it('charge les trois polices retenues, en latin seulement', () => {
     const css = readFileSync(join(process.cwd(), 'src/styles/index.css'), 'utf8');
-    expect(css).toContain('Bricolage+Grotesque');
-    expect(css).toContain('Instrument+Serif');
-    expect(css).toContain('DM+Mono');
+    // Ultra pour les enseignes, Kalam pour la craie, Zilla Slab pour le texte.
+    expect(css).toContain('family=Ultra');
+    expect(css).toContain('family=Kalam');
+    expect(css).toContain('family=Zilla+Slab');
     expect(css).toContain('subset=latin');
     expect(css).not.toContain('@fontsource');
   });
