@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { sortHand, suitOf, type Card as CardId, type Suit } from '@belotom/engine';
 
-import { DEAL, DEAL_DURATION_MS, REFUSAL_SHAKE_MS } from '../anim/tokens.js';
+import { DEAL, DEAL_DURATION_MS, REFUSAL_SHAKE_MS, Z, zHandCard } from '../anim/tokens.js';
 import { CLEAR_MS, cardTransition } from '../lib/handAnimation.js';
 import { fanTransform } from '../lib/layout.js';
 import { claque, verre } from '../audio/bruitages.js';
@@ -262,7 +262,7 @@ export function Hand({
                 marginInline: -offset / 2,
                 // La carte levée passe devant toutes ses voisines, y compris
                 // celles qui viennent après elle dans l'éventail.
-                zIndex: isArmed ? 60 : 10 + index,
+                zIndex: isArmed ? Z.held : zHandCard(index),
                 transformOrigin: '50% 130%',
               }}
               // Chaque carte arrive du paquet, posée au centre du tapis, et
@@ -291,7 +291,7 @@ export function Hand({
               }
               // Aucune sortie : la carte jouée doit voyager vers le centre par
               // son `layoutId`, pas s'effacer sur place.
-              whileHover={isPlayable ? { y: lift - 22, scale: 1.04, zIndex: 40 } : undefined}
+              whileHover={isPlayable ? { y: lift - 22, scale: 1.04, zIndex: Z.hovered } : undefined}
               transition={cardTransition({ clearing, dealing }, index, dealOrder)}
             />
           );

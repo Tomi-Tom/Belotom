@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { nextSeat, suitOf, type RoomView, type Seat, type Suit } from '@belotom/engine';
 
+import { Z } from '../anim/tokens.js';
 import { BiddingPanel } from '../components/BiddingPanel.js';
 import { Hand } from '../components/Hand.js';
 import { Hud } from '../components/Hud.js';
@@ -202,7 +203,9 @@ export function Table({ room }: { room: RoomView }) {
           }`,
         }}
       >
-        <div style={{ gridArea: '1 / 2 / 2 / 3' }}>{seatPanel(seatOf('top'))}</div>
+        <div className="relative" style={{ gridArea: '1 / 2 / 2 / 3', zIndex: Z.opponentHands }}>
+          {seatPanel(seatOf('top'))}
+        </div>
 
         {/* L'encart du dernier pli vit dans la colonne de gauche, au-dessus du
             siège : assez près du tapis pour comparer d'un coup d'oeil, sans
@@ -211,8 +214,14 @@ export function Table({ room }: { room: RoomView }) {
           style={{ gridArea: '1 / 1 / 3 / 2' }}
           className="flex h-full w-full flex-col justify-center gap-5"
         >
-          {!metrics.compact && lastTrickPanel}
-          {seatPanel(seatOf('left'))}
+          {!metrics.compact && (
+            <div className="relative" style={{ zIndex: Z.hud }}>
+              {lastTrickPanel}
+            </div>
+          )}
+          <div className="relative" style={{ zIndex: Z.opponentHands }}>
+            {seatPanel(seatOf('left'))}
+          </div>
         </div>
 
         {/* Marque à droite, dernier pli à gauche : les deux surfaces qu'on
@@ -221,13 +230,19 @@ export function Table({ room }: { room: RoomView }) {
           style={{ gridArea: '1 / 3 / 3 / 4' }}
           className="flex h-full w-full flex-col justify-center gap-5"
         >
-          {!metrics.compact && <Scoreboard game={game} compact={false} />}
-          {seatPanel(seatOf('right'))}
+          {!metrics.compact && (
+            <div className="relative" style={{ zIndex: Z.hud }}>
+              <Scoreboard game={game} compact={false} />
+            </div>
+          )}
+          <div className="relative" style={{ zIndex: Z.opponentHands }}>
+            {seatPanel(seatOf('right'))}
+          </div>
         </div>
 
         <div
           ref={trickCellRef}
-          style={{ gridArea: '2 / 2 / 3 / 3' }}
+          style={{ gridArea: '2 / 2 / 3 / 3', zIndex: Z.trick }}
           className="relative grid place-items-center"
         >
           {/* L'antisèche descend dans le jeu les trois premières donnes : c'est
@@ -259,7 +274,8 @@ export function Table({ room }: { room: RoomView }) {
               {deal.phase === 'bidding' && (
                 <motion.div
                   key="bidding"
-                  className="absolute inset-0 z-90 grid place-items-center"
+                  className="absolute inset-0 grid place-items-center"
+                  style={{ zIndex: Z.hud }}
                 >
                   {biddingPanel}
                 </motion.div>
@@ -285,7 +301,8 @@ export function Table({ room }: { room: RoomView }) {
             {deal.phase === 'bidding' && (
               <motion.div
                 key="bidding-compact"
-                className="absolute inset-0 z-90 grid place-items-center px-1"
+                className="absolute inset-0 grid place-items-center px-1"
+                style={{ zIndex: Z.hud }}
               >
                 {biddingPanel}
               </motion.div>
@@ -294,7 +311,10 @@ export function Table({ room }: { room: RoomView }) {
         )}
       </main>
 
-      <footer className="safe-bottom safe-x relative z-60 flex shrink-0 flex-col items-center">
+      <footer
+        className="safe-bottom safe-x relative flex shrink-0 flex-col items-center"
+        style={{ zIndex: Z.myHand }}
+      >
         <TurnBanner
           turn={deal.turn}
           mySeat={mySeat}

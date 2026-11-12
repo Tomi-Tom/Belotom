@@ -91,6 +91,78 @@ export const HOLD = {
   belote: 1100,
 } as const;
 
+/**
+ * L'axe z, en une seule table.
+ *
+ * Chaque chose posée sur la table a une hauteur, et cette hauteur se lit
+ * ici, nulle part ailleurs : un `z-index` écrit « au jugé » dans un composant
+ * finit toujours par passer sous un autre écrit au jugé ailleurs. L'ordre est
+ * celui d'une vraie table, du feutre vers l'oeil :
+ *
+ *   tapis < tas de plis < cartes du pli (par ordre de pose) < mains adverses
+ *   < ma main < carte survolée < carte tenue < objets du HUD < cartes en vol
+ *   < bulles d'annonce < fenêtres < messages système < aide.
+ *
+ * La couche de vol vient juste au-dessus du HUD : une carte qui voyage est
+ * tenue en l'air, au-dessus de tout ce qui est posé, et elle doit pouvoir
+ * atterrir *dans* un objet du HUD (l'encart du dernier pli) sans passer sous
+ * son fond. Elle reste sous les bulles et les fenêtres, qui parlent au joueur.
+ *
+ * Les valeurs vivent aussi en CSS, sous la forme `--z-<nom>` (voir
+ * `applyZTokens`) : la feuille de style lit la même table que le code.
+ */
+export const Z = {
+  /** Le feutre et ce qui y est imprimé : filigrane d'atout, liseré du tour. */
+  table: 0,
+  /** Les plis déjà ramassés, en tas devant leur équipe. */
+  trickPile: 10,
+  /** Première carte du pli ; les suivantes s'empilent par ordre de pose. */
+  trick: 20,
+  /** Les dos des adversaires, et leurs sièges. */
+  opponentHands: 30,
+  /** Ma main, mon siège et le bandeau du tour. */
+  myHand: 40,
+  /** La carte qu'on survole, au-dessus de ses voisines. */
+  hovered: 50,
+  /** La carte levée au doigt, en attente de son second appui. */
+  held: 60,
+  /** Score, atout, dernier pli, panneau d'enchères : les objets qu'on consulte. */
+  hud: 70,
+  /** Toute carte en trajet : jouée, ramassée, distribuée. */
+  flight: 75,
+  /** Ce qu'un joueur dit : « Passe », « Je prends », « Belote ! », la prise. */
+  bubbles: 80,
+  /** Fin de donne, fin de partie, pause : ce qui interrompt la table. */
+  modals: 100,
+  /** Messages système et état de la connexion. */
+  system: 110,
+  /** L'aide, qu'on ouvre précisément devant une question posée. */
+  help: 120,
+  /** « Tournez le téléphone » : tant qu'il est là, rien d'autre ne compte. */
+  rotate: 130,
+} as const;
+
+export type ZLayer = keyof typeof Z;
+
+/** Hauteur de la n-ième carte posée dans le pli : la dernière est au-dessus. */
+export const zTrickCard = (order: number): number => Z.trick + order;
+
+/** Hauteur d'une carte de ma main selon son rang dans l'éventail. */
+export const zHandCard = (index: number): number => Z.myHand + 1 + index;
+
+/** Le nom CSS d'un calque : `--z-myHand` pour `Z.myHand`. */
+export const zVar = (layer: ZLayer): string => `--z-${layer}`;
+
+/**
+ * Publie la table en variables CSS sur l'élément racine, pour que la feuille
+ * de style n'ait jamais à recopier un nombre.
+ */
+export function applyZTokens(root: HTMLElement = document.documentElement): void {
+  for (const [layer, value] of Object.entries(Z)) {
+    root.style.setProperty(zVar(layer as ZLayer), String(value));
+  }
+}
+
 /** Durée du tressautement d'une carte refusée, en millisecondes. */
 export const REFUSAL_SHAKE_MS = 420;
 

@@ -87,6 +87,9 @@
     border-end-end-radius: 0;
     background: linear-gradient(90deg, var(--gold), #e6c65a);
     pointer-events: none;
+    /* Ordre interne à la carte (bandeau devant l'illustration) : il ne sort
+       pas de la carte, qui a son propre contexte, et n'a rien à faire dans la
+       table des calques. */
     z-index: 2;
   }
 

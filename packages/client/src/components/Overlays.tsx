@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { teamOf, type DealResult, type GameView, type RoomView, type TeamId } from '@belotom/engine';
 import { EcranFin, LienArcade } from '@tombp/arcade';
 
-import { ANNOUNCEMENT_MS, NOTICE_MS, SPOTLIGHT_MS, SPRING } from '../anim/tokens.js';
+import { ANNOUNCEMENT_MS, NOTICE_MS, SPOTLIGHT_MS, SPRING, Z } from '../anim/tokens.js';
 import { capot } from '../audio/bruitages.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
@@ -399,11 +399,14 @@ function Backdrop({ children, sombre = false }: { children: React.ReactNode; som
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="absolute inset-0 z-100 grid place-items-center p-4"
+      className="absolute inset-0 grid place-items-center p-4"
       data-capot={sombre ? 'true' : undefined}
       /* La salle baisse d'un cran au capot : c'est la seule fois où le fond
          change de densité, et c'est ce qui fait qu'on lève les yeux. */
-      style={{ background: sombre ? 'rgb(3 12 10 / 0.82)' : 'rgb(3 12 10 / 0.68)' }}
+      style={{
+        zIndex: Z.modals,
+        background: sombre ? 'rgb(3 12 10 / 0.82)' : 'rgb(3 12 10 / 0.68)',
+      }}
     >
       {children}
     </motion.div>
@@ -434,7 +437,8 @@ export function Spotlights() {
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-[38%] z-90 flex justify-center"
+      className="pointer-events-none absolute inset-x-0 top-[38%] flex justify-center"
+      style={{ zIndex: Z.bubbles }}
       role="status"
       aria-live="polite"
     >
@@ -494,7 +498,8 @@ export function Announcements() {
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-[30%] z-80 flex flex-col items-center gap-2"
+      className="pointer-events-none absolute inset-x-0 top-[30%] flex flex-col items-center gap-2"
+      style={{ zIndex: Z.bubbles }}
       role="status"
       aria-live="polite"
     >
@@ -540,7 +545,8 @@ export function Notices() {
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 bottom-4 z-110 flex flex-col items-center gap-2"
+      className="pointer-events-none absolute inset-x-0 bottom-4 flex flex-col items-center gap-2"
+      style={{ zIndex: Z.system }}
       role="status"
       aria-live="polite"
     >

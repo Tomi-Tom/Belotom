@@ -103,16 +103,16 @@ export function LastTrick({
           </motion.p>
         ) : (
           <motion.div key={trick.index} className="relative mx-auto" style={box}>
-            {trick.cards.map((played, index) => {
+            {/* La carte gagnante est écrite en dernier : l'ordre du DOM la
+                pose au-dessus des trois autres, sans z-index à elle. */}
+            {[...trick.cards]
+              .sort((a, b) => Number(a.seat === trick.winner) - Number(b.seat === trick.winner))
+              .map((played) => {
               const won = played.seat === trick.winner;
               const offset = offsetFor(positionOf(played.seat, mySeat));
               const name = players.find((player) => player.seat === played.seat)?.name ?? '';
               return (
-                <div
-                  key={played.card}
-                  className="absolute inset-0 grid place-items-center"
-                  style={{ zIndex: won ? 10 : index }}
-                >
+                <div key={played.card} className="absolute inset-0 grid place-items-center">
                   <Card
                     layoutId={`${dealKey}:${played.card}`}
                     card={played.card}

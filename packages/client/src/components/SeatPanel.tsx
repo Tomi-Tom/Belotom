@@ -270,6 +270,9 @@ export function SeatPanel({
     top: { x: 0, y: backWidth * DEAL.travel },
     bottom: { x: 0, y: -backWidth * DEAL.travel },
   }[position];
+  // Aucun z-index dans la pile : les dos sont des frères positionnés, l'ordre du
+  // DOM suffit à poser chacun sur le précédent, et la pastille du nombre de
+  // cartes, écrite après eux, passe au-dessus de tous.
   const backs = (
     <div className="relative">
       <div className={vertical ? 'flex flex-col items-center' : 'flex items-end'} aria-hidden>
@@ -288,7 +291,6 @@ export function SeatPanel({
               style={{
                 marginTop: vertical && index > 0 ? -backWidth * 1.12 : 0,
                 marginLeft: !vertical && index > 0 ? -backWidth * 0.6 : 0,
-                zIndex: index,
                 rotate: spread,
               }}
               initial={{ opacity: 0, scale: 0.62, x: from.x, y: from.y }}
@@ -301,7 +303,7 @@ export function SeatPanel({
       {cardCount > 0 && (
         <span
           className="tnum absolute -right-1 -bottom-1 grid size-[22px] place-items-center rounded-full text-[12px] font-bold"
-          style={{ background: 'var(--color-surface-1)', color: 'var(--text-hi)', zIndex: 10 }}
+          style={{ background: 'var(--color-surface-1)', color: 'var(--text-hi)' }}
           aria-label={`${cardCount} cartes en main`}
         >
           {cardCount}
