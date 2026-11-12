@@ -21,7 +21,16 @@ export function partnerOf(seat: Seat): Seat {
   return ((seat + 2) % 4) as Seat;
 }
 
-/** Le jeu tourne dans le sens anti-horaire : le siège n + 1 est le voisin de droite. */
+/**
+ * Siège suivant dans l'ordre de jeu : la parole, le service et le jeu
+ * enchaînent 0 → 1 → 2 → 3.
+ *
+ * Belotom tourne dans le sens des aiguilles d'une montre : le siège n + 1 est
+ * le voisin **de gauche** du siège n, c'est le joueur de gauche qui joue après
+ * vous. Choix assumé (D1 de `docs/RULES.md`), contraire à la règle FFB qui est
+ * anti-horaire. Le moteur ignore l'écran ; c'est `lib/layout.ts`, côté client,
+ * qui place ce siège à gauche.
+ */
 export function nextSeat(seat: Seat): Seat {
   return ((seat + 1) % 4) as Seat;
 }

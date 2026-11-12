@@ -14,7 +14,7 @@
 
 | Notation | Signification |
 |---|---|
-| `P0, P1, P2, P3` | Les 4 sièges, **dans l'ordre de jeu** (anti-horaire). `P1` est le voisin **de droite** de `P0`. |
+| `P0, P1, P2, P3` | Les 4 sièges, **dans l'ordre de jeu** (sens horaire, D1). `P1` est le voisin **de gauche** de `P0`. |
 | Équipes | `{P0, P2}` contre `{P1, P3}` (les partenaires se font face). |
 | Donneur | Par convention dans les exemples : `P3`. Donc le **premier à parler et le premier à entamer est `P0`**. |
 | Couleurs | `♠` pique, `♥` cœur, `♦` carreau, `♣` trèfle |
@@ -28,18 +28,18 @@
 
 | # | Sujet | **Règle retenue** | Justification courte |
 |---|---|---|---|
-| D1 | Sens du jeu | **Horaire** à l'écran (voir la note ci-dessous ; la spec d'origine retenait l'anti-horaire) | Règlement FFB §3.4 / §5.1 ; Pagat « the direction of deal, bidding and play is anti-clockwise ». Le sens horaire est une variante répandue mais non officielle. |
+| D1 | Sens du jeu | **Horaire** : c'est le joueur de **gauche** qui joue après soi. **Choix assumé**, contraire à la règle FFB (voir la note ci-dessous) | Règlement FFB §3.4 / §5.1 et Pagat (« the direction of deal, bidding and play is anti-clockwise ») : le sens officiel est **anti-horaire**. Le sens horaire est une variante répandue mais non officielle, retenue ici par choix. |
 | D2 | Mélange | **Obligatoire** avant chaque donne (RNG cryptographique côté serveur) | FFB §3.2 : le mélange est OBLIGATOIRE (lutte anti-triche). La tradition « on ne bat pas les cartes » est explicitement abandonnée. |
 | D3 | Coupe | Effectuée par le joueur **à gauche du donneur**, min. 3 cartes de chaque côté | FFB §3.3. En ligne : purement cosmétique, à simuler ou omettre. |
-| D4 | Rotation du donneur | Le donneur suivant est le joueur **à la droite** du donneur actuel | FFB §4.2 / regles-du-jeu.net. Cohérent avec le sens anti-horaire. |
+| D4 | Rotation du donneur | Le donneur suivant est le joueur **à la gauche** du donneur actuel (le suivant dans l'ordre de jeu) | FFB §4.2 / regles-du-jeu.net (à droite chez eux, sens anti-horaire) ; transposé au sens horaire (D1). |
 | D5 | Séquence de distribution | 5 cartes chacun en **3+2 ou 2+3** (paramètre figé à **3 puis 2**), puis retourne posée face visible sur le talon | FFB §3.4 (les deux ordres sont légaux ; on en fige un pour le déterminisme). |
-| D6 | Complément après la prise | Le **preneur reçoit la retourne + 2 cartes**, les **3 autres joueurs 3 cartes**, distribution en commençant par le joueur à droite du donneur | FFB §3.5. Chacun a alors 8 cartes et le talon est **entièrement épuisé** (4 × 8 = 32). |
-| D7 | Qui parle en premier | Le joueur **à droite du donneur** (`P0`) | FFB §4.1 |
-| D8 | Qui entame le 1er pli | Le joueur **à droite du donneur** (`P0`), **quel que soit le preneur** | FFB §5.1. Piège d'implémentation classique : ce n'est **pas** le preneur. |
+| D6 | Complément après la prise | Le **preneur reçoit la retourne + 2 cartes**, les **3 autres joueurs 3 cartes**, distribution en commençant par le joueur à gauche du donneur | FFB §3.5. Chacun a alors 8 cartes et le talon est **entièrement épuisé** (4 × 8 = 32). |
+| D7 | Qui parle en premier | Le joueur **à gauche du donneur** (`P0`), le suivant dans l'ordre de jeu | FFB §4.1 (à droite, sens anti-horaire), transposé (D1) |
+| D8 | Qui entame le 1er pli | Le joueur **à gauche du donneur** (`P0`), **quel que soit le preneur** | FFB §5.1. Piège d'implémentation classique : ce n'est **pas** le preneur. |
 | D9 | 1er tour d'enchères | Prise possible **uniquement à la couleur de la retourne** ; pas de surenchère, la première prise clôt les enchères | FFB §4.1 |
 | D10 | 2e tour d'enchères | Prise à **n'importe quelle couleur SAUF celle de la retourne** | FFB §4.2 ; belote.cafe ; bordeauxgames. Variante minoritaire : autoriser la retourne au 2e tour → **rejetée**. |
 | D11 | La retourne au 2e tour | Le preneur **ramasse toujours la retourne**, y compris au 2e tour, **même si elle n'est pas de la couleur d'atout** | FFB §3.5 ; Pagat : « the taker is given the turn-up card (whether it is a trump or not) ». |
-| D12 | Tout le monde passe 2 fois | **Donne annulée**, aucun point marqué, redistribution par le joueur **à droite du donneur** | FFB §4.2 |
+| D12 | Tout le monde passe 2 fois | **Donne annulée**, aucun point marqué, redistribution par le joueur **à gauche du donneur** | FFB §4.2 |
 | D13 | Ordre/valeurs atout | `V(20) > 9(14) > A(11) > 10(10) > R(4) > D(3) > 8(0) > 7(0)` = 62 pts | FFB §6 — **confirmé** |
 | D14 | Ordre/valeurs hors atout | `A(11) > 10(10) > R(4) > D(3) > V(2) > 9(0) > 8(0) > 7(0)` = 30 pts | FFB §6 — **confirmé** |
 | D15 | Total des points | 62 + 3×30 = **152** en cartes, **+10 de der = 162** ; **252** en cas de capot (10 de der → 100) | FFB §9 — **confirmé** |
@@ -48,12 +48,12 @@
 | D18 | Couper | **Obligatoire** si l'on ne peut pas fournir **et** que le partenaire n'est pas maître (ou n'a pas encore joué) **et** que l'on possède de l'atout | FFB §5.2.2.1 |
 | D19 | Exception « partenaire maître » | Si le partenaire est **actuellement maître** (à la couleur **ou** par une coupe), on est **totalement libre** : n'importe quelle carte, y compris un petit atout alors qu'on en a un gros | FFB §5.2.2.3 ; shua.fr ; Pagat. **Ne s'applique jamais quand l'atout est la couleur demandée** (cf. D17). |
 | D20 | Surcouper | **Obligatoire** si un adversaire a coupé et que l'on peut le surmonter | FFB §5.2.2.2 |
-| D21 | Sous-couper (« pisser ») | **Obligatoire** : si un adversaire a coupé, qu'on n'a pas la couleur demandée et qu'on ne peut pas surcouper, **on doit jouer un atout inférieur** | FFB règlement principal §VI-4 (« il est obligatoire de couper également… même si l'on est incapable de surmonter son atout ») + FFB PDF §5.2.2.2. Variante « on peut se défausser » (shua.fr, Wikipédia, jeu-belote.fr) → **rejetée** par défaut, exposée en option `allowDiscardInsteadOfUndertrump`. |
+| D21 | Sous-couper (« pisser ») | **Obligatoire** : si un adversaire a coupé, qu'on n'a pas la couleur demandée et qu'on ne peut pas surcouper, **on doit jouer un atout inférieur** | FFB règlement principal §VI-4 (« il est obligatoire de couper également… même si l'on est incapable de surmonter son atout ») + FFB PDF §5.2.2.2. Variante « on peut se défausser » (shua.fr, Wikipédia, jeu-belote.fr) → **rejetée**. Option `allowDiscardInsteadOfUndertrump` envisagée, **non implémentée** (voir §14). |
 | D22 | Joueur n'ayant plus que de l'atout | Aucune règle spéciale : l'arbre de décision s'applique tel quel. Si le partenaire est maître, il peut jeter **n'importe lequel** de ses atouts (y compris le plus faible). | Conséquence directe de D19 ; shua.fr le donne explicitement comme « le cas le plus litigieux ». |
 | D23 | Belote-Rebelote | R + D d'atout **dans la même main** = 20 pts, annoncés en jouant la 1re puis la 2e de ces cartes. **Imprenable** (acquis même en cas de chute ou de capot subi). | FFB §7 |
 | D24 | Annonce Belote en ligne | **Automatique** (détection serveur, pas d'action utilisateur requise, pas d'oubli possible) | Les 32 cartes sont toujours jouées : les deux cartes sortent forcément. La règle de l'oubli n'a de sens qu'en présentiel. |
 | D25 | Ordre R avant D | **Libre** (indifféremment Dame ou Roi en premier) | FFB §7. Variante « le Roi d'abord » → rejetée. |
-| D26 | Annonces (tierce/50/100/carré) | **Désactivées par défaut** (`declarations: false`), implémentées comme option de table | FFB PDF §8 : « La belote classique se joue **sans annonces** ». Elles font partie de la belote « de comptoir » / avec annonces. Recommandation grand public : OFF par défaut. |
+| D26 | Annonces (tierce/50/100/carré) | **Non implémentées** (une option de table reste envisageable, voir §14) | FFB PDF §8 : « La belote classique se joue **sans annonces** ». Elles font partie de la belote « de comptoir » / avec annonces. Recommandation grand public : OFF par défaut. |
 | D27 | Ordre des cartes pour les suites | Ordre **naturel** `7 < 8 < 9 < 10 < V < D < R < A` (**pas** l'ordre belote) | FFB §VII-A ; Pagat ; regles-du-jeu.net. Une tierce `D-R-A` est valide, `9-10-V` aussi. |
 | D28 | Classement des annonces | `carré V (200)` > `carré 9 (150)` > `carré A/10/R/D (100)` > `cent (100)` > `cinquante (50)` > `tierce (20)` — **un carré à 100 bat un cent** | FFB §VII-A (« Un carré de 100 points est plus fort qu'un cent ») |
 | D29 | Comptabilisation des annonces | **Seule l'équipe détenant la meilleure annonce marque, et elle marque TOUTES ses annonces** (les deux partenaires) | FFB §VII-C ; Pagat ; belote-rebelote.fr |
@@ -63,7 +63,7 @@
 | D33 | Litige (81-81, 91-91…) | La **défense marque son total**. Les points des preneurs (hors belote) sont **remis en jeu** dans une cagnotte, attribuée à l'équipe qui **gagne la donne suivante** (contrat réussi → preneurs ; chute → défense). La cagnotte s'accumule si litiges successifs. | FFB PDF §10.1.3 + §V. Le sort de la belote en litige n'est pas explicité par la FFB → **décision** : imprenable, marquée immédiatement (cohérent avec la chute). |
 | D34 | Capot | 8 plis pour la même équipe → le 10 de der vaut **100** ; l'équipe capot marque **252** (+ annonces des deux camps), l'équipe capotée marque **0 sauf sa belote** | FFB §V / PDF §9.2. Vaut **dans les deux sens** (capot du preneur comme capot de la défense). |
 | D35 | Capot de la défense | La défense a fait les 8 plis → **chute + capot** : défense **252** (+ toutes annonces), preneurs **0 sauf belote** | FFB (la règle du capot ne distingue pas les camps) |
-| D36 | Fin de partie | Premier camp à **atteindre ou dépasser 1000** points (valeur par défaut, configurable : 501 / 1000 / 2000) | FFB PDF §10.4.2 (score fixé à l'avance) ; Pagat : 1000. 501 est le standard des applis grand public → exposé en option. |
+| D36 | Fin de partie | Premier camp à **atteindre ou dépasser 1000** points (valeur par défaut, configurable : 301 / 501 / 1000 / 2000) | FFB PDF §10.4.2 (score fixé à l'avance) ; Pagat : 1000. 501 est le standard des applis grand public → exposé en option. |
 | D37 | Double dépassement de la cible | Le camp ayant le **plus grand total** l'emporte ; en cas d'**égalité parfaite**, on joue **une donne supplémentaire** | FFB PDF §10.4.2 |
 | D38 | « On ne finit pas sur une belote en étant capot » | Implémenté : une équipe **capot** qui n'atteint la cible que grâce à ses 20 pts de belote **ne gagne pas** ; la partie continue. | FFB §VII-A |
 | D39 | Arrondi des scores | **Désactivé** (marque au point près) | FFB §10.3 : optionnel, réservé aux tournois à jetons. Inutile en ligne. |
@@ -73,11 +73,14 @@
 
 ---
 
-> **Écart assumé (D1).** Le commanditaire a demandé un tour de table dans le sens
-> des aiguilles d'une montre. C'est une convention d'affichage et non une règle :
-> le moteur enchaîne les sièges `0 → 1 → 2 → 3` dans tous les cas, et seul le
-> placement des joueurs à l'écran décide du sens perçu. Toutes les autres règles
-> de ce document sont inchangées.
+> **Écart assumé (D1).** Belotom tourne dans le **sens des aiguilles d'une montre** :
+> après vous, c'est le joueur de **gauche** qui parle, distribue et joue. C'est un
+> **choix assumé** de Tom (confirmé le 12 nov. 2026), **contraire à la règle FFB**
+> et à l'usage des clubs, qui sont anti-horaires (le voisin de droite joue après
+> soi). Le moteur enchaîne les sièges `0 → 1 → 2 → 3` ; le client place le siège
+> suivant à gauche (`packages/client/src/lib/layout.ts`). Les références FFB citées
+> dans ce document disent « à droite » : chez Belotom, lire « à gauche ». Toutes
+> les autres règles sont inchangées.
 
 ## 2. Matériel, sièges et vocabulaire
 
@@ -91,29 +94,30 @@
 type Suit = '♠' | '♥' | '♦' | '♣';
 type Rank = '7' | '8' | '9' | '10' | 'V' | 'D' | 'R' | 'A';
 type Card = { suit: Suit; rank: Rank };
-type Seat = 0 | 1 | 2 | 3;           // ordre de jeu anti-horaire
+type Seat = 0 | 1 | 2 | 3;           // ordre de jeu, sens horaire (D1)
 const partnerOf  = (s: Seat) => ((s + 2) % 4) as Seat;
-const nextSeat   = (s: Seat) => ((s + 1) % 4) as Seat;  // le voisin de DROITE
+const nextSeat   = (s: Seat) => ((s + 1) % 4) as Seat;  // le voisin de GAUCHE
 const teamOf     = (s: Seat) => (s % 2) as 0 | 1;
 ```
 
-> **Note de modélisation.** Comme le sens de jeu est anti-horaire, `nextSeat` correspond au **voisin de droite**.
-> Le rendu graphique doit disposer les sièges de sorte que `P0 → P1 → P2 → P3` tourne bien dans le sens
-> anti-horaire à l'écran, sinon la table paraîtra jouer « à l'envers » aux joueurs français.
+> **Note de modélisation.** Le sens de jeu étant horaire (D1), `nextSeat` correspond au **voisin de gauche**.
+> Le rendu graphique dispose les sièges de sorte que `P0 → P1 → P2 → P3` tourne dans le sens des aiguilles
+> d'une montre (`packages/client/src/lib/layout.ts`). Les joueurs habitués au sens officiel anti-horaire
+> verront la table tourner « à l'envers » : c'est le prix, accepté, de ce choix.
 
 ---
 
 ## 3. Distribution
 
 ### 3.1 Désignation du premier donneur
-Tirage au sort. (En ligne : `random`.) Ensuite, à chaque donne, le donneur devient **le joueur à sa droite** (D4).
+Tirage au sort. (En ligne : `random`.) Ensuite, à chaque donne, le donneur devient **le joueur à sa gauche** (D4).
 
 ### 3.2 Mélange et coupe
 1. Mélange **obligatoire** (D2).
 2. Coupe par le joueur **à gauche du donneur**, chaque paquet ≥ 3 cartes (D3). Purement décoratif en ligne.
 
 ### 3.3 Première partie de la distribution
-Le donneur distribue **5 cartes à chacun**, **anti-horaire en commençant par son voisin de droite**, en deux paquets :
+Le donneur distribue **5 cartes à chacun**, **dans le sens horaire en commençant par son voisin de gauche**, en deux paquets :
 **3 puis 2** (variante légale : 2 puis 3 — figée à *3 puis 2* pour le déterminisme).
 
 Puis il pose le talon (12 cartes) face cachée et **retourne la carte du dessus** : c'est **la retourne**.
@@ -125,7 +129,7 @@ Puis il pose le talon (12 cartes) face cachée et **retourne la carte du dessus*
 ### 3.4 Deuxième partie de la distribution (après la prise)
 Dès qu'un joueur prend (1er **ou** 2e tour) :
 1. Le donneur donne **la retourne au preneur** (D11).
-2. Puis, **anti-horaire en commençant par le joueur à droite du donneur** (`P0`, pas le preneur) :
+2. Puis, **dans le sens horaire en commençant par le joueur à gauche du donneur** (`P0`, pas le preneur) :
    - **3 cartes** à chaque joueur non-preneur,
    - **2 cartes** au preneur.
 
@@ -162,7 +166,7 @@ Le preneur **ramasse quand même la retourne** (D11), même hors atout : elle fa
 
 ### 4.3 Tout le monde passe deux fois
 La donne est **annulée** (« donne blanche ») : aucun point n'est marqué, aucune donne n'est décomptée
-(si la partie est limitée en nombre de donnes). Le **joueur à droite du donneur devient le nouveau donneur**
+(si la partie est limitée en nombre de donnes). Le **joueur à gauche du donneur devient le nouveau donneur**
 et redistribue (D12).
 
 ### 4.4 Le contrat
@@ -243,9 +247,9 @@ const SEQ_ORDER: Rank[] = ['7','8','9','10','V','D','R','A'];     // ordre des A
 ## 6. Le jeu de la carte — obligations (le cœur du sujet)
 
 ### 6.1 Déroulement
-- `P0` (joueur à droite du donneur) **entame le 1er pli** — **jamais le preneur** (D8).
+- `P0` (joueur à gauche du donneur) **entame le 1er pli** — **jamais le preneur** (D8).
 - La couleur de la carte d'entame est la **couleur demandée**.
-- Les 3 autres jouent chacun leur tour, **anti-horaire**.
+- Les 3 autres jouent chacun leur tour, **dans le sens horaire** (D1).
 - Le pli est remporté par **le plus fort atout joué**, à défaut par **la plus forte carte de la couleur demandée**.
   Une carte d'une autre couleur (défausse) **ne peut jamais remporter un pli**.
 - Le gagnant du pli **entame le suivant**.
@@ -298,8 +302,8 @@ SINON                                 ── UNE COULEUR ORDINAIRE EST DEMANDÉE
                 SI higher ≠ ∅ → JOUABLES = higher   (SURCOUPE obligatoire) [R8]
                 SINON         → JOUABLES = tous mes atouts
                                 (SOUS-COUPE obligatoire — « pisser »)     [R9]
-                                [option allowDiscardInsteadOfUndertrump:
-                                 JOUABLES = toutes mes cartes]
+                                [option allowDiscardInsteadOfUndertrump,
+                                 NON IMPLÉMENTÉE : JOUABLES = toutes mes cartes]
 ```
 
 ### 6.4 Justification point par point
@@ -335,8 +339,8 @@ Certaines régions et plusieurs sites (shua.fr, Wikipédia FR, jeu-belote.fr) jo
 surcouper, on n'est pas obligé de sous-couper, on peut se défausser*. Pagat la référence sous
 « On est toujours obligé de pisser » / « On ne pisse pas sur le partenaire ».
 
-→ **Retenu : sous-coupe obligatoire (FFB)**, exposée derrière le flag `allowDiscardInsteadOfUndertrump`
-(défaut `false`). Motif : c'est la règle officielle FFB, elle est **déterministe** et elle évite les
+→ **Retenu : sous-coupe obligatoire (FFB)**, sans exception. Le flag `allowDiscardInsteadOfUndertrump`
+envisagé ici n'est **pas implémenté** (voir §14). Motif : c'est la règle officielle FFB, elle est **déterministe** et elle évite les
 contestations en ligne.
 
 ---
@@ -375,6 +379,9 @@ Voir §10.
 >
 > → **Livrer d'abord sans annonces**, puis les proposer comme option de table (« Belote avec annonces »)
 > une fois le moteur stabilisé. La **Belote-Rebelote reste toujours active** dans les deux modes.
+>
+> **État de l'implémentation : les annonces ne sont pas implémentées.** Cette section et le §13.6
+> décrivent la cible si l'option voit le jour ; aucune option `declarations` n'existe aujourd'hui.
 
 ### 8.1 Valeurs
 
@@ -521,8 +528,9 @@ SINON (P === D)           → LITIGE
   cagnotte **s'accumule / reste en attente**.
 - La cagnotte est **remise à zéro** en fin de partie.
 
-**Alternative de configuration** (`litige: 'off'`) : en cas d'égalité, le contrat est **chuté** (règle
-majoritaire quand le litige n'est pas appliqué — FFB PDF §10.1.3 impose de le stipuler à l'avance).
+**Alternative de configuration** (`litige: 'off'`, **non implémentée** : le litige s'applique toujours) :
+en cas d'égalité, le contrat est **chuté** (règle majoritaire quand le litige n'est pas appliqué — FFB PDF
+§10.1.3 impose de le stipuler à l'avance).
 
 > **Arbitrage d'implémentation (2026-08-13).** Ce document laissait entendre que
 > le forfait de 252 se substituait à la belote de l'équipe capot. L'implémentation
@@ -549,7 +557,7 @@ majoritaire quand le litige n'est pas appliqué — FFB PDF §10.1.3 impose de l
 
 | Point | Règle retenue |
 |---|---|
-| **Score cible** | **1000** par défaut. Configurable : `501`, `1000`, `2000`, ou `nombre de donnes fixé` |
+| **Score cible** | **1000** par défaut. Configurable : `301`, `501`, `1000`, `2000` (`TARGET_SCORE_CHOICES`). Le mode « nombre de donnes fixé » n'est **pas implémenté**. |
 | Condition | Le premier camp à **atteindre ou dépasser** la cible remporte la partie |
 | **Double dépassement** | Si les deux camps atteignent/dépassent la cible **à la même donne**, c'est **le camp au plus haut total** qui gagne |
 | **Égalité parfaite au-delà de la cible** | On joue **une donne supplémentaire** (et on répète tant que l'égalité persiste) |
@@ -560,7 +568,8 @@ majoritaire quand le litige n'est pas appliqué — FFB PDF §10.1.3 impose de l
 > **Note.** 1000 est la valeur des tournois FFB et de la littérature de référence (Pagat).
 > 501 est le standard des applications mobiles grand public (parties plus courtes, ~4-6 donnes).
 > Exposer les deux ; défaut recommandé pour un jeu en ligne : **1000** en « partie longue »,
-> **501** en « partie rapide ».
+> **501** en « partie rapide ». Belotom propose en plus **301**, la partie éclair (~3 donnes),
+> pratique pour une partie de découverte ou contre les robots.
 
 ---
 
@@ -579,7 +588,7 @@ L'atout est alors **imposé** : c'est la couleur du Valet retourné.
 | Point | Règle |
 |---|---|
 | Déclencheur | `retourne.rank === 'V'` **et** `options.forcedJack === true` |
-| Qui est forcé | **Le premier joueur à parler**, c'est-à-dire le **joueur à droite du donneur** (`P0`) — **pas** le donneur |
+| Qui est forcé | **Le premier joueur à parler**, c'est-à-dire le **joueur à gauche du donneur** (`P0`) — **pas** le donneur |
 | Quand | Au **premier tour** uniquement |
 | Couleur d'atout | **Imposée** = couleur de la retourne. `P0` **ne choisit pas** la couleur |
 | Action utilisateur | **Aucune** : le serveur applique la prise. L'UI affiche « Valet forcé — Nord prend à ♥ ». Ne **jamais** afficher un bouton « passer » qui serait refusé |
@@ -920,7 +929,7 @@ function isGameOver(
 | **T11** | `T=♠`. Pli : `P0 ♥R, P1 ♥7`. `P2` (partenaire de `P0`, `P0` maître) chicane ♥, a `♠V, ♠7, ♦8`. | **Toutes** : `[♠V, ♠7, ♦8]` — partenaire maître → liberté totale, y compris jeter le petit atout (R5/D19/D22). ⚠️ Test-clé. |
 | **T12** | `T=♠`. Pli : `P0 ♥R, P1 ♠8` (`P1` coupe). `P2` chicane ♥, a `♠V, ♠9, ♦A`. | `[♠V, ♠9]` — **surcoupe obligatoire** (R8). |
 | **T13** | `T=♠`. Pli : `P0 ♥R, P1 ♠10` (`P1` coupe). `P2` chicane ♥, a `♠7, ♠8, ♦A, ♣R`. | `[♠7, ♠8]` — impossible de surcouper → **sous-coupe obligatoire** (R9/D21). ⚠️ Test-clé de la règle la plus contestée. |
-| **T14** | Idem T13 avec `allowDiscardInsteadOfUndertrump = true`. | `[♠7, ♠8, ♦A, ♣R]` — variante régionale, défausse autorisée. |
+| **T14** | Idem T13 avec `allowDiscardInsteadOfUndertrump = true` (**option non implémentée**, test ignoré). | `[♠7, ♠8, ♦A, ♣R]` — variante régionale, défausse autorisée. |
 | **T15** | `T=♠`. Pli : `P0 ♥R, P1 ♠8, P2 ♠V` (`P2`, partenaire de `P0`, surcoupe). `P3` chicane ♥, a `♠9, ♦A`. | `[♠9]` — le partenaire de `P3` est `P1`, qui **n'est plus maître** → surcoupe impossible (♠9 < ♠V) → **sous-coupe** (R9). |
 | **T16** | `T=♠`. Pli : `P0 ♥R, P1 ♠8, P2 ♠7` (`P2` sous-coupe). `P3` chicane ♥, a `♠V, ♦A, ♣10`. | **Toutes** : `[♠V, ♦A, ♣10]` — `P1` (partenaire de `P3`) est **toujours maître** avec ♠8 → liberté totale (R5, cas §6.5.4). ⚠️ Test-clé. |
 | **T17** | `T=♠`. Pli : `P0 ♥R`. `P1` chicane ♥ et **n'a aucun atout** : `♦A, ♦7, ♣D`. | **Toutes** — défausse libre (R6). |
@@ -948,7 +957,7 @@ function isGameOver(
 | **T29** | Preneurs `81`, défense `81`. Pas de belote. `litige='on'`. | `LITIGE` — preneurs **0**, défense **81**, `litigePot = 81`. |
 | **T30** | Donne suivante après T29 : contrat réussi, preneurs `95` / défense `67`. | Preneurs **95 + 81 = 176**, défense **67**, `litigePot = 0`. |
 | **T31** | Donne suivante après T29 : chute (preneurs `70`, défense `92`). | Preneurs **0**, défense **162 + 81 = 243**. |
-| **T32** | Preneurs `81`, défense `81`, `litige='off'`. | `DEDANS` — preneurs **0**, défense **162**. |
+| **T32** | Preneurs `81`, défense `81`, `litige='off'` (**option non implémentée**, test ignoré). | `DEDANS` — preneurs **0**, défense **162**. |
 | **T33** | Preneurs `79`, défense `83`. | `DEDANS` — preneurs **0**, défense **162**. |
 | **T34** | Chute avec belote côté preneurs : cartes preneurs `59` + belote `20` = `79` ; cartes défense `103`. *(59 + 103 = 162 ✔)* | `DEDANS` — preneurs **20** (belote imprenable), défense **162**. |
 | **T35** | Chute avec belote côté **défense** : preneurs `70`, défense cartes `92` + belote `20` = `112`. | `DEDANS` — preneurs **0**, défense **162 + 20 = 182**. |
@@ -959,7 +968,7 @@ function isGameOver(
 | **T40** | Capot de la défense, preneurs détenteurs de la belote. | Défense **252**, preneurs **20**. |
 | **T41** | Preneurs `152 + 10 de der = 162`, défense `0`, mais la défense a fait **1 pli** à 0 point. | `MADE` (pas capot) — preneurs **162**, défense **0**. |
 
-### 13.6 Décompte avec annonces (`declarationsEnabled = true`)
+### 13.6 Décompte avec annonces (`declarationsEnabled = true`) — non implémenté
 
 | # | Situation | Résultat attendu |
 |---|---|---|
@@ -983,7 +992,7 @@ function isGameOver(
 | **T54** | Retourne `♦R`. `P0` prend au 1er tour. | `T = ♦`. Mains : `P0` = 5 + `♦R` + 2 = **8** ; `P1/P2/P3` = 5 + 3 = **8**. Talon vide. |
 | **T55** | Retourne `♦R`. Tous passent au 1er tour ; `P2` prend `♥` au 2e tour. | `T = ♥`. **`P2` reçoit quand même le `♦R`** (D11) et n'en a plus que 2 autres à recevoir. |
 | **T56** | Retourne `♦R`. 2e tour : `P1` tente de prendre à `♦`. | **Coup illégal** — la couleur de la retourne est interdite au 2e tour (D10). |
-| **T57** | Retourne `♦R`. Les 4 joueurs passent deux fois. Donneur = `P3`. | Donne **annulée**, 0 point marqué, nouveau donneur = **`P0`** (voisin de droite de `P3`) (D12). |
+| **T57** | Retourne `♦R`. Les 4 joueurs passent deux fois. Donneur = `P3`. | Donne **annulée**, 0 point marqué, nouveau donneur = **`P0`** (voisin de gauche de `P3`) (D12). |
 | **T58** | Donneur = `P3`, preneur = `P2`. | **`P0` entame le 1er pli** (D8), pas `P2`. |
 | **T59** | `forcedJack = true`, retourne = `♣V`, donneur = `P3`. | `P0` **prend d'office** à `♣`. Aucune parole n'est demandée aux 4 joueurs. Pas de 2e tour. `P0` reçoit `♣V` + 2 cartes. |
 | **T60** | `forcedJack = false`, retourne = `♣V`. | Enchères **normales** : `P0` peut passer. |
@@ -996,34 +1005,30 @@ function isGameOver(
 
 ## 14. Récapitulatif des options de configuration
 
-```ts
-type RuleOptions = {
-  /** Score cible. 1000 = FFB/Pagat, 501 = standard applis grand public. */
-  target: 501 | 1000 | 2000;
-
-  /** Annonces tierce/cinquante/cent/carré. FFB : la belote CLASSIQUE se joue sans. */
-  declarations: boolean;              // défaut: false
-
-  /** Règle du litige en cas d'égalité parfaite. 'off' ⇒ l'égalité chute le contrat. */
-  litige: 'on' | 'off';               // défaut: 'on'
-
-  /** Variante régionale : se défausser plutôt que de sous-couper. NON officiel. */
-  allowDiscardInsteadOfUndertrump: boolean;   // défaut: false
-
-  /** Variante « valet forcé » (Belgique). NON officiel — jamais en mode classé. */
-  forcedJack: boolean;                // défaut: false
-
-  /** Arrondi de la marque à la dizaine (tournois à jetons uniquement). */
-  rounding: boolean;                  // défaut: false
-};
-```
-
-**Profil recommandé pour un lancement grand public :**
+Options **réellement implémentées** (`GameOptions`, `packages/engine/src/types.ts`) :
 
 ```ts
-{ target: 1000, declarations: false, litige: 'on',
-  allowDiscardInsteadOfUndertrump: false, forcedJack: false, rounding: false }
+interface GameOptions {
+  /** Score cible : un des TARGET_SCORE_CHOICES = 301 | 501 | 1000 | 2000. */
+  targetScore: number;                // défaut : 1000
+
+  /** Variante « valet forcé » (Belgique). NON officiel — jamais par défaut. */
+  forcedJack: boolean;                // défaut : false
+}
 ```
+
+Options **envisagées par ce document mais non implémentées** — le moteur applique toujours la
+règle par défaut indiquée :
+
+| Option envisagée | Règle appliquée aujourd'hui | Référence |
+|---|---|---|
+| `declarations` (tierce, cinquante, cent, carré) | Pas d'annonces ; belote-rebelote toujours active | D26, §8, §13.6 |
+| `litige: 'off'` | Litige toujours appliqué (cagnotte) | D33, §9.4 |
+| `allowDiscardInsteadOfUndertrump` | Sous-coupe (« pisser ») toujours obligatoire | D21, §6.6, T14 |
+| `rounding` | Marque au point près | D39 |
+| Partie en nombre de donnes fixé | Partie au score cible uniquement | §10 |
+
+Les tests de conformité de ces options (T14, T32…) sont présents mais **ignorés** (`it.skip`).
 
 ---
 
@@ -1036,9 +1041,9 @@ type RuleOptions = {
 3. **`trickWinner` doit accepter les plis partiels** (1 à 3 cartes) : c'est la brique de `partnerIsMaster`.
 4. **Le seuil de réussite est `P > D`**, jamais `P >= 82`.
 5. **Trois ordres de rangs** coexistent (`TRUMP_ORDER`, `PLAIN_ORDER`, `SEQ_ORDER`) : les typer distinctement.
-6. **L'entameur du 1er pli est le joueur à droite du donneur**, pas le preneur.
+6. **L'entameur du 1er pli est le joueur à gauche du donneur** (le suivant dans l'ordre de jeu), pas le preneur.
 7. **La retourne va toujours au preneur**, même au 2e tour, même hors atout.
-8. **Le sens anti-horaire** doit être cohérent entre logique, animation et positions à l'écran.
+8. **Le sens horaire** (D1) doit être cohérent entre logique, animation et positions à l'écran.
 9. **Valider tous les coups côté serveur** avec `legalMoves` : ne jamais faire confiance au client.
 10. **Persister `RuleOptions` avec la partie** pour garantir la reproductibilité des replays.
 
@@ -1081,7 +1086,7 @@ type RuleOptions = {
 ### Divergences constatées entre sources (toutes tranchées ci-dessus)
 | Sujet | FFB (retenu) | Sources divergentes |
 |---|---|---|
-| Sens du jeu | Anti-horaire | helaine.org, jeu-belote.fr : horaire |
+| Sens du jeu | Anti-horaire (**non retenu** : Belotom tourne dans le sens horaire, D1) | helaine.org, jeu-belote.fr : horaire |
 | Sous-coupe | Obligatoire | shua.fr, Wikipédia FR, jeu-belote.fr : libre |
 | Monter sur le partenaire à l'atout | Obligatoire | résumé FFB §VI-5, belotejeu.fr : non obligatoire |
 | Égalité de totaux | Litige | Pagat : certains donnent la donne au preneur, d'autres la chutent |
