@@ -25,12 +25,11 @@ export function partnerOf(seat: Seat): Seat {
  * Siège suivant dans l'ordre de jeu : la parole, le service et le jeu
  * enchaînent 0 → 1 → 2 → 3.
  *
- * Le moteur ignore l'écran. C'est le client (`lib/layout.ts`) qui place les
- * sièges : le siège n + 1 y apparaît **à gauche** du siège n, la table tourne
- * donc dans le sens des aiguilles d'une montre (décision D1 de
- * `docs/RULES.md`). La règle FFB et l'usage des clubs sont anti-horaires (le
- * voisin de droite joue après soi) : le choix entre les deux est ouvert, et ne
- * toucherait que l'affichage.
+ * Belotom tourne dans le sens des aiguilles d'une montre : le siège n + 1 est
+ * le voisin **de gauche** du siège n, c'est le joueur de gauche qui joue après
+ * vous. Choix assumé (D1 de `docs/RULES.md`), contraire à la règle FFB qui est
+ * anti-horaire. Le moteur ignore l'écran ; c'est `lib/layout.ts`, côté client,
+ * qui place ce siège à gauche.
  */
 export function nextSeat(seat: Seat): Seat {
   return ((seat + 1) % 4) as Seat;
