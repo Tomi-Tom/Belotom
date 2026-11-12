@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { DECK, type SyncPayload } from '@belotom/engine';
 
@@ -14,6 +14,9 @@ import { createSyncQueue, useStore } from './lib/store.js';
 import { Home } from './screens/Home.js';
 import { Lobby } from './screens/Lobby.js';
 import { Table } from './screens/Table.js';
+
+const RIDEAU_FERME = 'circle(0% at 40px 40px)';
+const RIDEAU_OUVERT = 'circle(150% at 40px 40px)';
 
 /** Code de table lu dans l'URL (`#/t/ABCD`), pour les liens d'invitation. */
 function readCode(): string {
@@ -34,6 +37,7 @@ export function App() {
      réglage système désigne. Sans cette garde, il resterait le seul geste de
      la table à ne pas l'écouter. */
   const reduit = useReducedMotion() ?? false;
+  const rideau = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onHash = () => setCode(readCode());
@@ -153,11 +157,29 @@ export function App() {
       <AnimatePresence mode="wait">
         <motion.div
           key={!room ? 'home' : room.status === 'lobby' ? 'lobby' : 'table'}
+          ref={rideau}
           data-screen-transition
-          initial={reduit ? false : { clipPath: 'circle(0% at 40px 40px)' }}
-          animate={{ clipPath: 'circle(150% at 40px 40px)' }}
-          exit={reduit ? {} : { clipPath: 'circle(0% at 40px 40px)' }}
+          initial={reduit ? false : { clipPath: RIDEAU_FERME }}
+          animate={{ clipPath: RIDEAU_OUVERT }}
+          exit={reduit ? {} : { clipPath: [RIDEAU_OUVERT, RIDEAU_FERME] }}
           transition={reduit ? { duration: 0 } : { duration: 0.32, ease: [0.65, 0, 0.35, 1] }}
+          // Le rideau ouvert, on le retire. Un `clip-path`, même grand ouvert,
+          // fait de l'écran entier un contexte d'empilement : toute la table,
+          // fenêtres de fin de donne comprises, était aplatie sous les
+          // annonces (« Capot ! » par-dessus le tableau des scores), et le
+          // navigateur continuait de découper chaque image.
+          onAnimationComplete={(definition) => {
+            if (definition && typeof definition === 'object' && 'clipPath' in definition) {
+              const el = rideau.current;
+              if (el && (definition as { clipPath: unknown }).clipPath === RIDEAU_OUVERT) {
+                // Après le dernier rendu de l'animation, qui réécrit la valeur
+                // finale juste après ce rappel.
+                requestAnimationFrame(() => {
+                  el.style.clipPath = 'none';
+                });
+              }
+            }
+          }}
           className="absolute inset-0"
         >
           {screen}
