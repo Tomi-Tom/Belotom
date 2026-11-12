@@ -171,6 +171,8 @@ interface Table {
   seen: Set<Card>;
   /** Couleurs dont un siège s'est montré dépourvu. */
   voids: BySeat<Set<Suit>>;
+  /** Cartes encore en main dont on sait qui les tient. */
+  placed: { seat: Seat; card: Card }[];
 }
 
 /**
@@ -203,7 +205,36 @@ function readTable(view: GameView): Table {
   for (const trick of view.deal.tricks) record(trick.cards);
   record(view.deal.trick);
 
-  return { trump, me: view.seat, partner: partnerOf(view.seat), seen, voids };
+  // La retourne est partie chez le preneur, sous les yeux de tous : tant
+  // qu'elle n'est pas tombée, c'est lui qui l'a.
+  const placed: { seat: Seat; card: Card }[] = [];
+  const turnUp = view.deal.turnUp;
+  if (turnUp && turnUp.holder !== null && turnUp.holder !== view.seat && !seen.has(turnUp.card)) {
+    placed.push({ seat: turnUp.holder, card: turnUp.card });
+  }
+
+  return { trump, me: view.seat, partner: partnerOf(view.seat), seen, voids, placed };
+}
+
+/**
+ * Ce que le robot sait des mains cachées, prêt pour le tirage des donnes
+ * imaginaires. Exporté pour les tests.
+ */
+export function observedConstraints(view: GameView): Constraints {
+  const table = readTable(view);
+  return constraintsOf(view, table);
+}
+
+function constraintsOf(view: GameView, table: Table): Constraints {
+  return {
+    trump: table.trump,
+    seen: table.seen,
+    counts: view.deal.handCounts,
+    voids: table.voids,
+    me: view.seat,
+    hand: view.hand,
+    placed: table.placed,
+  };
 }
 
 /** Cartes d'une couleur encore réparties entre les trois autres mains. */
@@ -294,14 +325,7 @@ export function chooseCard(view: GameView, rng: Rng = Math.random): Card {
 function search(view: GameView, table: Table, rng: Rng): Card | null {
   const { playable } = view;
   const samples = Math.max(MIN_SAMPLES, Math.round(PLAYOUT_BUDGET / playable.length));
-  const constraints: Constraints = {
-    trump: table.trump,
-    seen: table.seen,
-    counts: view.deal.handCounts,
-    voids: table.voids,
-    me: view.seat,
-    hand: view.hand,
-  };
+  const constraints = constraintsOf(view, table);
 
   const totals = new Map<Card, number>(playable.map((card) => [card, 0]));
   let dealt = 0;

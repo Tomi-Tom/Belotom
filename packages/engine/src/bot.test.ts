@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chooseBid, chooseCard, handStrength } from './bot.js';
+import { chooseBid, chooseCard, handStrength, observedConstraints } from './bot.js';
 import { suitOf, type Card } from './cards.js';
 import { applyAction, createGame, startNextDeal } from './game.js';
 import { sampleHands } from './playout.js';
@@ -161,5 +161,57 @@ describe('donnes imaginaires', () => {
     const all = [...hands![0], ...hands![1], ...hands![2], ...hands![3]];
     expect(new Set(all).size).toBe(all.length);
     expect(hands![0]).toEqual(view.hand);
+  });
+});
+
+describe('mémoire de la table', () => {
+  /** Une donne prise au premier tour par le premier à parler. */
+  function taken(seed: number): GameState {
+    const start = createGame(OPTIONS, 3, seeded(seed));
+    return applyAction(start.state, { type: 'take', seat: start.state.deal.turn }).state;
+  }
+
+  it('montre la retourne à tous pendant les enchères, puis qui l’a ramassée', () => {
+    const start = createGame(OPTIONS, 3, seeded(5)).state;
+    for (const seat of [0, 1, 2, 3] as Seat[]) {
+      expect(viewFor(start, seat).deal.turnUp).toEqual({ card: start.deal.turnedCard, holder: null });
+    }
+    const state = taken(5);
+    for (const seat of [0, 1, 2, 3] as Seat[]) {
+      const view = viewFor(state, seat);
+      // Elle a quitté le tapis, mais personne ne l'a oubliée.
+      expect(view.deal.turnedCard).toBeNull();
+      expect(view.deal.turnUp).toEqual({ card: state.deal.turnedCard, holder: state.deal.taker });
+    }
+  });
+
+  it('place toujours la retourne chez le preneur tant qu’elle n’est pas tombée', () => {
+    const rng = seeded(31);
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const state = taken(seed);
+      const taker = state.deal.taker!;
+      const watcher = ((taker + 1) % 4) as Seat;
+      const constraints = observedConstraints(viewFor(state, watcher));
+      expect(constraints.placed).toContainEqual({ seat: taker, card: state.deal.turnedCard });
+      for (let sample = 0; sample < 20; sample += 1) {
+        const hands = sampleHands(constraints, rng)!;
+        expect(hands[taker]).toContain(state.deal.turnedCard);
+      }
+    }
+  });
+
+  it('oublie la contrainte une fois la retourne jouée', () => {
+    // On fait jouer la donne jusqu'à ce que la retourne tombe.
+    const rng = seeded(77);
+    let state = taken(3);
+    const turned = state.deal.turnedCard;
+    while (!state.deal.tricks.some((trick) => trick.cards.some((played) => played.card === turned)) &&
+      !state.deal.trick.some((played) => played.card === turned)) {
+      const seat = state.deal.turn;
+      state = applyAction(state, { type: 'play', seat, card: chooseCard(viewFor(state, seat), rng) }).state;
+    }
+    if (state.deal.phase === 'over') return;
+    const watcher = ((state.deal.taker! + 1) % 4) as Seat;
+    expect(observedConstraints(viewFor(state, watcher)).placed).toEqual([]);
   });
 });

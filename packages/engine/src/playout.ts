@@ -57,6 +57,11 @@ export interface Constraints {
   /** Siège du robot, dont la main est connue et ne se tire pas. */
   me: Seat;
   hand: readonly Card[];
+  /**
+   * Cartes dont on sait exactement qui les tient, sans qu'elles soient tombées :
+   * la retourne chez le preneur, la carte sœur de la belote annoncée.
+   */
+  placed?: ReadonlyArray<{ seat: Seat; card: Card }>;
 }
 
 /** Tentatives de tirage avant d'abandonner les contraintes de coupe. */
@@ -101,13 +106,24 @@ function tryDeal(
   const dealt: BySeat<Card[]> = [[], [], [], []];
   dealt[limits.me] = [...limits.hand];
 
+  // Les cartes placées d'office d'abord : ce sont des certitudes, elles
+  // tiennent même quand on relâche les coupes déduites.
+  const pinned = new Set<Card>();
+  for (const { seat, card } of limits.placed ?? []) {
+    if (seat === limits.me || !cards.includes(card) || pinned.has(card)) continue;
+    if (need[seat] <= 0) return null;
+    dealt[seat].push(card);
+    need[seat] -= 1;
+    pinned.add(card);
+  }
+
   const allowed = (seat: Seat, card: Card): boolean =>
     !strict || !limits.voids[seat].has(suitOf(card));
 
   // Les cartes les plus difficiles à placer partent en premier : une carte
   // qu'un seul siège peut détenir doit trouver sa place avant que ce siège ne
   // soit rempli par des cartes indifférentes.
-  const ordered = [...cards].sort(
+  const ordered = cards.filter((card) => !pinned.has(card)).sort(
     (a, b) =>
       seats.filter((seat) => allowed(seat, a)).length -
       seats.filter((seat) => allowed(seat, b)).length,
