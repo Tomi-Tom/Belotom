@@ -64,6 +64,12 @@ interface SeatPanelProps {
   onTakeSeat?: (() => void) | undefined;
   /** D'où partent les cartes servies : le paquet, devant le donneur. */
   dealFrom?: (() => Anchor | null) | undefined;
+  /**
+   * Siège d'en face posé en ligne (le jeu à côté du joueur) plutôt qu'en
+   * colonne. Sur un écran d'ordinateur, la hauteur est la place la plus chère
+   * de la table : une rangée de moins en haut, c'est autant de rendu au pli.
+   */
+  row?: boolean;
 }
 
 export function SeatPanel({
@@ -85,6 +91,7 @@ export function SeatPanel({
   beloteHere,
   onTakeSeat,
   dealFrom,
+  row = false,
 }: SeatPanelProps) {
   const theme = useStore((state) => state.deckTheme);
 
@@ -318,7 +325,9 @@ export function SeatPanel({
       className={
         vertical
           ? 'flex w-full flex-col items-center gap-2'
-          : 'flex flex-col-reverse items-center gap-2'
+          : row
+            ? 'flex flex-row-reverse items-center gap-4'
+            : 'flex flex-col-reverse items-center gap-2'
       }
     >
       {identity}
