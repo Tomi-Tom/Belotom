@@ -23,7 +23,7 @@
   --cry-f-chalk: var(--f-chalk, 'Kalam', 'Segoe Print', cursive);
   /* Le grain d'un tampon encreur : l'encre ne prend pas partout, et elle
      prend plus fort par plaques. Bruit fixe, rendu une fois. */
-  --cry-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='11'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5.2 0 0 0 -1.55'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  --cry-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='11'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4.2 0 0 0 -0.95'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
   overflow: hidden;
 }
 
@@ -45,6 +45,9 @@
 .cry__life {
   position: relative;
   display: flex;
+  /* Les figures suivent le ticket dans le DOM, donc se peignent par-dessus
+     lui (sans calque z) ; l'ordre inversé les remet à gauche à l'écran. */
+  flex-direction: row-reverse;
   align-items: center;
   opacity: 0;
   animation:
@@ -66,8 +69,6 @@
 
 .cry-figures {
   position: relative;
-  /* Après le ticket dans le DOM, donc peintes par-dessus ; à gauche à l'écran. */
-  order: -1;
   width: calc(var(--u) * 15);
   height: calc(var(--u) * 21);
   margin-right: calc(var(--u) * -4);
@@ -111,7 +112,7 @@
 
 /* Rebelote : le roi est déjà là, il s'écarte pour faire le V. */
 .cry--rebelote .cry-figure--king {
-  transform: translateX(calc(var(--u) * -3.6)) rotate(-17deg);
+  transform: translateX(calc(var(--u) * -2.6)) rotate(-19deg);
   animation: cry-king-v 220ms calc(var(--t0) + 120ms) ease-out both;
 }
 
@@ -125,7 +126,7 @@
 
 /* …et la dame claque de l'autre côté, contre lui. */
 .cry-figure--queen {
-  transform: translateX(calc(var(--u) * 3.6)) rotate(15deg);
+  transform: translateX(calc(var(--u) * 2.6)) rotate(17deg);
 }
 
 .cry-figure--queen .cry-figure__slam {
@@ -148,7 +149,7 @@
 
 .cry-ticket__shadow {
   position: absolute;
-  inset: calc(var(--u) * 0.8) calc(var(--u) * 0.4) 0;
+  inset: calc(var(--u) * 2.2) calc(var(--u) * 0.4) 0;
   border-radius: calc(var(--u) * 0.6);
   box-shadow: 0 calc(var(--u) * 1.1) calc(var(--u) * 2.4) calc(var(--u) * -0.4) var(--cry-ombre);
   animation: cry-in 180ms var(--t0) ease-out both;
@@ -224,7 +225,7 @@
     inset 0 0 0 0.05em var(--cry-papier),
     inset 0 0 0 0.1em currentColor;
   font-family: var(--cry-f-sign);
-  font-size: calc(var(--u) * 7);
+  font-size: calc(var(--u) * 8);
   font-weight: 400;
   line-height: 1;
   white-space: nowrap;
@@ -237,15 +238,16 @@
 .cry-ink--noire { color: var(--cry-noire); }
 
 .cry--rebelote .cry-ink--noire {
-  font-size: calc(var(--u) * 6.2);
+  font-size: calc(var(--u) * 7);
   transform: rotate(4deg) translate(-0.04em, 0);
 }
 
 /* Rebelote : la belote est déjà dite, son empreinte rapetisse et pâlit. */
 .cry-ink--said {
-  font-size: calc(var(--u) * 3.6);
+  font-size: calc(var(--u) * 3.8);
   opacity: 0.72;
-  transform: rotate(-9deg) translateX(calc(var(--u) * -6));
+  margin-top: calc(var(--u) * 0.8);
+  transform: rotate(-6deg) translateX(calc(var(--u) * -7));
 }
 
 .cry-ink__text {
