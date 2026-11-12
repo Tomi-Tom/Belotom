@@ -228,6 +228,29 @@ export function clampBoxSize(
 }
 
 /**
+ * Géométrie du pli posé : la boîte, la largeur des cartes, leur écartement.
+ *
+ * Les quatre cartes sont écartées du centre de `reach`, et chacune déborde
+ * encore de sa demi-hauteur (ou demi-largeur, un peu plus une fois inclinée).
+ * L'emprise réelle du pli est donc d'environ 3,35 largeurs de carte de côté,
+ * et c'est elle — pas une boîte de 3,2 largeurs dont les cartes sortaient — que
+ * la case doit contenir. Si la case est plus petite, ce sont les cartes qui
+ * rapetissent.
+ */
+export const TRICK_FOOTPRINT = 3.35;
+const TRICK_REACH = { x: 1.02, y: 0.94 };
+
+export function trickGeometry(
+  preferredCard: number,
+  containerWidth: number,
+  containerHeight: number,
+): { box: number; card: number; reach: { x: number; y: number } } {
+  const box = clampBoxSize(preferredCard * TRICK_FOOTPRINT, containerWidth, containerHeight);
+  const card = box / TRICK_FOOTPRINT;
+  return { box, card, reach: { x: card * TRICK_REACH.x, y: card * TRICK_REACH.y } };
+}
+
+/**
  * Éventail de la main locale : angle et décalage vertical de chaque carte.
  *
  * `step` est la donnée d'entrée, pas une conséquence : le chevauchement se
