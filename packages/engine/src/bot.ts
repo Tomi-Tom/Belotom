@@ -377,7 +377,62 @@ function search(view: GameView, table: Table, rng: Rng): Card | null {
   }
 
   if (dealt === 0) return null;
-  return best(playable, (card) => totals.get(card)!, rng);
+  return best(playable, (card) => totals.get(card)! / dealt - awkwardness(view, table, card), rng);
+}
+
+/**
+ * Prix des coups qu'aucun joueur de café ne fait, en points de donne.
+ *
+ * La simulation joue ses donnes imaginaires avec une politique sommaire : elle
+ * trouve parfois rentable un coup qu'un humain juge maladroit, pour un gain
+ * qui tient du bruit de tirage. On le lui fait payer, juste assez pour que le
+ * coup naturel l'emporte quand les deux se valent à peu près.
+ *
+ * - entamer un dix sec quand l'as de la couleur est dehors : il se fait
+ *   capturer, dix points offerts ;
+ * - dernier à jouer sur un pli perdu, y jeter dix points de plus que
+ *   nécessaire.
+ *
+ * Valeurs mesurées en arène (12 nov. 2026, 1 500 donnes en miroir, duels
+ * croisés de 2 000 donnes contre la version sans prix) : les points offerts
+ * en dernier passent de 66 à 7, les dix d'atout lâchés de 4 à 0, les entames
+ * d'un dix sec de 50 à 37, sans perte de force mesurable (−0,9 et +0,6 point
+ * par donne selon la graine, dans le bruit). Des prix deux fois plus forts
+ * coûtaient 5 points par donne. Noter la simulation sur le résultat réel de
+ * la donne (`settleDeal`) a aussi été essayé : aucun gain, ni en force ni en
+ * maladresses.
+ */
+const AWKWARD_BARE_TEN = 6;
+const AWKWARD_GIFT = 4;
+
+/** Maladresse d'un coup, vue de la table du robot. Exporté pour les tests. */
+export function awkwardnessOf(view: GameView, card: Card): number {
+  return awkwardness(view, readTable(view), card);
+}
+
+function awkwardness(view: GameView, table: Table, card: Card): number {
+  const { trick } = view.deal;
+  const trump = table.trump;
+  const suit = suitOf(card);
+
+  if (trick.length === 0) {
+    if (rankOf(card) !== '10' || suit === trump) return 0;
+    const bare = view.hand.filter((held) => suitOf(held) === suit).length === 1;
+    const aceOut = !table.seen.has(`A${suit}` as Card);
+    return bare && aceOut ? AWKWARD_BARE_TEN : 0;
+  }
+
+  if (trick.length === 3) {
+    const led = suitOf(trick[0]!.card);
+    const master = trick[masterIndex(trick, trump)]!;
+    if (master.seat === table.partner || beats(card, master.card, led, trump)) return 0;
+    const points = pointsOf(card, trump);
+    const cheaper = view.playable.some(
+      (other) => !beats(other, master.card, led, trump) && pointsOf(other, trump) <= points - 10,
+    );
+    return cheaper ? AWKWARD_GIFT : 0;
+  }
+  return 0;
 }
 
 /** Choix au jugement, quand la simulation n'a rien à dire. */
