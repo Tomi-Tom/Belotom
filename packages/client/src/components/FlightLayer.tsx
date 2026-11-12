@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import { memo, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { SPRING, Z } from '../anim/tokens.js';
@@ -31,12 +32,23 @@ export function FlightLayer({ masque = false }: { masque?: boolean }) {
   );
 }
 
-function FlyingCard({ flight }: { flight: Flight }) {
+/**
+ * Mémorisée : chaque atterrissage change la liste des vols, et sans cela les
+ * vingt cartes d'une distribution se re-rendaient à chaque carte posée.
+ */
+const FlyingCard = memo(function FlyingCard({ flight }: { flight: Flight }) {
   const land = useFlights((state) => state.land);
   const { from, to } = flight;
   const width = to.width;
   const height = width * 1.42;
   const scale = from.width / to.width;
+  const turning = Boolean(flight.flip || flight.hide);
+  const [waiting, setWaiting] = useState(Boolean(flight.delay));
+  useEffect(() => {
+    if (!flight.delay) return;
+    const timer = setTimeout(() => setWaiting(false), flight.delay * 1000);
+    return () => clearTimeout(timer);
+  }, [flight.delay]);
 
   const face =
     flight.face === null ? (
@@ -47,26 +59,36 @@ function FlyingCard({ flight }: { flight: Flight }) {
 
   return (
     <motion.div
-      className="card-flight absolute"
+      // En attente sur le paquet, la carte n'a pas d'ombre levée : vingt
+      // ombres floues empilées au même endroit coûtaient plus que le vol.
+      className={`card-flight absolute ${waiting ? 'card-flight--waiting' : ''}`}
       style={{
         left: to.cx - width / 2,
         top: to.cy - height / 2,
         width,
         height,
-        transformStyle: flight.flip || flight.hide ? 'preserve-3d' : undefined,
+        transformStyle: turning ? 'preserve-3d' : undefined,
       }}
       initial={{
         x: from.cx - to.cx,
         y: from.cy - to.cy,
         rotate: from.rotate,
         scale,
-        rotateY: flight.flip ? 180 : 0,
+        // Seules les cartes qui se retournent passent en 3D : une
+        // transformation 3D coûte une couche à part entière.
+        ...(turning ? { rotateY: flight.flip ? 180 : 0 } : {}),
       }}
-      animate={{ x: 0, y: 0, rotate: to.rotate, scale: 1, rotateY: flight.hide ? 180 : 0 }}
+      animate={{
+        x: 0,
+        y: 0,
+        rotate: to.rotate,
+        scale: 1,
+        ...(turning ? { rotateY: flight.hide ? 180 : 0 } : {}),
+      }}
       transition={{ ...(flight.transition ?? SPRING.flight), delay: flight.delay ?? 0 }}
       onAnimationComplete={() => land(flight.id)}
     >
-      {flight.flip || flight.hide ? (
+      {turning ? (
         <>
           <div className="card-flight__face">{face}</div>
           <div className="card-flight__face card-flight__face--back">
@@ -78,4 +100,4 @@ function FlyingCard({ flight }: { flight: Flight }) {
       )}
     </motion.div>
   );
-}
+});

@@ -117,6 +117,7 @@ export function Card({
       }
     >
       <img className="card__art" src={cardImage(card, theme)} alt="" draggable={false} />
+      {interactive && <span className="card__glow" aria-hidden />}
       <span className="card__index">{index}</span>
       <span className="card__index card__index--br" aria-hidden>
         {index}
