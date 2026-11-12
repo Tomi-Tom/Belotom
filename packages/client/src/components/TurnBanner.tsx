@@ -47,7 +47,9 @@ export function TurnBanner({
             initial={{ y: 6, opacity: 0, scale: 0.96 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: -4, opacity: 0 }}
-            transition={SPRING.badge}
+            // Il revient à chaque tour : un rebond à chaque fois finit par se
+            // banaliser. Il arrive posé.
+            transition={SPRING.spotlight}
             className={mine ? 'turn-banner--mine rounded-full px-5 py-1.5' : undefined}
             style={mine ? { background: 'var(--gold)' } : undefined}
           >

@@ -1,8 +1,9 @@
 import { motion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { suitOf, SUITS, type GameView, type PlayerInfo, type Suit } from '@belotom/engine';
 
+import { useLiveSource } from '../anim/flight.js';
 import { SPRING } from '../anim/tokens.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
@@ -56,7 +57,12 @@ export function BiddingPanel({
   busy,
 }: BiddingPanelProps) {
   const theme = useStore((state) => state.deckTheme);
+  const dealKey = useStore((state) => state.dealKey);
   const { deal } = game;
+  // La retourne part chez le preneur à la prise : elle s'annonce comme point
+  // de départ, et c'est sa copie qui vole pendant que le panneau s'efface.
+  const turnUpRef = useRef<HTMLDivElement>(null);
+  useLiveSource(turnUpRef, deal.turnedCard ? `${dealKey}:${deal.turnedCard}` : null);
   const myTurn = deal.turn === game.seat;
   const speaker = players.find((player) => player.seat === deal.turn)?.name ?? '…';
   const turnedSuit = deal.turnedCard ? suitOf(deal.turnedCard) : null;
@@ -129,12 +135,15 @@ export function BiddingPanel({
         </div>
         {deal.turnedCard && (
           <motion.div
+            ref={turnUpRef}
             initial={{ rotateY: 180, opacity: 0 }}
             animate={{ rotateY: 0, opacity: 1 }}
             // Le panneau n'ouvre qu'une fois la donne servie : la retourne se
             // dévoile aussitôt, et la question ne vient qu'après elle.
             transition={{ duration: 0.42, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-            style={{ transformStyle: 'preserve-3d' }}
+            // Un vrai retournement : sans perspective, la carte ne faisait que
+            // s'écraser en largeur.
+            style={{ transformStyle: 'preserve-3d', transformPerspective: 700 }}
           >
             <Card card={deal.turnedCard} width={cardWidth} />
           </motion.div>

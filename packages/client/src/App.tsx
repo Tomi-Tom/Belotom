@@ -39,6 +39,9 @@ export function App() {
      la table à ne pas l'écouter. */
   const reduit = useReducedMotion() ?? false;
   const rideau = useRef<HTMLDivElement>(null);
+  const ecran = !room ? 'home' : room.status === 'lobby' ? 'lobby' : 'table';
+  /** L'écran dont le rideau est grand ouvert. */
+  const [ouvert, setOuvert] = useState<string | null>(null);
 
   useEffect(() => {
     const onHash = () => setCode(readCode());
@@ -157,7 +160,7 @@ export function App() {
       */}
       <AnimatePresence mode="wait">
         <motion.div
-          key={!room ? 'home' : room.status === 'lobby' ? 'lobby' : 'table'}
+          key={ecran}
           ref={rideau}
           data-screen-transition
           initial={reduit ? false : { clipPath: RIDEAU_FERME }}
@@ -178,6 +181,7 @@ export function App() {
                 requestAnimationFrame(() => {
                   el.style.clipPath = 'none';
                 });
+                setOuvert(ecran);
               }
             }
           }}
@@ -186,7 +190,9 @@ export function App() {
           {screen}
         </motion.div>
       </AnimatePresence>
-      <FlightLayer />
+      {/* Les cartes en vol attendent que le rideau soit ouvert : sinon la
+          première distribution volait au-dessus d'un écran encore noir. */}
+      <FlightLayer masque={!reduit && ouvert !== ecran} />
       <SeatBubbles />
       <Spotlights />
       <Announcements />

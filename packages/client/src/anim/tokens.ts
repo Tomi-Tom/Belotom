@@ -16,11 +16,12 @@ import type { Transition } from 'motion/react';
 
 export const SPRING = {
   /**
-   * Entrée d'une carte en main, et retour à sa place dans l'éventail.
-   * Volontairement raide : une carte qu'on distribue claque sur le tapis, elle
-   * ne s'y pose pas en flottant.
+   * Une carte de ma main qui bouge sous mon doigt : survol, levée, retour à sa
+   * place dans l'éventail. C'est moi qui le déclenche : réponse immédiate
+   * (≈ 0,25 s) et sans rebond — amortissement presque critique. L'ancien
+   * réglage (620/30) dépassait de 10 % et faisait trembler l'éventail.
    */
-  card: { type: 'spring', stiffness: 620, damping: 30 },
+  card: { type: 'spring', stiffness: 560, damping: 44 },
   /** Vol d'une carte adverse vers le centre de la table : posé, lisible. */
   flight: { type: 'spring', stiffness: 280, damping: 26 },
   /**

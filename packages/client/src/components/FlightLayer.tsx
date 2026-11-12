@@ -13,13 +13,13 @@ import { Card, CardBack } from './Card.js';
  * dos adverses et l'encart du dernier pli, quel que soit le chemin. Elle reste
  * sous les bulles d'annonce et les fenêtres (voir `Z`).
  */
-export function FlightLayer() {
+export function FlightLayer({ masque = false }: { masque?: boolean }) {
   const flights = useFlights((state) => state.flights);
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div
       className="pointer-events-none fixed inset-0"
-      style={{ zIndex: Z.flight, perspective: 1200 }}
+      style={{ zIndex: Z.flight, perspective: 1200, visibility: masque ? 'hidden' : undefined }}
       data-flight-layer
       aria-hidden
     >
@@ -53,7 +53,7 @@ function FlyingCard({ flight }: { flight: Flight }) {
         top: to.cy - height / 2,
         width,
         height,
-        transformStyle: flight.flip ? 'preserve-3d' : undefined,
+        transformStyle: flight.flip || flight.hide ? 'preserve-3d' : undefined,
       }}
       initial={{
         x: from.cx - to.cx,
@@ -62,11 +62,11 @@ function FlyingCard({ flight }: { flight: Flight }) {
         scale,
         rotateY: flight.flip ? 180 : 0,
       }}
-      animate={{ x: 0, y: 0, rotate: to.rotate, scale: 1, rotateY: 0 }}
+      animate={{ x: 0, y: 0, rotate: to.rotate, scale: 1, rotateY: flight.hide ? 180 : 0 }}
       transition={{ ...(flight.transition ?? SPRING.flight), delay: flight.delay ?? 0 }}
       onAnimationComplete={() => land(flight.id)}
     >
-      {flight.flip ? (
+      {flight.flip || flight.hide ? (
         <>
           <div className="card-flight__face">{face}</div>
           <div className="card-flight__face card-flight__face--back">

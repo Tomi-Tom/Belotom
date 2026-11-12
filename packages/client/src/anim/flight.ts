@@ -84,16 +84,44 @@ export function rememberOrigin(key: string, anchor: Anchor): void {
   origins.set(key, { anchor, at: now() });
 }
 
+/**
+ * Départs « vivants » : une carte encore à l'écran qui va partir sans être
+ * démontée tout de suite — la retourne, dans le panneau d'enchères qui
+ * s'efface. On la mesure au moment où son arrivée la réclame, et on la cache :
+ * c'est sa copie qui part.
+ */
+const liveSources = new Map<string, Element>();
+
 export function takeOrigin(key: string): Anchor | undefined {
   const entry = origins.get(key);
   origins.delete(key);
-  if (!entry || now() - entry.at > ORIGIN_TTL_MS) return undefined;
-  return entry.anchor;
+  if (entry && now() - entry.at <= ORIGIN_TTL_MS) return entry.anchor;
+  const live = liveSources.get(key);
+  if (live?.isConnected) {
+    liveSources.delete(key);
+    const anchor = anchorOf(live);
+    if (live instanceof HTMLElement) live.style.visibility = 'hidden';
+    return anchor;
+  }
+  return undefined;
+}
+
+/** Déclare une carte à l'écran comme point de départ possible (voir `liveSources`). */
+export function useLiveSource(ref: RefObject<Element | null>, key: string | null): void {
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || key === null) return;
+    liveSources.set(key, element);
+    return () => {
+      if (liveSources.get(key) === element) liveSources.delete(key);
+    };
+  }, [ref, key]);
 }
 
 /** Pour les tests. */
 export function forgetOrigins(): void {
   origins.clear();
+  liveSources.clear();
 }
 
 export interface Flight {
@@ -104,6 +132,8 @@ export interface Flight {
   to: Anchor;
   /** La carte part de dos et se retourne en route. */
   flip?: boolean;
+  /** L'inverse : elle part de face et arrive de dos (une carte qui rejoint un jeu adverse). */
+  hide?: boolean;
   /** Attente avant le départ, en secondes. */
   delay?: number;
   transition?: Transition;
@@ -196,7 +226,8 @@ export function useFlightLanding(
       takeOrigin(key);
       return;
     }
-    const from = takeOrigin(key) ?? opts.fallback?.() ?? null;
+    const origin = takeOrigin(key);
+    const from = origin ?? opts.fallback?.() ?? null;
     if (!from) return;
     const to = anchorOf(element);
     if (Math.hypot(from.cx - to.cx, from.cy - to.cy) < 2) return;
@@ -205,8 +236,10 @@ export function useFlightLanding(
       face: opts.face,
       from,
       to,
-      flip: opts.flip,
-      delay: opts.delay,
+      // Une carte qui part d'une place connue est déjà face visible ; seule
+      // celle qui sort d'un paquet ou d'un jeu adverse se retourne en route.
+      flip: origin ? false : opts.flip,
+      delay: origin ? 0 : opts.delay,
       transition: opts.transition,
       trump: opts.trump,
       onLand: () => {
