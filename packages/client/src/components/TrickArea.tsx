@@ -1,12 +1,12 @@
 import { AnimatePresence, motion, type TargetAndTransition, type Transition } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 
 import { suitOf, type Card as CardId, type PlayedCard, type Seat, type Suit } from '@belotom/engine';
 
 import { anchorBySelector, useFlightLanding, useFlightSource, type Anchor } from '../anim/flight.js';
 
 import { SPRING, Z, zTrickCard, type TrickPhase } from '../anim/tokens.js';
-import { ramasse } from '../audio/bruitages.js';
+import { carteJouee, panDe } from '../audio/bruitages.js';
 import { suitLabel, suitSymbol } from '../lib/cards.js';
 import { positionOf, trickGeometry, type Position } from '../lib/layout.js';
 import { Card } from './Card.js';
@@ -57,14 +57,12 @@ export function TrickArea({
   /*
    * Le pli se ramasse à la main : une fois lu, les quatre cartes glissent
    * vers le gagnant en se resserrant en paquet, avec le bruit du carton sur
-   * le feutre. Elles restent sur le tapis, du côté du gagnant — c'est de là
-   * qu'elles s'envolent ensuite vers l'encart du dernier pli.
+   * le feutre (il sonne depuis la file d'affichage, voir `audio/declencheurs`).
+   * Elles restent sur le tapis, du côté du gagnant — c'est de là qu'elles
+   * s'envolent ensuite vers l'encart du dernier pli.
    */
   const gathering = phase === 'gather' && winner !== null;
   const reading = winner !== null && !gathering;
-  useEffect(() => {
-    if (gathering) ramasse();
-  }, [gathering]);
 
   const offsetFor = (position: Position): { x: number; y: number } => {
     switch (position) {
@@ -172,6 +170,7 @@ export function TrickArea({
               // et se retourne en route.
               fallback={mine ? undefined : () => anchorBySelector(`[data-seat-hand="${played.seat}"]`)}
               flip={!mine}
+              pan={panDe(played.seat, mySeat)}
               transition={mine ? SPRING.play : SPRING.flight}
               animate={
                 gathering
@@ -219,6 +218,8 @@ interface TrickCardProps {
   trump: boolean;
   fallback: (() => Anchor | null) | undefined;
   flip: boolean;
+  /** D'où vient le bruit de la carte posée. */
+  pan: number;
   transition: Transition;
   animate: TargetAndTransition;
   cardTransition: Transition;
@@ -237,6 +238,7 @@ function TrickCard({
   trump,
   fallback,
   flip,
+  pan,
   transition,
   animate,
   cardTransition,
@@ -244,7 +246,15 @@ function TrickCard({
 }: TrickCardProps) {
   const ref = useRef<HTMLDivElement>(null);
   useFlightSource(ref, flightKey);
-  useFlightLanding(ref, flightKey, { face: card, trump, fallback, flip, transition });
+  // Le carton sur le feutre, au contact — pour les quatre joueurs.
+  useFlightLanding(ref, flightKey, {
+    face: card,
+    trump,
+    fallback,
+    flip,
+    transition,
+    onTouch: () => carteJouee(pan),
+  });
   return (
     <motion.div ref={ref} data-trick-card={card} initial={false} animate={animate} transition={cardTransition}>
       <Card

@@ -5,6 +5,7 @@ import { nextSeat, suitOf, type Card as CardId, type DealView, type RoomView, ty
 
 import { anchorBySelector, anchorOf, takeOrigin, useFlights, type Anchor } from '../anim/flight.js';
 import { DEAL, SPRING, Z } from '../anim/tokens.js';
+import { useAmbianceDeSalle } from '../audio/ambiance.js';
 import { BiddingPanel } from '../components/BiddingPanel.js';
 import { Hand } from '../components/Hand.js';
 import { Hud } from '../components/Hud.js';
@@ -31,6 +32,8 @@ import { refusalReason } from '../lib/refusal.js';
 import { useStore } from '../lib/store.js';
 
 export function Table({ room }: { room: RoomView }) {
+  // La salle murmure tant qu'on est à table (réglable dans l'aide).
+  useAmbianceDeSalle();
   const game = useStore((state) => state.game);
   const heldTrick = useStore((state) => state.heldTrick);
   const trickPhase = useStore((state) => state.trickPhase);

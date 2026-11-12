@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { SPRING, Z } from '../anim/tokens.js';
@@ -43,6 +43,18 @@ const FlyingCard = memo(function FlyingCard({ flight }: { flight: Flight }) {
   const height = width * 1.42;
   const scale = from.width / to.width;
   const turning = Boolean(flight.flip || flight.hide);
+  /*
+   * Le contact se lit sur la trajectoire : la première image où la copie est
+   * à quelques pixels de sa place. Un ressort met encore des centaines de
+   * millisecondes à se calmer après ; le bruit, lui, est au contact.
+   */
+  const touched = useRef(false);
+  const touch = (): void => {
+    if (touched.current) return;
+    touched.current = true;
+    flight.onTouch?.();
+  };
+  const contact = Math.max(3, width * 0.04);
   const [waiting, setWaiting] = useState(Boolean(flight.delay));
   useEffect(() => {
     if (!flight.delay) return;
@@ -86,7 +98,19 @@ const FlyingCard = memo(function FlyingCard({ flight }: { flight: Flight }) {
         ...(turning ? { rotateY: flight.hide ? 180 : 0 } : {}),
       }}
       transition={{ ...(flight.transition ?? SPRING.flight), delay: flight.delay ?? 0 }}
-      onAnimationComplete={() => land(flight.id)}
+      onUpdate={
+        flight.onTouch
+          ? (latest) => {
+              const x = Number(latest.x ?? 0);
+              const y = Number(latest.y ?? 0);
+              if (Math.hypot(x, y) <= contact) touch();
+            }
+          : undefined
+      }
+      onAnimationComplete={() => {
+        touch();
+        land(flight.id);
+      }}
     >
       {turning ? (
         <>

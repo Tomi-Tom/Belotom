@@ -6,7 +6,7 @@ import { capot } from '../audio/bruitages.js';
 import { FIXTURE_GAME, FIXTURE_ROOM } from '../test/fixtures.js';
 import { DealSummary, GameOver, wantsDealSummary } from './Overlays.js';
 
-vi.mock('../audio/bruitages.js', () => ({ capot: vi.fn() }));
+vi.mock('../audio/bruitages.js', () => ({ capot: vi.fn(), victoire: vi.fn(), defaite: vi.fn() }));
 
 describe('<GameOver>', () => {
   it('affiche le verdict et le score final via l’écran de fin commun', () => {
