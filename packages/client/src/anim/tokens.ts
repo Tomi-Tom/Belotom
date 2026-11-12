@@ -105,6 +105,11 @@ export type TrickPhase = 'land' | 'read' | 'gather';
 export const CRY = {
   /** La carte annoncée finit de se poser avant que le tampon ne tombe. */
   delay: 380,
+  /**
+   * L'impact du tampon sur le ticket, compté depuis `delay` : c'est là que
+   * sonne le verre de la belote (`lib/store`, file d'affichage).
+   */
+  impact: { belote: 420, rebelote: 380 },
   /** Durée d'un « Belote ! », de la chute du roi à l'effacement. */
   belote: 1300,
   /** Durée d'un « Rebelote ! » : la dame, le V, le « +20 ». */

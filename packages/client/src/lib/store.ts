@@ -28,7 +28,7 @@ import {
 
 import type { DealRecord } from '../store/history.js';
 import { sonsDeLEtape, sonsDuPli } from '../audio/declencheurs.js';
-import type { TrickPhase } from '../anim/tokens.js';
+import { CRY, type TrickPhase } from '../anim/tokens.js';
 import { criesOf, type BeloteBeat, type Sticker } from './cries.js';
 import { loadDeckTheme, saveDeckTheme, type DeckTheme } from './identity.js';
 
@@ -430,6 +430,8 @@ export function createSyncQueue() {
   /** Les temps intermédiaires d'un pli complet : lecture, regroupement, départ du tapis. */
   let beats: ReturnType<typeof setTimeout>[] = [];
   let busy = false;
+  /** Les verres de belote, calés sur l'impact du tampon. */
+  let stamps: ReturnType<typeof setTimeout>[] = [];
 
   const clearBeats = (): void => {
     for (const beat of beats) clearTimeout(beat);
@@ -445,7 +447,19 @@ export function createSyncQueue() {
     }
     busy = true;
     useStore.getState().applyStep(payload);
-    sonsDeLEtape(payload.events, payload.game?.seat);
+    // Le verre de la belote sonne au coup de tampon, pas à l'arrivée de
+    // l'envoi : la carte se pose d'abord, puis le tampon s'abat — et le son
+    // avec lui. Un seul son, une seule fois.
+    sonsDeLEtape(
+      payload.events.filter((event) => event.type !== 'belote'),
+      payload.game?.seat,
+    );
+    for (const event of payload.events) {
+      if (event.type !== 'belote') continue;
+      stamps.push(
+        setTimeout(() => sonsDeLEtape([event], payload.game?.seat), CRY.delay + CRY.impact[event.step]),
+      );
+    }
     // La même pause que celle que le serveur compte avant de faire jouer un
     // robot (`room.displayUntil`) : une seule horloge pour les deux.
     const hold = displayHold(payload.events);
@@ -488,6 +502,8 @@ export function createSyncQueue() {
       pending.length = 0;
       busy = false;
       clearBeats();
+      for (const stamp of stamps) clearTimeout(stamp);
+      stamps = [];
       if (timer) clearTimeout(timer);
       timer = null;
       useStore.getState().setSyncing(false);
