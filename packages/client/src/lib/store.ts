@@ -56,10 +56,11 @@ export interface Announcement {
   tone: 'gold' | 'neutral';
   /**
    * `spotlight` occupe le centre de l'écran et suspend l'attention ; `toast`
-   * glisse en marge. Une couleur d'atout annoncée mérite le premier, une
-   * donne blanche le second.
+   * glisse en marge ; `bubble` sort de la bouche d'un joueur, à son siège
+   * (« Passe », « Je prends »). Une couleur d'atout annoncée mérite le
+   * premier, une donne blanche le second, une enchère le troisième.
    */
-  kind: 'toast' | 'spotlight';
+  kind: 'toast' | 'spotlight' | 'bubble';
   /** Enseigne à afficher en grand, pour une annonce de contrat. */
   suit?: Suit;
 }
@@ -188,10 +189,17 @@ export const useStore = create<StoreState>((set) => ({
             record(event.result, state.dealHistory.length + index + 1, payload.room),
           ),
       ];
+      // Les bulles ont leur propre file : un « Passe » ne doit pas pousser
+      // dehors la pastille d'un contrat encore à l'écran.
+      const described = describe(payload.events, payload.room);
       const announcements = [
-        ...state.announcements,
-        ...describe(payload.events, payload.room),
-      ].slice(-3);
+        ...state.announcements.filter((a) => a.kind !== 'bubble'),
+        ...described.filter((a) => a.kind !== 'bubble'),
+      ]
+        .slice(-3)
+        .concat(
+          [...state.announcements, ...described].filter((a) => a.kind === 'bubble').slice(-4),
+        );
 
       return {
         room: payload.room,
@@ -288,7 +296,7 @@ function record(result: DealResult, dealNumber: number, room: RoomView): DealRec
   };
 }
 
-function describe(events: readonly GameEvent[], room: RoomView): Announcement[] {
+export function describe(events: readonly GameEvent[], room: RoomView): Announcement[] {
   const out: Announcement[] = [];
   for (const event of events) {
     switch (event.type) {
@@ -298,10 +306,28 @@ function describe(events: readonly GameEvent[], room: RoomView): Announcement[] 
       case 'deal-start':
         out.push({
           id: nextId(),
-          text: `${nameOf(room, event.dealer)} distribue`,
+          text: 'Je donne',
+          detail: `${nameOf(room, event.dealer)} distribue`,
           seat: event.dealer,
           tone: 'neutral',
-          kind: 'toast',
+          kind: 'bubble',
+        });
+        break;
+      // Chaque enchère se dit à voix haute, à sa place : qui a passé est une
+      // information de jeu (le partenaire a passé : il est faible), et sans
+      // elle on ne voyait qu'un jeton de tour qui se déplace, sans savoir si
+      // le voisin avait parlé ou si le réseau avait décroché. Le valet forcé
+      // n'est pas une parole : la pastille du contrat le dit.
+      case 'bid':
+        if (event.forced) break;
+        out.push({
+          id: nextId(),
+          text: event.taken ? 'Je prends' : 'Passe',
+          detail: `${nameOf(room, event.seat)} ${event.taken ? 'prend' : 'passe'}`,
+          seat: event.seat,
+          ...(event.taken && event.suit ? { suit: event.suit } : {}),
+          tone: event.taken ? 'gold' : 'neutral',
+          kind: 'bubble',
         });
         break;
       case 'contract':

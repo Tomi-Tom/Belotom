@@ -6,6 +6,7 @@ import { DECK, type SyncPayload } from '@belotom/engine';
 import { Z } from './anim/tokens.js';
 import { FlightLayer } from './components/FlightLayer.js';
 import { Announcements, Notices, Spotlights } from './components/Overlays.js';
+import { SeatBubbles } from './components/SeatBubbles.js';
 import { joinRoom } from './lib/actions.js';
 import { preloadDeck } from './lib/cards.js';
 import { loadName, loadToken } from './lib/identity.js';
@@ -186,6 +187,7 @@ export function App() {
         </motion.div>
       </AnimatePresence>
       <FlightLayer />
+      <SeatBubbles />
       <Spotlights />
       <Announcements />
       <Notices />
