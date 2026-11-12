@@ -212,6 +212,15 @@ function readTable(view: GameView): Table {
   if (turnUp && turnUp.holder !== null && turnUp.holder !== view.seat && !seen.has(turnUp.card)) {
     placed.push({ seat: turnUp.holder, card: turnUp.card });
   }
+  // « Belote ! » : celui qui l'annonce tient l'autre figure, roi ou dame
+  // d'atout. Elle tombera à son tour avec « Rebelote ».
+  const belote = view.deal.beloteSeat;
+  if (view.deal.beloteProgress === 1 && belote !== null && belote !== view.seat) {
+    for (const rank of ['K', 'Q'] as const) {
+      const sister = `${rank}${trump}` as Card;
+      if (!seen.has(sister)) placed.push({ seat: belote, card: sister });
+    }
+  }
 
   return { trump, me: view.seat, partner: partnerOf(view.seat), seen, voids, placed };
 }
