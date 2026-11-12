@@ -70,6 +70,8 @@ interface SeatPanelProps {
    * de la table : une rangée de moins en haut, c'est autant de rendu au pli.
    */
   row?: boolean;
+  /** Fenêtre basse : l'avatar à gauche du nom, sur une seule hauteur. */
+  tight?: boolean;
 }
 
 export function SeatPanel({
@@ -92,6 +94,7 @@ export function SeatPanel({
   onTakeSeat,
   dealFrom,
   row = false,
+  tight = false,
 }: SeatPanelProps) {
   const theme = useStore((state) => state.deckTheme);
 
@@ -118,7 +121,8 @@ export function SeatPanel({
   const resteDuTour = useRemainingRatio(deadline, turnDurationMs);
   const ally = teamOf(seat) === teamOf(mySeat);
   const accent = ally ? 'var(--color-us)' : 'var(--color-them)';
-  const vertical = position === 'left' || position === 'right';
+  // Une pile verticale, sauf quand le siège est posé en ligne.
+  const vertical = (position === 'left' || position === 'right') && !row;
   const initials = (player?.name ?? '··').slice(0, 2).toUpperCase();
 
   const badges = (
@@ -255,7 +259,9 @@ export function SeatPanel({
   const identity = (
     <div
       className={[
-        'mx-auto flex w-fit max-w-full flex-col items-center gap-1 rounded-2xl px-3 py-1.5 text-center',
+        tight
+          ? 'mx-auto flex w-fit max-w-full flex-row items-center gap-2 rounded-2xl px-2 py-1 text-left'
+          : 'mx-auto flex w-fit max-w-full flex-col items-center gap-1 rounded-2xl px-3 py-1.5 text-center',
         isTurn ? 'seat--turn' : '',
         annonceEnCours ? 'seat--announce' : '',
       ]
@@ -269,8 +275,17 @@ export function SeatPanel({
       }
     >
       {avatar}
-      {name}
-      {badges}
+      {tight ? (
+        <div className="flex flex-col items-start gap-0.5">
+          {name}
+          {badges}
+        </div>
+      ) : (
+        <>
+          {name}
+          {badges}
+        </>
+      )}
     </div>
   );
 
