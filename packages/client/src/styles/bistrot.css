@@ -126,7 +126,8 @@
 }
 
 [data-deck='bistrot'] .card-back {
-  background: url('/cards/bistrot/back.svg') center / 100% 100%;
+  /* Le dos tiré en bitmap une fois prêt (voir `lib/cards.ts`), le SVG avant. */
+  background: var(--dos-bistrot, url('/cards/bistrot/back.svg')) center / 100% 100%;
 }
 
 [data-deck='bistrot'] .card-back::before,
@@ -628,11 +629,16 @@
 .accueil {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
+  /* La plaque et l'ardoise à gauche, le paquet sur le tapis à droite : la
+     composition est centrée dans le cadre, le tapis (centré lui aussi) passe
+     derrière les deux. */
+  grid-template-columns: minmax(0, 34rem) minmax(0, 24rem);
+  justify-content: center;
+  align-content: center;
   align-items: center;
-  gap: 2rem;
+  column-gap: clamp(2rem, 7vw, 8rem);
   min-height: 100%;
-  padding: 3rem 4vw 3rem 10vw;
+  padding: 2rem 3vw;
 }
 
 .plaque-emaillee {
@@ -807,7 +813,7 @@
 /* Le paquet posé sur le tapis, à droite de l'ardoise. */
 .accueil__paquet {
   position: relative;
-  justify-self: center;
+  justify-self: start;
   width: 170px;
   height: 242px;
 }
@@ -830,6 +836,7 @@
 @media (max-width: 900px) {
   .accueil {
     grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
     padding: 1.5rem 1rem 2rem;
   }
 
@@ -972,4 +979,12 @@
 
 .menu-ardoise .option-craie span span:last-child {
   font-size: 14px;
+}
+
+/* Sur un 720p, la plaque et l'ardoise se réduisent avec la scène pour tenir
+   dans le cadre ; elles ne grandissent jamais au-delà de leur taille. */
+@media (min-width: 901px) {
+  .accueil > * {
+    zoom: min(1, var(--k, 1));
+  }
 }

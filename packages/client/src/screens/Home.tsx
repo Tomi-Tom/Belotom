@@ -51,7 +51,7 @@ export function Home({ initialCode }: { initialCode: string }) {
   };
 
   return (
-    <div className="felt relative min-h-full overflow-auto">
+    <div className="felt relative h-full overflow-auto">
       {/* L'autre moitié du geste : le hub écrase le tube en un point, la table
           le rouvre. Même durée, même courbe — c'est le paquet qui les tient. */}
       <Rideau sens="ouverture" />
