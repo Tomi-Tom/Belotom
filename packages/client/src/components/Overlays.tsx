@@ -5,7 +5,7 @@ import { teamOf, type DealResult, type GameView, type RoomView, type TeamId } fr
 import { EcranFin, LienArcade } from '@tombp/arcade';
 
 import { ANNOUNCEMENT_MS, NOTICE_MS, SPOTLIGHT_MS, SPRING, Z } from '../anim/tokens.js';
-import { capot } from '../audio/bruitages.js';
+import { capot, defaite, victoire } from '../audio/bruitages.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
 import { factSentence } from '../store/history.js';
@@ -280,6 +280,11 @@ export function GameOver({
   const myTeam = teamOf(game.seat);
   const won = game.winner === myTeam;
   const them = (1 - myTeam) as TeamId;
+  // Une fois, à l'ouverture de l'écran de fin : la salle applaudit, ou pas.
+  useEffect(() => {
+    if (won) victoire();
+    else defaite();
+  }, [won]);
   const mates = room.players.filter(
     (player) => player.seat !== null && teamOf(player.seat) === game.winner,
   );

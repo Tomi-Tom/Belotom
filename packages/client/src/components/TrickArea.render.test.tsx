@@ -5,7 +5,7 @@ import type { PlayedCard } from '@belotom/engine';
 
 import { TrickArea } from './TrickArea.js';
 
-vi.mock('../audio/bruitages.js', () => ({ ramasse: vi.fn() }));
+vi.mock('../audio/bruitages.js', () => ({ carteJouee: vi.fn(), panDe: () => 0 }));
 
 const pli: PlayedCard[] = [
   { seat: 1, card: '7H' },

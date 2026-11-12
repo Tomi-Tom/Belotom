@@ -139,6 +139,12 @@ export interface Flight {
   transition?: Transition;
   /** Liseré d'atout sur la copie, pour qu'elle ressemble à ce qui arrive. */
   trump?: boolean;
+  /**
+   * Le contact : la carte touche sa place pour la première fois. C'est le
+   * moment du bruit — `onLand` attend que le ressort se soit tout à fait
+   * calmé, ce qui s'entend en retard.
+   */
+  onTouch?: () => void;
   onLand?: () => void;
 }
 
@@ -198,6 +204,8 @@ export interface LandingOptions {
   trump?: boolean;
   /** Faux pour arriver sans voler (reprise de partie, mouvement réduit). */
   enabled?: boolean;
+  /** La copie touche sa place (voir `Flight.onTouch`). */
+  onTouch?: () => void;
   onLand?: () => void;
 }
 
@@ -242,6 +250,7 @@ export function useFlightLanding(
       delay: origin ? 0 : opts.delay,
       transition: opts.transition,
       trump: opts.trump,
+      onTouch: () => latest.current.onTouch?.(),
       onLand: () => {
         element.style.visibility = '';
         latest.current.onLand?.();
