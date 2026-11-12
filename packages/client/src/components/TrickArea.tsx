@@ -8,7 +8,7 @@ import { anchorBySelector, useFlightLanding, useFlightSource, type Anchor } from
 import { SPRING, Z, zTrickCard, type TrickPhase } from '../anim/tokens.js';
 import { ramasse } from '../audio/bruitages.js';
 import { suitLabel, suitSymbol } from '../lib/cards.js';
-import { clampBoxSize, positionOf, type Position } from '../lib/layout.js';
+import { positionOf, trickGeometry, type Position } from '../lib/layout.js';
 import { Card } from './Card.js';
 
 /** Léger désaxement par siège : on suggère l'orientation sans rendre illisible. */
@@ -46,11 +46,13 @@ export function TrickArea({
   containerWidth,
   containerHeight,
 }: TrickAreaProps) {
-  const boxSize = clampBoxSize(width * 3.2, containerWidth, containerHeight);
-  // Le galbe cède avant le contenu : si la boîte se réduit, les cartes qui
-  // s'y trouvent se réduisent avec elle plutôt que de continuer à déborder.
-  const effectiveWidth = boxSize / 3.2;
-  const reach = { x: effectiveWidth * 1.02, y: effectiveWidth * 0.94 };
+  // Le galbe cède avant le contenu : si la case se réduit, les cartes qui s'y
+  // trouvent se réduisent avec elle plutôt que de déborder sur les sièges.
+  const { box: boxSize, card: effectiveWidth, reach } = trickGeometry(
+    width,
+    containerWidth,
+    containerHeight,
+  );
 
   /*
    * Le pli se ramasse à la main : une fois lu, les quatre cartes glissent
@@ -93,8 +95,8 @@ export function TrickArea({
         <div
           className="rounded-full"
           style={{
-            width: effectiveWidth * 3.05,
-            height: effectiveWidth * 3.05,
+            width: boxSize,
+            height: boxSize,
             boxShadow: 'inset 0 0 0 1px rgb(255 255 255 / 0.05)',
             background: 'radial-gradient(circle, rgb(255 255 255 / 0.035) 0%, transparent 70%)',
           }}

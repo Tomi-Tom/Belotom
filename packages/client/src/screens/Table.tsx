@@ -266,7 +266,11 @@ export function Table({ room }: { room: RoomView }) {
         <div
           ref={trickCellRef}
           style={{ gridArea: '2 / 2 / 3 / 3', zIndex: Z.trick }}
-          className="relative grid place-items-center"
+          // La case s'étire sur toute sa cellule de grille : c'est cette
+          // taille-là, et non celle de son contenu, que mesure le pli pour se
+          // borner. Centrée sur son contenu, elle se mesurait elle-même et le
+          // bornage ne réduisait jamais rien.
+          className="relative grid min-h-0 min-w-0 place-items-center self-stretch justify-self-stretch"
         >
           {/* L'antisèche descend dans le jeu les trois premières donnes : c'est
               là qu'on hésite, et ouvrir un panneau pour vérifier que le valet
