@@ -18,6 +18,7 @@ import { OrdreAtout } from '../components/HelpPanel.js';
 import { IconOeil, IconTelephone } from '../components/Icons.js';
 import { TableCries } from '../components/TableCries.js';
 import { TrickArea } from '../components/TrickArea.js';
+import { TasDePlis } from '../components/TasDePlis.js';
 import {
   bid,
   leaveRoom,
@@ -28,7 +29,7 @@ import {
   takeSeat,
 } from '../lib/actions.js';
 import { publierScene } from '../decor/scene.js';
-import { positionOf, seatAt, useElementSize, useMetrics } from '../lib/layout.js';
+import { positionOf, seatAt, trickGeometry, useElementSize, useMetrics } from '../lib/layout.js';
 import { refusalReason } from '../lib/refusal.js';
 import { useStore } from '../lib/store.js';
 
@@ -229,6 +230,27 @@ export function Table({ room }: { room: RoomView }) {
     </div>
   );
 
+  /*
+   * Les tas de plis, de part et d'autre du pli, quand la case laisse la
+   * place de les poser sans mordre sur les cartes du pli.
+   */
+  const tasLargeur = Math.round(metrics.trick * 0.62);
+  const pliBoite = trickGeometry(metrics.trick, trickCellSize.width, trickCellSize.height).box;
+  const margeCote = (trickCellSize.width - pliBoite) / 2;
+  const tas =
+    coins && deal.phase !== 'bidding' && margeCote >= tasLargeur + 40 ? (
+      <TasDePlis
+        tricks={deal.tricks}
+        shown={displayedLastTrick ? displayedLastTrick.index + 1 : 0}
+        mySeat={mySeat}
+        width={tasLargeur}
+        inset={{
+          x: Math.max(12, (margeCote - tasLargeur) / 2 - 6),
+          bottom: Math.max(12, (trickCellSize.height - pliBoite) / 2 + 8),
+        }}
+      />
+    ) : null;
+
   const lastTrickPanel = (
     <LastTrick
       trick={displayedLastTrick}
@@ -387,6 +409,7 @@ export function Table({ room }: { room: RoomView }) {
               là qu'on hésite, et ouvrir un panneau pour vérifier que le valet
               passe devant le neuf coupe la partie. Ensuite elle s'efface —
               l'aide complète reste derrière son bouton. */}
+          {tas}
           <TrickArea
             cards={trickCards}
             mySeat={mySeat}
