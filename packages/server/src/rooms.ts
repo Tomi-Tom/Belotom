@@ -829,7 +829,10 @@ export class RoomManager {
     if (room.game.deal.phase === 'over') {
       // Le récapitulatif ne commence qu'une fois le dernier pli ramassé : sans
       // cela, son compte à rebours entamait ses premières secondes en coulisse.
-      const delay = showing + DEAL_SUMMARY_MS;
+      // Une donne blanche n'a rien à récapituler : le message « on redonne »
+      // (compté dans `showing`) suffit, et on redonne aussitôt après.
+      const blank = room.game.deal.result?.kind === 'no-bid';
+      const delay = showing + (blank ? 0 : DEAL_SUMMARY_MS);
       room.nextDealDeadline = Date.now() + delay;
       room.nextDealTimer = setTimeout(() => this.beginNextDeal(room), delay);
       return;
@@ -949,21 +952,25 @@ export class RoomManager {
     const { deal } = room.game;
     if (deal.phase === 'over') return;
     if (!this.isAutomated(room.players.find((candidate) => candidate.seat === deal.turn))) return;
-    // Un coup sans alternative ne se fait pas attendre : la réflexion simulée
-    // doit correspondre à ce que le robot a réellement à décider.
-    const kind =
-      deal.phase === 'bidding'
-        ? 'bid'
-        : playableCards(deal, deal.turn).length <= 1
-          ? 'forced'
-          : 'play';
+    // La réflexion simulée doit correspondre à ce que le robot a réellement à
+    // décider : passer se voit vite, prendre se pèse, un coup sans alternative
+    // ne se fait pas attendre. L'enchère est donc décidée dès maintenant — la
+    // table ne peut pas changer d'ici là sans réarmer cette minuterie.
+    let bid: ReturnType<typeof chooseBid> | undefined;
+    let kind: 'pass' | 'take' | 'forced' | 'play';
+    if (deal.phase === 'bidding') {
+      bid = chooseBid(viewFor(room.game, deal.turn));
+      kind = bid.action;
+    } else {
+      kind = playableCards(deal, deal.turn).length <= 1 ? 'forced' : 'play';
+    }
     room.botTimer = setTimeout(
-      () => this.playBot(room),
+      () => this.playBot(room, bid),
       showing + thinkingDelay(Math.random, kind),
     );
   }
 
-  private playBot(room: Room): void {
+  private playBot(room: Room, planned?: ReturnType<typeof chooseBid>): void {
     room.botTimer = null;
     if (!room.game || room.status !== 'playing' || room.pausedBy) return;
     const { deal } = room.game;
@@ -974,7 +981,7 @@ export class RoomManager {
     const view = viewFor(room.game, seat);
     try {
       if (deal.phase === 'bidding') {
-        const bid = chooseBid(view);
+        const bid = planned ?? chooseBid(view);
         this.runAction(
           room,
           bid.action === 'take'
