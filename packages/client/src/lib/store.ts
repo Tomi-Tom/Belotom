@@ -33,6 +33,21 @@ export interface Notice {
   tone: 'info' | 'error';
 }
 
+export interface ShownScores {
+  /** Points de la donne en cours, par équipe. */
+  deal: readonly [number, number];
+  /** Score de la partie, par équipe. */
+  game: readonly [number, number];
+}
+
+function scoresOf(game: GameView | null): ShownScores | null {
+  if (!game) return null;
+  return {
+    deal: [game.deal.points[0], game.deal.points[1]],
+    game: [game.scores[0], game.scores[1]],
+  };
+}
+
 export interface Announcement {
   id: number;
   text: string;
@@ -62,6 +77,15 @@ interface StoreState {
    * `null` hors pli complet.
    */
   trickPhase: TrickPhase | null;
+  /**
+   * Les scores tels qu'on les montre. Ils suivent l'état, sauf quand un pli
+   * se termine : le serveur a déjà compté ses points, mais on ne les inscrit
+   * qu'au moment où le pli part vers son gagnant — pas pendant que la
+   * quatrième carte est encore en l'air.
+   */
+  scores: ShownScores | null;
+  /** Vrai le temps que la donne soit servie : les enchères attendent. */
+  dealing: boolean;
   /** Pli affiché dans l'encart « dernier pli », en retard d'un cran sur l'état. */
   displayedLastTrick: CompletedTrick | null;
   /** Incrémenté à chaque nouvelle donne pour rejouer l'animation de distribution. */
@@ -107,6 +131,8 @@ export const useStore = create<StoreState>((set) => ({
   playerId: null,
   heldTrick: null,
   trickPhase: null,
+  scores: null,
+  dealing: false,
   displayedLastTrick: null,
   dealKey: 0,
   dealHistory: [],
@@ -143,6 +169,8 @@ export const useStore = create<StoreState>((set) => ({
       playerId: null,
       heldTrick: null,
       trickPhase: null,
+      scores: null,
+      dealing: false,
       displayedLastTrick: null,
       announcements: [],
       dealHistory: [],
@@ -173,6 +201,8 @@ export const useStore = create<StoreState>((set) => ({
         dealKey: newDeal ? state.dealKey + 1 : state.dealKey,
         heldTrick: trickEnd ? trickEnd.trick : newDeal ? null : state.heldTrick,
         trickPhase: trickEnd ? 'land' : newDeal ? null : state.trickPhase,
+        scores: trickEnd ? (state.scores ?? scoresOf(state.game)) : scoresOf(payload.game ?? null),
+        dealing: newDeal ? true : state.dealing,
         // Tant qu'un pli est maintenu au centre, l'encart garde le précédent :
         // les cartes voyagent visuellement de l'un vers l'autre.
         displayedLastTrick: newDeal
@@ -183,12 +213,22 @@ export const useStore = create<StoreState>((set) => ({
       };
     }),
 
-  setTrickPhase: (trickPhase) => set((state) => (state.heldTrick ? { trickPhase } : state)),
+  setTrickPhase: (trickPhase) =>
+    set((state) =>
+      !state.heldTrick
+        ? state
+        : // Les points s'inscrivent quand le pli part vers son gagnant.
+          trickPhase === 'gather'
+          ? { trickPhase, scores: scoresOf(state.game) }
+          : { trickPhase },
+    ),
 
   releaseTrick: () =>
     set((state) => ({
       heldTrick: null,
       trickPhase: null,
+      dealing: false,
+      scores: scoresOf(state.game),
       displayedLastTrick: state.heldTrick ?? state.game?.deal.lastTrick ?? state.displayedLastTrick,
     })),
 }));
