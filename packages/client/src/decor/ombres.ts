@@ -22,6 +22,11 @@ export function decalage(carte: Point, lampe: Point): { sx: number; sy: number }
 
 export function majOmbres(lampe: Point): void {
   if (typeof document === 'undefined') return;
+  /* Pendant qu'une carte vole ou qu'un pli se ramasse, la table bouge à
+     chaque image : relever douze rectangles forcerait une mise en page au
+     milieu de l'animation, pour des ombres qu'on ne regarde pas à cet
+     instant. On se recale au repos suivant. */
+  if (document.querySelector('.card-flight, [data-collecting="true"]')) return;
   for (const el of document.querySelectorAll<HTMLElement>(SELECTEUR)) {
     const b = el.getBoundingClientRect();
     if (b.width === 0) continue;
