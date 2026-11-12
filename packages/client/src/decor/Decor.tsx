@@ -41,7 +41,10 @@ function geometrie(pli: Rect | null): Geometrie {
   } else {
     const w = mob ? W - 14 : Math.min(W * 0.6, 900 * k);
     const h = mob ? H * 0.5 : Math.min(H * 0.6, 560 * k);
-    tapis = { x: W / 2 - w / 2, y: H * 0.46 - h / 2, w, h };
+    // Hors de la table (accueil, salon), le tapis se décale un peu vers la
+    // droite : l'ardoise mord sur son bord, le paquet repose dessus.
+    const cx = mob ? W / 2 : W / 2 + Math.min(W * 0.08, 150 * k);
+    tapis = { x: cx - w / 2, y: H * 0.5 - h / 2, w, h };
   }
   const lampe = { x: tapis.x + tapis.w / 2, y: tapis.y + tapis.h / 2 - (mob ? 30 : 60 * k) };
   return { W, H, mob, k, tapis, lampe };
