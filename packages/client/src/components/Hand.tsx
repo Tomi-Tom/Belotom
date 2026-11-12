@@ -1,9 +1,9 @@
-import { AnimatePresence } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 
 import { sortHand, suitOf, type Card as CardId, type Suit } from '@belotom/engine';
 
-import { DEAL, DEAL_DURATION_MS, REFUSAL_SHAKE_MS } from '../anim/tokens.js';
+import { useFlightLanding, useFlightSource, type Anchor } from '../anim/flight.js';
+import { DEAL, DEAL_DURATION_MS, dealDelay, REFUSAL_SHAKE_MS, SPRING, Z, zHandCard } from '../anim/tokens.js';
 import { CLEAR_MS, cardTransition } from '../lib/handAnimation.js';
 import { fanTransform } from '../lib/layout.js';
 import { claque, verre } from '../audio/bruitages.js';
@@ -60,6 +60,17 @@ interface HandProps {
    * doré, et deux verres tintent.
    */
   beloteAnnounced?: boolean;
+  /**
+   * D'où partent les cartes servies : le paquet, devant le donneur. Rien
+   * quand la table n'est pas encore à l'écran — la carte apparaît alors sans
+   * voler.
+   */
+  dealFrom?: () => Anchor | null;
+  /**
+   * Fenêtre basse : la main ne montre que le haut des cartes, là où sont les
+   * index. Le bas passe sous le bord de l'écran, comme une main tenue.
+   */
+  peek?: boolean;
 }
 
 export function Hand({
@@ -78,6 +89,8 @@ export function Hand({
   onPlay,
   onRefuse,
   beloteAnnounced = false,
+  dealFrom,
+  peek = false,
 }: HandProps) {
   // Pendant les encheres, `trump` est encore nul : la couleur envisagee tient
   // sa place, pour l'ordre de la main comme pour le lisere dore.
@@ -129,7 +142,28 @@ export function Hand({
     return () => clearTimeout(timer);
   }, [shown.key]);
 
-  const ordered = sortHand(shown.cards, shownTrump);
+  /*
+   * Dans une même donne, la main affichée suit les cartes reçues *dans le même
+   * rendu* : une carte jouée doit disparaître ici au moment exact où elle
+   * apparaît au pli, sans attendre un effet. C'est ce qui permet au pli de
+   * retrouver son point de départ et de la faire voler depuis la main.
+   */
+  const hand = dealKey === shown.key ? cards : shown.cards;
+  const ordered = sortHand(hand, shownTrump);
+
+  /*
+   * Les cartes qui arrivent hors distribution — le complément après la prise —
+   * partent du paquet l'une après l'autre, pas toutes dans le même souffle. On
+   * les reconnaît à ce qu'elles n'étaient pas dans la main au rendu précédent.
+   */
+  const previous = useRef<{ key: number; cards: readonly CardId[] }>({ key: -1, cards: [] });
+  const newcomers =
+    previous.current.key === shown.key
+      ? hand.filter((card) => !previous.current.cards.includes(card))
+      : [];
+  useEffect(() => {
+    previous.current = { key: shown.key, cards: hand };
+  }, [shown.key, hand]);
 
   /**
    * La carte levée, en attente de son second appui.
@@ -199,104 +233,121 @@ export function Hand({
 
   return (
     <div
-      className={`relative flex items-center justify-center ${idle ? 'hand--idle' : ''} ${
+      className={`relative flex justify-center ${peek ? 'items-start pt-3' : 'items-center'} ${
+        idle ? 'hand--idle' : ''
+      } ${
         playable.length > 1 && playable.length === cards.length ? 'hand--all-playable' : ''
       }`}
-      style={{ height: width * 1.42 + 56 }}
+      style={{ height: peek ? width * 1.42 * 0.78 + 14 : width * 1.42 + 56 }}
       role="group"
       aria-label="Votre main"
     >
-      {/* Pas de `initial={false}` : la toute première donne doit se distribuer
-          comme les suivantes, y compris après une reconnexion.
-
-          La clé porte le numéro de donne, et pas seulement la carte : sans
+      {/* La clé porte le numéro de donne, et pas seulement la carte : sans
           cela, une carte redonnée à l'identique — ce qui arrive à chaque
           redonne, et systématiquement quand personne n'a pris — resterait
-          montée d'une donne sur l'autre et ne repartirait jamais du paquet. On
-          voyait alors une distribution à moitié jouée, avec des trous dans
-          l'éventail. */}
-      <AnimatePresence>
-        {ordered.map((card, index) => {
-          const { angle, lift, offset } = fanTransform(
-            index,
-            ordered.length,
-            width,
-            step,
-            fanSpread,
-          );
-          const isPlayable = playableSet.has(card);
-          const isArmed = armed === card;
-          const cle = `${shown.key}:${card}`;
-          // Le roi et la dame de l'atout : les deux cartes du contrat.
-          const isBelote =
-            beloteAnnounced &&
-            shownTrump !== null &&
-            suitOf(card) === shownTrump &&
-            (card.startsWith('K') || card.startsWith('Q'));
-          return (
-            <Card
-              key={cle}
-              layoutId={cle}
-              armed={isArmed}
-              className={isBelote ? 'card--belote' : undefined}
-              deal={!clearing}
-              /* Une fois par carte et par donne : `onAnimationComplete` se
-                 rappelle aussi quand l'éventail se réordonne à l'annonce d'un
-                 atout, et huit claques de plus à chaque enchère ne seraient
-                 plus un bruit de table mais un tic. */
-              onLanded={() => {
-                if (atterries.current.has(cle)) return;
-                atterries.current.add(cle);
-                claque();
-              }}
-              // Le suivi de position est explicite : c'est lui qui fait glisser
-              // les cartes vers leur nouveau rang quand l'atout envisagé change.
-              layout
-              card={card}
-              width={width}
-              trump={shownTrump !== null && suitOf(card) === shownTrump}
-              muted={myTurn && !isPlayable}
-              interactive={myTurn && isPlayable}
-              onSelect={myTurn && isPlayable ? select : refuse}
-              style={{
-                marginInline: -offset / 2,
-                // La carte levée passe devant toutes ses voisines, y compris
-                // celles qui viennent après elle dans l'éventail.
-                zIndex: isArmed ? 60 : 10 + index,
-                transformOrigin: '50% 130%',
-              }}
-              // Chaque carte arrive du paquet, posée au centre du tapis, et
-              // se retourne en fin de course.
-              initial={{
-                y: -width * DEAL.travel,
-                opacity: 0,
-                scale: 0.62,
-                rotate: 0,
-                rotateY: -75,
-              }}
-              animate={
-                clearing
-                  ? { y: width * 0.5, opacity: 0, scale: 0.9, rotate: angle * 0.4, rotateY: 0 }
-                  : {
-                      // La carte levée sort franchement de l'éventail : elle
-                      // n'est plus une tranche de 43 px mais une carte entière,
-                      // et c'est elle, désormais, qu'on vise.
-                      y: isArmed ? lift - width * 0.42 : lift,
-                      opacity: 1,
-                      scale: isArmed ? 1.06 : 1,
-                      rotate: isArmed ? 0 : angle,
-                      rotateY: 0,
-                      x: refused === card ? [0, -7, 7, -5, 5, 0] : 0,
-                    }
-              }
-              // Aucune sortie : la carte jouée doit voyager vers le centre par
-              // son `layoutId`, pas s'effacer sur place.
-              whileHover={isPlayable ? { y: lift - 22, scale: 1.04, zIndex: 40 } : undefined}
-              transition={cardTransition({ clearing, dealing }, index, dealOrder)}
-            />
-          );
-        })}
-      </AnimatePresence>
+          montée d'une donne sur l'autre et ne repartirait jamais du paquet.
+
+          Pas d'`AnimatePresence` : une carte jouée doit quitter la main dans
+          le rendu même où elle arrive au pli, pour que son départ soit noté
+          avant que le pli ne le cherche (voir `anim/flight.ts`). */}
+      {ordered.map((card, index) => {
+        const { angle, lift, offset } = fanTransform(index, ordered.length, width, step, fanSpread);
+        const isPlayable = playableSet.has(card);
+        const isArmed = armed === card;
+        const cle = `${shown.key}:${card}`;
+        // Le roi et la dame de l'atout : les deux cartes du contrat.
+        const isBelote =
+          beloteAnnounced &&
+          shownTrump !== null &&
+          suitOf(card) === shownTrump &&
+          (card.startsWith('K') || card.startsWith('Q'));
+        const newcomer = newcomers.indexOf(card);
+        return (
+          <HandCard
+            key={cle}
+            flightKey={cle}
+            card={card}
+            dealFrom={dealFrom}
+            flightDelay={
+              dealing
+                ? dealDelay(dealOrder, index)
+                : DEAL.packet + dealOrder * DEAL.seat * 0.5 + Math.max(0, newcomer) * DEAL.card * 2
+            }
+            onLanded={() => {
+              // Une fois par carte et par donne : le claquement du carton.
+              if (atterries.current.has(cle)) return;
+              atterries.current.add(cle);
+              claque();
+            }}
+            armed={isArmed}
+            className={isBelote ? 'card--belote' : undefined}
+            // Le suivi de position est explicite : c'est lui qui fait glisser
+            // les cartes vers leur nouveau rang quand l'atout envisagé change.
+            layout
+            width={width}
+            trump={shownTrump !== null && suitOf(card) === shownTrump}
+            muted={myTurn && !isPlayable}
+            interactive={myTurn && isPlayable}
+            onSelect={myTurn && isPlayable ? select : refuse}
+            style={{
+              marginInline: -offset / 2,
+              // La carte levée passe devant toutes ses voisines, y compris
+              // celles qui viennent après elle dans l'éventail.
+              zIndex: isArmed ? Z.held : zHandCard(index),
+              transformOrigin: '50% 130%',
+            }}
+            // La carte naît à sa place : c'est sa copie, dans la couche de
+            // vol, qui fait le trajet depuis le paquet (voir `HandCard`).
+            initial={false}
+            animate={
+              clearing
+                ? { y: width * 0.5, opacity: 0, scale: 0.9, rotate: angle * 0.4 }
+                : {
+                    // La carte levée sort franchement de l'éventail : elle
+                    // n'est plus une tranche de 43 px mais une carte entière,
+                    // et c'est elle, désormais, qu'on vise.
+                    y: isArmed ? lift - width * 0.42 : lift,
+                    opacity: 1,
+                    scale: isArmed ? 1.06 : 1,
+                    rotate: isArmed ? 0 : angle,
+                    x: refused === card ? [0, -7, 7, -5, 5, 0] : 0,
+                  }
+            }
+            whileHover={isPlayable ? { y: lift - 22, scale: 1.04, zIndex: Z.hovered } : undefined}
+            transition={cardTransition({ clearing, dealing: false }, index, dealOrder)}
+          />
+        );
+      })}
     </div>
   );
+}
+
+type HandCardProps = React.ComponentProps<typeof Card> & {
+  flightKey: string;
+  dealFrom?: (() => Anchor | null) | undefined;
+  flightDelay: number;
+  onLanded: () => void;
+};
+
+/**
+ * Une carte de la main, avec ses deux bouts de voyage.
+ *
+ * Quand elle quitte la main (jouée), sa place est notée : la carte du pli
+ * partira de là, dans la couche de vol, au-dessus de tout. Quand elle arrive
+ * (distribuée, complétée), elle reste cachée pendant que sa copie vole depuis
+ * le paquet du donneur en se retournant, et se montre à l'atterrissage.
+ */
+function HandCard({ flightKey, dealFrom, flightDelay, onLanded, card, trump, ...rest }: HandCardProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  useFlightSource(ref, flightKey);
+  useFlightLanding(ref, flightKey, {
+    face: card,
+    trump,
+    flip: true,
+    fallback: dealFrom,
+    delay: flightDelay,
+    transition: SPRING.deal,
+    onLand: onLanded,
+  });
+  return <Card ref={ref} card={card} trump={trump} {...rest} />;
 }

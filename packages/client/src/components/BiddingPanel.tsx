@@ -1,9 +1,10 @@
 import { motion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { suitOf, SUITS, type GameView, type PlayerInfo, type Suit } from '@belotom/engine';
 
-import { DEAL_DURATION_MS, SPRING } from '../anim/tokens.js';
+import { useLiveSource } from '../anim/flight.js';
+import { SPRING } from '../anim/tokens.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
 import { Card, CardBack } from './Card.js';
@@ -56,7 +57,12 @@ export function BiddingPanel({
   busy,
 }: BiddingPanelProps) {
   const theme = useStore((state) => state.deckTheme);
+  const dealKey = useStore((state) => state.dealKey);
   const { deal } = game;
+  // La retourne part chez le preneur à la prise : elle s'annonce comme point
+  // de départ, et c'est sa copie qui vole pendant que le panneau s'efface.
+  const turnUpRef = useRef<HTMLDivElement>(null);
+  useLiveSource(turnUpRef, deal.turnedCard ? `${dealKey}:${deal.turnedCard}` : null);
   const myTurn = deal.turn === game.seat;
   const speaker = players.find((player) => player.seat === deal.turn)?.name ?? '…';
   const turnedSuit = deal.turnedCard ? suitOf(deal.turnedCard) : null;
@@ -100,7 +106,7 @@ export function BiddingPanel({
       // dans la hauteur restante — paysage de téléphone, gros texte système —
       // elle défile dans son propre cadre plutôt que de laisser « Passer »
       // hors de l'écran, invisible et introuvable.
-      className={`glass flex max-h-full items-center overflow-y-auto rounded-3xl ${
+      className={`glass flex max-h-full max-w-full items-center overflow-y-auto rounded-3xl ${
         compact ? 'flex-col gap-2.5 px-4 py-3.5' : 'gap-6 px-7 py-5'
       }`}
       style={{ boxShadow: '0 0 0 1px var(--gold), 0 30px 70px -24px rgb(0 0 0 / 0.75)' }}
@@ -129,21 +135,27 @@ export function BiddingPanel({
         </div>
         {deal.turnedCard && (
           <motion.div
+            ref={turnUpRef}
             initial={{ rotateY: 180, opacity: 0 }}
             animate={{ rotateY: 0, opacity: 1 }}
-            transition={{
-              duration: 0.42,
-              delay: DEAL_DURATION_MS / 1000,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-            style={{ transformStyle: 'preserve-3d' }}
+            // Le panneau n'ouvre qu'une fois la donne servie : la retourne se
+            // dévoile aussitôt, et la question ne vient qu'après elle.
+            transition={{ duration: 0.42, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            // Un vrai retournement : sans perspective, la carte ne faisait que
+            // s'écraser en largeur.
+            style={{ transformStyle: 'preserve-3d', transformPerspective: 700 }}
           >
             <Card card={deal.turnedCard} width={cardWidth} />
           </motion.div>
         )}
       </div>
 
-      <div className="flex flex-col items-center gap-3">
+      <motion.div
+        className="flex flex-col items-center gap-3"
+        initial={deal.turnedCard ? { opacity: 0, y: 6 } : false}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, delay: deal.turnedCard ? 0.5 : 0, ease: 'easeOut' }}
+      >
         <span className="text-[12px] font-bold tracking-[0.14em]" style={{ color: 'var(--gold)' }}>
           ENCHÈRES · {deal.round === 1 ? 'PREMIER TOUR' : 'SECOND TOUR'}
         </span>
@@ -249,7 +261,7 @@ export function BiddingPanel({
             </button>
           </>
         )}
-      </div>
+      </motion.div>
     </motion.div>
   );
 }

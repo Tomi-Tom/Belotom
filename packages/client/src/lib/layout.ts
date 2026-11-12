@@ -164,8 +164,21 @@ function noHover(): boolean {
 
 export function pick(width: number, height: number): Metrics {
   const coarse = noHover();
+  /*
+   * Une fenêtre basse et large — un petit portable, une fenêtre de bureau
+   * réduite, 844 × 390. La disposition de téléphone y empilait barre, marque
+   * et encart sur la moitié de la hauteur : les sièges se chevauchaient et la
+   * main sortait de l'écran. C'est une table d'ordinateur en réduction : trois
+   * colonnes, cartes réglées sur la hauteur, et tout ce qui peut se mettre en
+   * ligne s'y met (`short`).
+   */
+  if (width >= 700 && height < 560 && width > height) {
+    return { ...scaled(DESKTOP, Math.max(0.42, height / 780), width, coarse), short: true };
+  }
+
   if (width >= 700 && height >= 560) {
-    return width < 1100 ? { ...TABLET, coarse } : { ...DESKTOP, coarse };
+    const tablet = width < 1100;
+    return scaled(tablet ? TABLET : DESKTOP, tablet ? Math.min(1, height / 900) : desktopScale(height), width, coarse);
   }
 
   /*
@@ -200,10 +213,42 @@ export function pick(width: number, height: number): Metrics {
     fanSpread: fitSpread(width, hand, step),
     trick,
     back: Math.round(trick * 0.62),
-    mini: Math.round(trick * 0.54),
+    // L'index d'une carte fait 0,235 de sa largeur : sous 47 px, il passait
+    // sous les 11 px et cœur et carreau se confondaient.
+    mini: Math.max(47, Math.round(trick * 0.54)),
     compact: true,
     ultraCompact: width < 360,
     short: height < 560,
+    coarse,
+  };
+}
+
+/**
+ * Sur un écran d'ordinateur, c'est la hauteur qui commande.
+ *
+ * Les cartes étaient taillées pour 900 px de haut. Un 16:9 courant en a 720 ou
+ * 810 : la main seule en prenait le tiers et il restait soixante-dix pixels au
+ * pli. On règle donc toute la table sur la hauteur — un peu plus grande sur un
+ * 1080p, plus petite sur un 720p — pour que le tapis garde sa place.
+ */
+export function desktopScale(height: number): number {
+  return Math.min(1.1, Math.max(0.68, height / 980));
+}
+
+/** Plus petite carte du dernier pli dont l'index reste lisible (≥ 11 px). */
+export const MINI_MIN = 48;
+
+function scaled(base: Metrics, k: number, width: number, coarse: boolean): Metrics {
+  const hand = Math.round(base.hand * k);
+  const step = Math.round(base.step * k);
+  return {
+    ...base,
+    hand,
+    step,
+    fanSpread: Math.min(base.fanSpread, fitSpread(width, hand, step)),
+    trick: Math.round(base.trick * k),
+    back: Math.round(base.back * k),
+    mini: Math.max(MINI_MIN, Math.round(base.mini * k)),
     coarse,
   };
 }
@@ -225,6 +270,29 @@ export function clampBoxSize(
   if (containerWidth > 0) limits.push(containerWidth);
   if (containerHeight > 0) limits.push(containerHeight);
   return Math.min(...limits);
+}
+
+/**
+ * Géométrie du pli posé : la boîte, la largeur des cartes, leur écartement.
+ *
+ * Les quatre cartes sont écartées du centre de `reach`, et chacune déborde
+ * encore de sa demi-hauteur (ou demi-largeur, un peu plus une fois inclinée).
+ * L'emprise réelle du pli est donc d'environ 3,35 largeurs de carte de côté,
+ * et c'est elle — pas une boîte de 3,2 largeurs dont les cartes sortaient — que
+ * la case doit contenir. Si la case est plus petite, ce sont les cartes qui
+ * rapetissent.
+ */
+export const TRICK_FOOTPRINT = 3.35;
+const TRICK_REACH = { x: 1.02, y: 0.94 };
+
+export function trickGeometry(
+  preferredCard: number,
+  containerWidth: number,
+  containerHeight: number,
+): { box: number; card: number; reach: { x: number; y: number } } {
+  const box = clampBoxSize(preferredCard * TRICK_FOOTPRINT, containerWidth, containerHeight);
+  const card = box / TRICK_FOOTPRINT;
+  return { box, card, reach: { x: card * TRICK_REACH.x, y: card * TRICK_REACH.y } };
 }
 
 /**

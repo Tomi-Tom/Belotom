@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { clampBoxSize, fanTransform, fitSpread, pick } from './layout.js';
+import { clampBoxSize, fanTransform, fitSpread, pick, trickGeometry } from './layout.js';
 
 /** Les écrans de référence, du plus étroit au plus large. */
 const PHONES = [
@@ -158,5 +158,32 @@ describe('pick — ultraCompact', () => {
   it('marque ultraCompact sous 360 px, où le libellé de contrat n’a plus la place', () => {
     expect(pick(320, 700).ultraCompact).toBe(true);
     expect(pick(390, 844).ultraCompact).toBe(false);
+  });
+});
+
+describe('trickGeometry — le pli tient dans sa case', () => {
+  const emprise = (g: ReturnType<typeof trickGeometry>) => ({
+    // Carte du haut et du bas : écart + demi-hauteur ; gauche et droite :
+    // écart + demi-largeur, inclinée de 7° au plus.
+    haut: 2 * (g.reach.y + g.card * 0.71),
+    large: 2 * (g.reach.x + g.card * 0.5 * Math.cos(0.12) + g.card * 0.71 * Math.sin(0.12)),
+  });
+
+  it('contient les quatre cartes posées, sans rien laisser dépasser', () => {
+    for (const [w, h] of [
+      [600, 600],
+      [700, 233],
+      [260, 134],
+    ] as const) {
+      const g = trickGeometry(112, w, h);
+      const e = emprise(g);
+      expect(e.haut).toBeLessThanOrEqual(Math.min(h, g.box) + 0.5);
+      expect(e.large).toBeLessThanOrEqual(Math.min(w, g.box) + 0.5);
+    }
+  });
+
+  it('rapetisse les cartes quand la case est trop basse', () => {
+    expect(trickGeometry(112, 800, 233).card).toBeLessThan(112);
+    expect(trickGeometry(112, 800, 800).card).toBe(112);
   });
 });
