@@ -67,8 +67,10 @@ describe('tempo partagé avec l’affichage', () => {
       const { at, readyAt, payload } = received[index]!;
       const who = actor(payload.events);
       if (!who || who.seat === humanSeat) continue;
-      const floor = who.kind === 'card' ? THINKING.forced[0] : THINKING.bid[0];
+      const floor = who.kind === 'pass' ? THINKING.pass[0] : who.kind === 'take' ? THINKING.take[0] : THINKING.forced[0];
       expect(at - readyAt).toBeGreaterThanOrEqual(floor);
+      // Passer se décide vite : une donne blanche ne doit plus traîner.
+      if (who.kind === 'pass') expect(at - readyAt).toBeLessThan(THINKING.pass[1]);
       checked += 1;
       if (received[index - 1]!.payload.events.some((event) => event.type === 'trick-end')) afterTrick += 1;
     }
