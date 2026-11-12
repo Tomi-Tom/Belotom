@@ -346,6 +346,13 @@ export function Table({ room }: { room: RoomView }) {
             winner={heldTrick && trickPhase !== 'land' ? heldTrick.winner : null}
             phase={heldTrick ? trickPhase : null}
             winnerPoints={heldTrick?.points ?? 0}
+            // Au capot, le dernier pli vaut cent et la pastille « Capot ! »
+            // le dit : le badge des dix points serait faux.
+            lastTrickBonus={
+              heldTrick?.index === 7 &&
+              deal.result?.kind !== 'capot-takers' &&
+              deal.result?.kind !== 'capot-defense'
+            }
             containerWidth={trickCellSize.width}
             containerHeight={trickCellSize.height}
           />
@@ -557,10 +564,14 @@ function Complement({
           transition: SPRING.deal,
         });
       }
+      // La vue dit où la retourne est partie (`turnUp.holder`) ; un serveur
+      // plus ancien ne le dit pas, et c'est alors le preneur.
       const up = turnUp.current;
-      if (seat === deal.taker && up && up.key === dealKey) {
-        const from = takeOrigin(`${dealKey}:${up.card}`);
-        if (from) launch({ face: up.card, hide: true, from, to: target, transition: SPRING.flight });
+      const holder = deal.turnUp ? deal.turnUp.holder : deal.taker;
+      const card = deal.turnUp?.card ?? up?.card;
+      if (seat === holder && card && up && up.key === dealKey) {
+        const from = takeOrigin(`${dealKey}:${card}`);
+        if (from) launch({ face: card, hide: true, from, to: target, transition: SPRING.flight });
       }
     }
     // Une fois par donne, au passage en jeu : le reste est lu à cet instant.
