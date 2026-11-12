@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { nextSeat, suitOf, type RoomView, type Seat, type Suit } from '@belotom/engine';
+import { nextSeat, suitOf, type Card as CardId, type DealView, type RoomView, type Seat, type Suit } from '@belotom/engine';
 
-import { anchorOf, type Anchor } from '../anim/flight.js';
-import { SPRING, Z } from '../anim/tokens.js';
+import { anchorBySelector, anchorOf, takeOrigin, useFlights, type Anchor } from '../anim/flight.js';
+import { DEAL, SPRING, Z } from '../anim/tokens.js';
 import { BiddingPanel } from '../components/BiddingPanel.js';
 import { Hand } from '../components/Hand.js';
 import { Hud } from '../components/Hud.js';
@@ -185,6 +185,14 @@ export function Table({ room }: { room: RoomView }) {
         myTurn || myBid ? 'felt--my-turn' : ''
       }`}
     >
+      <Complement
+        deal={deal}
+        mySeat={mySeat}
+        dealKey={dealKey}
+        backWidth={metrics.back}
+        dealFrom={dealFrom}
+        dealOrder={dealOrder}
+      />
       <Hud
         room={room}
         game={game}
@@ -473,4 +481,63 @@ export function Table({ room }: { room: RoomView }) {
       </AnimatePresence>
     </div>
   );
+}
+
+/*
+ * Le complément, après la prise. Les mains adverses ne montrent que cinq dos :
+ * leurs trois cartes de plus partent du paquet et s'y fondent. La retourne,
+ * elle, quitte le panneau d'enchères pour le jeu du preneur — de face, et se
+ * retourne en arrivant chez un adversaire. (Chez soi, c'est la main qui la
+ * fait venir : voir `Hand`.)
+ */
+function Complement({
+  deal,
+  mySeat,
+  dealKey,
+  backWidth,
+  dealFrom,
+  dealOrder,
+}: {
+  deal: DealView;
+  mySeat: Seat;
+  dealKey: number;
+  backWidth: number;
+  dealFrom: () => Anchor | null;
+  dealOrder: (seat: Seat) => number;
+}) {
+  const turnUp = useRef<{ key: number; card: CardId } | null>(null);
+  if (deal.turnedCard) turnUp.current = { key: dealKey, card: deal.turnedCard };
+  const completed = useRef<number | null>(null);
+  useEffect(() => {
+    if (deal.phase !== 'playing' || deal.taker === null || completed.current === dealKey) return;
+    completed.current = dealKey;
+    // Une reprise en cours de donne n'a rien à servir.
+    if (deal.trick.length > 0 || deal.lastTrick !== null) return;
+    const deck = dealFrom();
+    if (!deck) return;
+    const { launch } = useFlights.getState();
+    for (const seat of [0, 1, 2, 3] as Seat[]) {
+      if (seat === mySeat) continue;
+      const target = anchorBySelector(`[data-seat-hand="${seat}"]`, backWidth);
+      if (!target) continue;
+      const count = seat === deal.taker ? 2 : 3;
+      for (let i = 0; i < count; i++) {
+        launch({
+          face: null,
+          from: deck,
+          to: target,
+          delay: DEAL.packet + dealOrder(seat) * DEAL.seat * 0.5 + i * DEAL.card * 2,
+          transition: SPRING.deal,
+        });
+      }
+      const up = turnUp.current;
+      if (seat === deal.taker && up && up.key === dealKey) {
+        const from = takeOrigin(`${dealKey}:${up.card}`);
+        if (from) launch({ face: up.card, hide: true, from, to: target, transition: SPRING.flight });
+      }
+    }
+    // Une fois par donne, au passage en jeu : le reste est lu à cet instant.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deal.phase, deal.taker, dealKey]);
+  return null;
 }
