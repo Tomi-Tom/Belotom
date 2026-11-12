@@ -48,12 +48,12 @@
 | D18 | Couper | **Obligatoire** si l'on ne peut pas fournir **et** que le partenaire n'est pas maître (ou n'a pas encore joué) **et** que l'on possède de l'atout | FFB §5.2.2.1 |
 | D19 | Exception « partenaire maître » | Si le partenaire est **actuellement maître** (à la couleur **ou** par une coupe), on est **totalement libre** : n'importe quelle carte, y compris un petit atout alors qu'on en a un gros | FFB §5.2.2.3 ; shua.fr ; Pagat. **Ne s'applique jamais quand l'atout est la couleur demandée** (cf. D17). |
 | D20 | Surcouper | **Obligatoire** si un adversaire a coupé et que l'on peut le surmonter | FFB §5.2.2.2 |
-| D21 | Sous-couper (« pisser ») | **Obligatoire** : si un adversaire a coupé, qu'on n'a pas la couleur demandée et qu'on ne peut pas surcouper, **on doit jouer un atout inférieur** | FFB règlement principal §VI-4 (« il est obligatoire de couper également… même si l'on est incapable de surmonter son atout ») + FFB PDF §5.2.2.2. Variante « on peut se défausser » (shua.fr, Wikipédia, jeu-belote.fr) → **rejetée** par défaut, exposée en option `allowDiscardInsteadOfUndertrump`. |
+| D21 | Sous-couper (« pisser ») | **Obligatoire** : si un adversaire a coupé, qu'on n'a pas la couleur demandée et qu'on ne peut pas surcouper, **on doit jouer un atout inférieur** | FFB règlement principal §VI-4 (« il est obligatoire de couper également… même si l'on est incapable de surmonter son atout ») + FFB PDF §5.2.2.2. Variante « on peut se défausser » (shua.fr, Wikipédia, jeu-belote.fr) → **rejetée**. Option `allowDiscardInsteadOfUndertrump` envisagée, **non implémentée** (voir §14). |
 | D22 | Joueur n'ayant plus que de l'atout | Aucune règle spéciale : l'arbre de décision s'applique tel quel. Si le partenaire est maître, il peut jeter **n'importe lequel** de ses atouts (y compris le plus faible). | Conséquence directe de D19 ; shua.fr le donne explicitement comme « le cas le plus litigieux ». |
 | D23 | Belote-Rebelote | R + D d'atout **dans la même main** = 20 pts, annoncés en jouant la 1re puis la 2e de ces cartes. **Imprenable** (acquis même en cas de chute ou de capot subi). | FFB §7 |
 | D24 | Annonce Belote en ligne | **Automatique** (détection serveur, pas d'action utilisateur requise, pas d'oubli possible) | Les 32 cartes sont toujours jouées : les deux cartes sortent forcément. La règle de l'oubli n'a de sens qu'en présentiel. |
 | D25 | Ordre R avant D | **Libre** (indifféremment Dame ou Roi en premier) | FFB §7. Variante « le Roi d'abord » → rejetée. |
-| D26 | Annonces (tierce/50/100/carré) | **Désactivées par défaut** (`declarations: false`), implémentées comme option de table | FFB PDF §8 : « La belote classique se joue **sans annonces** ». Elles font partie de la belote « de comptoir » / avec annonces. Recommandation grand public : OFF par défaut. |
+| D26 | Annonces (tierce/50/100/carré) | **Non implémentées** (une option de table reste envisageable, voir §14) | FFB PDF §8 : « La belote classique se joue **sans annonces** ». Elles font partie de la belote « de comptoir » / avec annonces. Recommandation grand public : OFF par défaut. |
 | D27 | Ordre des cartes pour les suites | Ordre **naturel** `7 < 8 < 9 < 10 < V < D < R < A` (**pas** l'ordre belote) | FFB §VII-A ; Pagat ; regles-du-jeu.net. Une tierce `D-R-A` est valide, `9-10-V` aussi. |
 | D28 | Classement des annonces | `carré V (200)` > `carré 9 (150)` > `carré A/10/R/D (100)` > `cent (100)` > `cinquante (50)` > `tierce (20)` — **un carré à 100 bat un cent** | FFB §VII-A (« Un carré de 100 points est plus fort qu'un cent ») |
 | D29 | Comptabilisation des annonces | **Seule l'équipe détenant la meilleure annonce marque, et elle marque TOUTES ses annonces** (les deux partenaires) | FFB §VII-C ; Pagat ; belote-rebelote.fr |
@@ -63,7 +63,7 @@
 | D33 | Litige (81-81, 91-91…) | La **défense marque son total**. Les points des preneurs (hors belote) sont **remis en jeu** dans une cagnotte, attribuée à l'équipe qui **gagne la donne suivante** (contrat réussi → preneurs ; chute → défense). La cagnotte s'accumule si litiges successifs. | FFB PDF §10.1.3 + §V. Le sort de la belote en litige n'est pas explicité par la FFB → **décision** : imprenable, marquée immédiatement (cohérent avec la chute). |
 | D34 | Capot | 8 plis pour la même équipe → le 10 de der vaut **100** ; l'équipe capot marque **252** (+ annonces des deux camps), l'équipe capotée marque **0 sauf sa belote** | FFB §V / PDF §9.2. Vaut **dans les deux sens** (capot du preneur comme capot de la défense). |
 | D35 | Capot de la défense | La défense a fait les 8 plis → **chute + capot** : défense **252** (+ toutes annonces), preneurs **0 sauf belote** | FFB (la règle du capot ne distingue pas les camps) |
-| D36 | Fin de partie | Premier camp à **atteindre ou dépasser 1000** points (valeur par défaut, configurable : 501 / 1000 / 2000) | FFB PDF §10.4.2 (score fixé à l'avance) ; Pagat : 1000. 501 est le standard des applis grand public → exposé en option. |
+| D36 | Fin de partie | Premier camp à **atteindre ou dépasser 1000** points (valeur par défaut, configurable : 301 / 501 / 1000 / 2000) | FFB PDF §10.4.2 (score fixé à l'avance) ; Pagat : 1000. 501 est le standard des applis grand public → exposé en option. |
 | D37 | Double dépassement de la cible | Le camp ayant le **plus grand total** l'emporte ; en cas d'**égalité parfaite**, on joue **une donne supplémentaire** | FFB PDF §10.4.2 |
 | D38 | « On ne finit pas sur une belote en étant capot » | Implémenté : une équipe **capot** qui n'atteint la cible que grâce à ses 20 pts de belote **ne gagne pas** ; la partie continue. | FFB §VII-A |
 | D39 | Arrondi des scores | **Désactivé** (marque au point près) | FFB §10.3 : optionnel, réservé aux tournois à jetons. Inutile en ligne. |
@@ -298,8 +298,8 @@ SINON                                 ── UNE COULEUR ORDINAIRE EST DEMANDÉE
                 SI higher ≠ ∅ → JOUABLES = higher   (SURCOUPE obligatoire) [R8]
                 SINON         → JOUABLES = tous mes atouts
                                 (SOUS-COUPE obligatoire — « pisser »)     [R9]
-                                [option allowDiscardInsteadOfUndertrump:
-                                 JOUABLES = toutes mes cartes]
+                                [option allowDiscardInsteadOfUndertrump,
+                                 NON IMPLÉMENTÉE : JOUABLES = toutes mes cartes]
 ```
 
 ### 6.4 Justification point par point
@@ -335,8 +335,8 @@ Certaines régions et plusieurs sites (shua.fr, Wikipédia FR, jeu-belote.fr) jo
 surcouper, on n'est pas obligé de sous-couper, on peut se défausser*. Pagat la référence sous
 « On est toujours obligé de pisser » / « On ne pisse pas sur le partenaire ».
 
-→ **Retenu : sous-coupe obligatoire (FFB)**, exposée derrière le flag `allowDiscardInsteadOfUndertrump`
-(défaut `false`). Motif : c'est la règle officielle FFB, elle est **déterministe** et elle évite les
+→ **Retenu : sous-coupe obligatoire (FFB)**, sans exception. Le flag `allowDiscardInsteadOfUndertrump`
+envisagé ici n'est **pas implémenté** (voir §14). Motif : c'est la règle officielle FFB, elle est **déterministe** et elle évite les
 contestations en ligne.
 
 ---
@@ -375,6 +375,9 @@ Voir §10.
 >
 > → **Livrer d'abord sans annonces**, puis les proposer comme option de table (« Belote avec annonces »)
 > une fois le moteur stabilisé. La **Belote-Rebelote reste toujours active** dans les deux modes.
+>
+> **État de l'implémentation : les annonces ne sont pas implémentées.** Cette section et le §13.6
+> décrivent la cible si l'option voit le jour ; aucune option `declarations` n'existe aujourd'hui.
 
 ### 8.1 Valeurs
 
@@ -521,8 +524,9 @@ SINON (P === D)           → LITIGE
   cagnotte **s'accumule / reste en attente**.
 - La cagnotte est **remise à zéro** en fin de partie.
 
-**Alternative de configuration** (`litige: 'off'`) : en cas d'égalité, le contrat est **chuté** (règle
-majoritaire quand le litige n'est pas appliqué — FFB PDF §10.1.3 impose de le stipuler à l'avance).
+**Alternative de configuration** (`litige: 'off'`, **non implémentée** : le litige s'applique toujours) :
+en cas d'égalité, le contrat est **chuté** (règle majoritaire quand le litige n'est pas appliqué — FFB PDF
+§10.1.3 impose de le stipuler à l'avance).
 
 > **Arbitrage d'implémentation (2026-08-13).** Ce document laissait entendre que
 > le forfait de 252 se substituait à la belote de l'équipe capot. L'implémentation
@@ -549,7 +553,7 @@ majoritaire quand le litige n'est pas appliqué — FFB PDF §10.1.3 impose de l
 
 | Point | Règle retenue |
 |---|---|
-| **Score cible** | **1000** par défaut. Configurable : `501`, `1000`, `2000`, ou `nombre de donnes fixé` |
+| **Score cible** | **1000** par défaut. Configurable : `301`, `501`, `1000`, `2000` (`TARGET_SCORE_CHOICES`). Le mode « nombre de donnes fixé » n'est **pas implémenté**. |
 | Condition | Le premier camp à **atteindre ou dépasser** la cible remporte la partie |
 | **Double dépassement** | Si les deux camps atteignent/dépassent la cible **à la même donne**, c'est **le camp au plus haut total** qui gagne |
 | **Égalité parfaite au-delà de la cible** | On joue **une donne supplémentaire** (et on répète tant que l'égalité persiste) |
@@ -560,7 +564,8 @@ majoritaire quand le litige n'est pas appliqué — FFB PDF §10.1.3 impose de l
 > **Note.** 1000 est la valeur des tournois FFB et de la littérature de référence (Pagat).
 > 501 est le standard des applications mobiles grand public (parties plus courtes, ~4-6 donnes).
 > Exposer les deux ; défaut recommandé pour un jeu en ligne : **1000** en « partie longue »,
-> **501** en « partie rapide ».
+> **501** en « partie rapide ». Belotom propose en plus **301**, la partie éclair (~3 donnes),
+> pratique pour une partie de découverte ou contre les robots.
 
 ---
 
@@ -920,7 +925,7 @@ function isGameOver(
 | **T11** | `T=♠`. Pli : `P0 ♥R, P1 ♥7`. `P2` (partenaire de `P0`, `P0` maître) chicane ♥, a `♠V, ♠7, ♦8`. | **Toutes** : `[♠V, ♠7, ♦8]` — partenaire maître → liberté totale, y compris jeter le petit atout (R5/D19/D22). ⚠️ Test-clé. |
 | **T12** | `T=♠`. Pli : `P0 ♥R, P1 ♠8` (`P1` coupe). `P2` chicane ♥, a `♠V, ♠9, ♦A`. | `[♠V, ♠9]` — **surcoupe obligatoire** (R8). |
 | **T13** | `T=♠`. Pli : `P0 ♥R, P1 ♠10` (`P1` coupe). `P2` chicane ♥, a `♠7, ♠8, ♦A, ♣R`. | `[♠7, ♠8]` — impossible de surcouper → **sous-coupe obligatoire** (R9/D21). ⚠️ Test-clé de la règle la plus contestée. |
-| **T14** | Idem T13 avec `allowDiscardInsteadOfUndertrump = true`. | `[♠7, ♠8, ♦A, ♣R]` — variante régionale, défausse autorisée. |
+| **T14** | Idem T13 avec `allowDiscardInsteadOfUndertrump = true` (**option non implémentée**, test ignoré). | `[♠7, ♠8, ♦A, ♣R]` — variante régionale, défausse autorisée. |
 | **T15** | `T=♠`. Pli : `P0 ♥R, P1 ♠8, P2 ♠V` (`P2`, partenaire de `P0`, surcoupe). `P3` chicane ♥, a `♠9, ♦A`. | `[♠9]` — le partenaire de `P3` est `P1`, qui **n'est plus maître** → surcoupe impossible (♠9 < ♠V) → **sous-coupe** (R9). |
 | **T16** | `T=♠`. Pli : `P0 ♥R, P1 ♠8, P2 ♠7` (`P2` sous-coupe). `P3` chicane ♥, a `♠V, ♦A, ♣10`. | **Toutes** : `[♠V, ♦A, ♣10]` — `P1` (partenaire de `P3`) est **toujours maître** avec ♠8 → liberté totale (R5, cas §6.5.4). ⚠️ Test-clé. |
 | **T17** | `T=♠`. Pli : `P0 ♥R`. `P1` chicane ♥ et **n'a aucun atout** : `♦A, ♦7, ♣D`. | **Toutes** — défausse libre (R6). |
@@ -948,7 +953,7 @@ function isGameOver(
 | **T29** | Preneurs `81`, défense `81`. Pas de belote. `litige='on'`. | `LITIGE` — preneurs **0**, défense **81**, `litigePot = 81`. |
 | **T30** | Donne suivante après T29 : contrat réussi, preneurs `95` / défense `67`. | Preneurs **95 + 81 = 176**, défense **67**, `litigePot = 0`. |
 | **T31** | Donne suivante après T29 : chute (preneurs `70`, défense `92`). | Preneurs **0**, défense **162 + 81 = 243**. |
-| **T32** | Preneurs `81`, défense `81`, `litige='off'`. | `DEDANS` — preneurs **0**, défense **162**. |
+| **T32** | Preneurs `81`, défense `81`, `litige='off'` (**option non implémentée**, test ignoré). | `DEDANS` — preneurs **0**, défense **162**. |
 | **T33** | Preneurs `79`, défense `83`. | `DEDANS` — preneurs **0**, défense **162**. |
 | **T34** | Chute avec belote côté preneurs : cartes preneurs `59` + belote `20` = `79` ; cartes défense `103`. *(59 + 103 = 162 ✔)* | `DEDANS` — preneurs **20** (belote imprenable), défense **162**. |
 | **T35** | Chute avec belote côté **défense** : preneurs `70`, défense cartes `92` + belote `20` = `112`. | `DEDANS` — preneurs **0**, défense **162 + 20 = 182**. |
@@ -959,7 +964,7 @@ function isGameOver(
 | **T40** | Capot de la défense, preneurs détenteurs de la belote. | Défense **252**, preneurs **20**. |
 | **T41** | Preneurs `152 + 10 de der = 162`, défense `0`, mais la défense a fait **1 pli** à 0 point. | `MADE` (pas capot) — preneurs **162**, défense **0**. |
 
-### 13.6 Décompte avec annonces (`declarationsEnabled = true`)
+### 13.6 Décompte avec annonces (`declarationsEnabled = true`) — non implémenté
 
 | # | Situation | Résultat attendu |
 |---|---|---|
@@ -996,34 +1001,30 @@ function isGameOver(
 
 ## 14. Récapitulatif des options de configuration
 
-```ts
-type RuleOptions = {
-  /** Score cible. 1000 = FFB/Pagat, 501 = standard applis grand public. */
-  target: 501 | 1000 | 2000;
-
-  /** Annonces tierce/cinquante/cent/carré. FFB : la belote CLASSIQUE se joue sans. */
-  declarations: boolean;              // défaut: false
-
-  /** Règle du litige en cas d'égalité parfaite. 'off' ⇒ l'égalité chute le contrat. */
-  litige: 'on' | 'off';               // défaut: 'on'
-
-  /** Variante régionale : se défausser plutôt que de sous-couper. NON officiel. */
-  allowDiscardInsteadOfUndertrump: boolean;   // défaut: false
-
-  /** Variante « valet forcé » (Belgique). NON officiel — jamais en mode classé. */
-  forcedJack: boolean;                // défaut: false
-
-  /** Arrondi de la marque à la dizaine (tournois à jetons uniquement). */
-  rounding: boolean;                  // défaut: false
-};
-```
-
-**Profil recommandé pour un lancement grand public :**
+Options **réellement implémentées** (`GameOptions`, `packages/engine/src/types.ts`) :
 
 ```ts
-{ target: 1000, declarations: false, litige: 'on',
-  allowDiscardInsteadOfUndertrump: false, forcedJack: false, rounding: false }
+interface GameOptions {
+  /** Score cible : un des TARGET_SCORE_CHOICES = 301 | 501 | 1000 | 2000. */
+  targetScore: number;                // défaut : 1000
+
+  /** Variante « valet forcé » (Belgique). NON officiel — jamais par défaut. */
+  forcedJack: boolean;                // défaut : false
+}
 ```
+
+Options **envisagées par ce document mais non implémentées** — le moteur applique toujours la
+règle par défaut indiquée :
+
+| Option envisagée | Règle appliquée aujourd'hui | Référence |
+|---|---|---|
+| `declarations` (tierce, cinquante, cent, carré) | Pas d'annonces ; belote-rebelote toujours active | D26, §8, §13.6 |
+| `litige: 'off'` | Litige toujours appliqué (cagnotte) | D33, §9.4 |
+| `allowDiscardInsteadOfUndertrump` | Sous-coupe (« pisser ») toujours obligatoire | D21, §6.6, T14 |
+| `rounding` | Marque au point près | D39 |
+| Partie en nombre de donnes fixé | Partie au score cible uniquement | §10 |
+
+Les tests de conformité de ces options (T14, T32…) sont présents mais **ignorés** (`it.skip`).
 
 ---
 
