@@ -165,7 +165,8 @@ function noHover(): boolean {
 export function pick(width: number, height: number): Metrics {
   const coarse = noHover();
   if (width >= 700 && height >= 560) {
-    return width < 1100 ? { ...TABLET, coarse } : { ...DESKTOP, coarse };
+    const tablet = width < 1100;
+    return scaled(tablet ? TABLET : DESKTOP, tablet ? Math.min(1, height / 900) : desktopScale(height), width, coarse);
   }
 
   /*
@@ -204,6 +205,36 @@ export function pick(width: number, height: number): Metrics {
     compact: true,
     ultraCompact: width < 360,
     short: height < 560,
+    coarse,
+  };
+}
+
+/**
+ * Sur un écran d'ordinateur, c'est la hauteur qui commande.
+ *
+ * Les cartes étaient taillées pour 900 px de haut. Un 16:9 courant en a 720 ou
+ * 810 : la main seule en prenait le tiers et il restait soixante-dix pixels au
+ * pli. On règle donc toute la table sur la hauteur — un peu plus grande sur un
+ * 1080p, plus petite sur un 720p — pour que le tapis garde sa place.
+ */
+export function desktopScale(height: number): number {
+  return Math.min(1.1, Math.max(0.68, height / 980));
+}
+
+/** Plus petite carte du dernier pli dont l'index reste lisible (≥ 11 px). */
+export const MINI_MIN = 48;
+
+function scaled(base: Metrics, k: number, width: number, coarse: boolean): Metrics {
+  const hand = Math.round(base.hand * k);
+  const step = Math.round(base.step * k);
+  return {
+    ...base,
+    hand,
+    step,
+    fanSpread: Math.min(base.fanSpread, fitSpread(width, hand, step)),
+    trick: Math.round(base.trick * k),
+    back: Math.round(base.back * k),
+    mini: Math.max(MINI_MIN, Math.round(base.mini * k)),
     coarse,
   };
 }

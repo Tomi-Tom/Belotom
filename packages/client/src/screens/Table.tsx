@@ -116,6 +116,7 @@ export function Table({ room }: { room: RoomView }) {
 
   const seatPanel = (seat: Seat) => (
     <SeatPanel
+      row={!metrics.compact && positionOf(seat, mySeat) === 'top'}
       seat={seat}
       mySeat={mySeat}
       position={positionOf(seat, mySeat)}
@@ -354,7 +355,18 @@ export function Table({ room }: { room: RoomView }) {
           deadline={room.turnDeadline}
           turnDurationMs={room.turnDurationMs}
         />
-        {seatPanel(mySeat)}
+        {/* Sur ordinateur, mon siège se range à côté de la main plutôt qu'au-
+            dessus : soixante-dix pixels de hauteur rendus au tapis. */}
+        {metrics.compact ? (
+          seatPanel(mySeat)
+        ) : (
+          <div
+            className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))]"
+            style={{ left: `calc(50% + ${(7 * metrics.step + metrics.hand) / 2 + 48}px)` }}
+          >
+            {seatPanel(mySeat)}
+          </div>
+        )}
         {watching ? (
           <p className="spectator-note">
             <IconOeil className="inline size-4 align-text-bottom" />{' '}
