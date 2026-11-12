@@ -24,6 +24,7 @@ import {
 } from '@belotom/engine';
 
 import type { DealRecord } from '../store/history.js';
+import { sonsDeLEtape, sonsDuPli } from '../audio/declencheurs.js';
 import { HOLD, TRICK_BEATS, type TrickPhase } from '../anim/tokens.js';
 import { loadDeckTheme, saveDeckTheme, type DeckTheme } from './identity.js';
 
@@ -417,6 +418,7 @@ export function createSyncQueue() {
     }
     busy = true;
     useStore.getState().applyStep(payload);
+    sonsDeLEtape(payload.events, payload.game?.seat);
     const hold = holdFor(payload.events);
     useStore.getState().setSyncing(hold > 0 || pending.length > 0);
     clearBeats();
@@ -426,10 +428,11 @@ export function createSyncQueue() {
       // est regroupé — la libération ferme la marche, à `hold`.
       beats = [
         setTimeout(() => useStore.getState().setTrickPhase('read'), TRICK_BEATS.land),
-        setTimeout(
-          () => useStore.getState().setTrickPhase('gather'),
-          TRICK_BEATS.land + TRICK_BEATS.read,
-        ),
+        setTimeout(() => {
+          useStore.getState().setTrickPhase('gather');
+          const { heldTrick, game } = useStore.getState();
+          sonsDuPli('gather', heldTrick, game?.seat);
+        }, TRICK_BEATS.land + TRICK_BEATS.read),
       ];
     }
     timer = setTimeout(() => {

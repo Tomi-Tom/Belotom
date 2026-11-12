@@ -1,13 +1,15 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { verre } from '../audio/bruitages.js';
+import { belote } from '../audio/bruitages.js';
 import { Hand } from './Hand.js';
 
-vi.mock('../audio/bruitages.js', () => ({ verre: vi.fn(), claque: vi.fn() }));
+vi.mock('../audio/bruitages.js', () => ({ belote: vi.fn(), distribution: vi.fn() }));
 
 describe('<Hand> — Belote et rebelote', () => {
-  it('joue le tintement de verre à l’annonce de la belote', () => {
+  // Les verres tintent depuis l'évènement du moteur, pour tous les joueurs
+  // (voir `audio/declencheurs`) : la main n'y ajoute pas un second tintement.
+  it('ne tinte pas elle-même à l’annonce de la belote', () => {
     render(
       <Hand
         idle
@@ -27,6 +29,6 @@ describe('<Hand> — Belote et rebelote', () => {
         beloteAnnounced
       />,
     );
-    expect(verre).toHaveBeenCalled();
+    expect(belote).not.toHaveBeenCalled();
   });
 });

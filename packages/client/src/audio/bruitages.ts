@@ -1,97 +1,155 @@
 /**
- * Les bruits de la dernière table. Chacun est décrit par ce qu'il imite :
- * « la carte claque » est un clic sec suivi d'un souffle court de feutre,
- * « le verre » est deux partiels aigus qui s'éteignent vite. Aucun ne dépasse
- * une seconde et demie, et aucun n'est un fichier : tout est synthétisé.
+ * Les bruits de la dernière table — de vrais sons, enregistrés.
+ *
+ * Kenney (Casino Audio) pour les gestes de cartes, Freesound pour les verres,
+ * le battage, la salle ; tout est CC0 (voir `public/sounds/LICENCES.md`). Ce
+ * module ne dit que *quoi* jouer ; la banque (`banque.ts`) dit *comment*.
+ *
+ * Chaque geste porte le siège de celui qui le fait : le son vient de sa place
+ * (panoramique léger), comme à une vraie table.
  */
 
-import { bruitBlanc, bus, reveiller } from './moteur.js';
+import { bus, contexte, deverrouiller } from '@tombp/arcade';
 
-interface Note {
-  hz: number;
-  quand: number;
-  duree: number;
-  volume: number;
-  forme?: OscillatorType;
+import type { Seat } from '@belotom/engine';
+
+import { positionOf, type Position } from '../lib/layout.js';
+import { creerBanque, type Banque, type EntreeJournal } from './banque.js';
+import { REBELOTE_CENTS } from './catalogue.js';
+
+/** Gauche et droite à peine écartées : on situe, on ne joue pas au ping-pong. */
+const PAN: Record<Position, number> = { bottom: 0, top: 0, left: -0.4, right: 0.4 };
+
+/** D'où vient un geste, vu de ma place. */
+export function panDe(seat: Seat, mySeat: Seat | null | undefined): number {
+  if (mySeat === null || mySeat === undefined) return 0;
+  return PAN[positionOf(seat, mySeat)];
 }
 
-function jouerNotes(notes: readonly Note[]): void {
-  const ctx = reveiller();
-  const sortie = bus();
-  if (!ctx || !sortie) return;
-  const t0 = ctx.currentTime;
-  for (const note of notes) {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = note.forme ?? 'triangle';
-    osc.frequency.setValueAtTime(note.hz, t0 + note.quand);
-    gain.gain.setValueAtTime(0, t0 + note.quand);
-    gain.gain.linearRampToValueAtTime(note.volume, t0 + note.quand + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + note.quand + note.duree);
-    osc.connect(gain);
-    gain.connect(sortie);
-    osc.start(t0 + note.quand);
-    osc.stop(t0 + note.quand + note.duree + 0.02);
+declare global {
+  interface Window {
+    /** Journal des sons joués, rempli seulement s'il existe (vérification Playwright). */
+    __belotomSons?: (EntreeJournal & { horodatage: number })[];
   }
 }
 
-function jouerSouffle(
-  quand: number,
-  duree: number,
-  volume: number,
-  de: number,
-  vers: number,
-): void {
-  const ctx = reveiller();
-  const sortie = bus();
-  if (!ctx || !sortie) return;
-  const t0 = ctx.currentTime + quand;
-  const source = ctx.createBufferSource();
-  source.buffer = bruitBlanc(ctx);
-  const filtre = ctx.createBiquadFilter();
-  filtre.type = 'bandpass';
-  filtre.frequency.setValueAtTime(de, t0);
-  filtre.frequency.exponentialRampToValueAtTime(Math.max(40, vers), t0 + duree);
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0, t0);
-  gain.gain.linearRampToValueAtTime(volume, t0 + 0.01);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
-  source.connect(filtre);
-  filtre.connect(gain);
-  gain.connect(sortie);
-  source.start(t0);
-  source.stop(t0 + duree + 0.05);
+function baseDesSons(): string {
+  const base = (import.meta.env?.BASE_URL as string | undefined) ?? '/';
+  return `${base.endsWith('/') ? base : `${base}/`}sounds/`;
 }
 
-/** Geste 1 : la carte claque sur le feutre. */
-export function claque(): void {
-  jouerNotes([{ hz: 720, quand: 0, duree: 0.05, volume: 0.14, forme: 'square' }]);
-  jouerSouffle(0, 0.07, 0.05, 2200, 500);
+let banque: Banque | null = null;
+
+function laBanque(): Banque {
+  banque ??= creerBanque({
+    contexte,
+    sortie: bus,
+    charger: async (url) => {
+      const reponse = await fetch(url);
+      if (!reponse.ok) throw new Error(`${url} : ${reponse.status}`);
+      return reponse.arrayBuffer();
+    },
+    base: baseDesSons(),
+    maintenant: () => performance.now(),
+    aleatoire: Math.random,
+    differer: (travail) => {
+      const ric = (globalThis as { requestIdleCallback?: (f: () => void, o?: object) => void })
+        .requestIdleCallback;
+      if (ric) ric(travail, { timeout: 1500 });
+      else setTimeout(travail, 200);
+    },
+    journal: (entree) => {
+      if (typeof window !== 'undefined' && window.__belotomSons) {
+        window.__belotomSons.push({ ...entree, horodatage: performance.now() });
+      }
+    },
+  });
+  return banque;
 }
 
-/** Geste 2 : le pli se ramasse à la main. */
-export function ramasse(): void {
-  jouerSouffle(0, 0.18, 0.045, 900, 300);
+/** Pour les tests : repart d'une banque neuve. */
+export function oublierBanque(): void {
+  banque = null;
 }
 
-/** Geste 3 : la lampe se penche — annonce du contrat. */
-export function annonce(): void {
-  jouerNotes([
-    { hz: 392, quand: 0, duree: 0.4, volume: 0.1 },
-    { hz: 494, quand: 0.06, duree: 0.4, volume: 0.09 },
-  ]);
+/**
+ * Au premier geste : ouvre le contexte (dans le gestionnaire même, sans rien
+ * d'asynchrone avant — iOS l'exige) et lance le chargement.
+ */
+export function eveillerSons(): void {
+  if (!deverrouiller()) return;
+  void laBanque().precharger();
 }
 
-/** Geste 6 : Belote et rebelote — le tintement de deux verres. */
-export function verre(): void {
-  jouerNotes([
-    { hz: 1760, quand: 0, duree: 0.6, volume: 0.06, forme: 'sine' },
-    { hz: 2637, quand: 0.02, duree: 0.5, volume: 0.045, forme: 'sine' },
-  ]);
+/**
+ * Écoute le premier geste de la page. L'accueil ne charge rien : c'est
+ * l'appui, n'importe lequel, qui ouvre la salle.
+ */
+export function armerPremierGeste(cible: Window = window): void {
+  const surGeste = (): void => {
+    eveillerSons();
+    for (const type of TYPES) cible.removeEventListener(type, surGeste, true);
+  };
+  const TYPES = ['pointerdown', 'keydown', 'touchend'] as const;
+  for (const type of TYPES) cible.addEventListener(type, surGeste, true);
 }
 
-/** Geste 7 : le capot — la salle s'assombrit. */
+/** Une carte se pose sur le tapis. */
+export function carteJouee(pan = 0): void {
+  laBanque().jouer('carte-jouee', { pan });
+}
+
+/** Une carte servie atterrit dans une main. */
+export function distribution(pan = 0): void {
+  laBanque().jouer('distribution', { pan });
+}
+
+/** Le pli est poussé vers son gagnant. */
+export function ramasse(pan = 0): void {
+  laBanque().jouer('ramasse', { pan });
+}
+
+/** Le dernier pli rapporte ses dix points : les jetons s'entrechoquent. */
+export function dixDeDer(pan = 0, retard = 0): void {
+  laBanque().jouer('dix-de-der', { pan, retard });
+}
+
+/** Un joueur prend : il pose son jeton. */
+export function prise(pan = 0): void {
+  laBanque().jouer('annonce-prise', { pan });
+}
+
+/** Un joueur passe : un toc sur le bois. */
+export function passe(pan = 0): void {
+  laBanque().jouer('passe', { pan });
+}
+
+/** Belote, puis rebelote — le même tintement, trois demi-tons plus haut. */
+export function belote(etape: 'belote' | 'rebelote', pan = 0): void {
+  laBanque().jouer('belote', etape === 'rebelote' ? { pan, cents: REBELOTE_CENTS } : { pan });
+}
+
+/** Le paquet est battu : une nouvelle donne commence. */
+export function battage(): void {
+  laBanque().jouer('battage');
+}
+
+/** Les huit plis : la salle réagit, puis se tait un instant. */
 export function capot(): void {
-  jouerNotes([{ hz: 220, quand: 0, duree: 0.8, volume: 0.1, forme: 'sawtooth' }]);
-  jouerSouffle(0, 0.9, 0.04, 1600, 120);
+  const b = laBanque();
+  b.jouer('capot');
+  b.assourdirAmbiance(-6, 2);
+}
+
+export function victoire(): void {
+  laBanque().jouer('victoire');
+}
+
+export function defaite(): void {
+  laBanque().jouer('defaite');
+}
+
+/** Allume ou éteint l'ambiance de salle (elle attend son fichier s'il le faut). */
+export function ambiance(active: boolean): void {
+  laBanque().ambiance(active);
 }
