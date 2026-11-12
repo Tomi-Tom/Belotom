@@ -135,8 +135,7 @@ export function SeatPanel({
           initial={{ scale: 0.5, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={SPRING.badge}
-          className="rounded-full px-2 py-0.5 text-[11px] leading-none font-bold"
-          style={{ background: 'var(--color-surface-1)', color: 'var(--text-hi)' }}
+          className="seat-jeton rounded-full px-2 py-0.5 text-[11px] leading-none font-bold"
           title="Distribue cette donne"
         >
           DONNEUR
@@ -149,8 +148,7 @@ export function SeatPanel({
           initial={{ scale: 0.5, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={SPRING.badge}
-          className="rounded-full px-2 py-0.5 text-[11px] leading-none font-bold"
-          style={{ background: 'var(--color-surface-1)', color: 'var(--text-hi)' }}
+          className="seat-jeton rounded-full px-2 py-0.5 text-[11px] leading-none font-bold"
           title="Ouvre le tour de parole"
         >
           1ᵉʳ
@@ -161,8 +159,7 @@ export function SeatPanel({
           initial={{ scale: 0.5, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={SPRING.badge}
-          className="flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-[11px] leading-none font-bold tracking-[0.04em]"
-          style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}
+          className="seat-jeton seat-jeton--or flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-[11px] leading-none font-bold tracking-[0.04em]"
         >
           PRENEUR
           {/* L'enseigne doit rester lisible : à 11 px, coeur et carreau se
@@ -179,8 +176,7 @@ export function SeatPanel({
       )}
       {beloteHere && (
         <span
-          className="rounded-full px-1.5 py-0.5 text-[11px] leading-none font-bold"
-          style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}
+          className="seat-jeton seat-jeton--or rounded-full px-1.5 py-0.5 text-[11px] leading-none font-bold"
         >
           BELOTE
         </span>
@@ -193,7 +189,7 @@ export function SeatPanel({
         ) : (
           // `--text-lo` sur le feutre clair faisait 1,9:1 : illisible. Même
           // palette, un cran plus clair.
-          <span className="text-[11px] font-semibold" style={{ color: 'var(--text-mid)' }}>
+          <span className="seat-etiquette text-[11px]">
             robot
           </span>
         ))}
@@ -228,28 +224,23 @@ export function SeatPanel({
       }
     >
       <div
-        className="grid size-10 place-items-center rounded-full text-[13px] font-bold transition-transform"
+        className="seat-plaque grid size-10 place-items-center text-[17px] transition-transform"
+        data-equipe={ally ? 'nous' : 'eux'}
+        data-tour={isTurn ? 'true' : undefined}
         style={{
-          background: isTurn ? accent : 'var(--color-surface-2)',
-          boxShadow: isTurn ? `0 0 0 3px ${accent}` : `inset 0 0 0 2px ${accent}`,
-          // Au tour actif, le fond prend la couleur d'equipe : les initiales
-          // doivent repasser en sombre pour rester lisibles.
-          color: isTurn ? 'var(--color-surface-1)' : accent,
           opacity: player?.connected === false ? 0.5 : 1,
           transform: isTurn ? 'scale(1.14)' : undefined,
         }}
       >
-        {initials}
+        {/* Une initiale émaillée : le nom est écrit juste à côté. */}
+        {initials.slice(0, 1)}
       </div>
       {isTurn && <TurnRing deadline={deadline} totalMs={turnDurationMs} accent={accent} />}
     </div>
   );
 
   const name = (
-    <span
-      className="block max-w-[9rem] truncate text-sm font-semibold"
-      style={isTurn ? { color: accent } : undefined}
-    >
+    <span className="seat-nom block max-w-[9rem] truncate text-sm font-semibold">
       {player?.name ?? 'Place libre'}
     </span>
   );

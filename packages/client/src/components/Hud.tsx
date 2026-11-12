@@ -1,8 +1,11 @@
-import { suitOf, teamOf, type GameView, type RoomView } from '@belotom/engine';
+import { suitOf, teamOf, type GameView, type RoomView, type Suit } from '@belotom/engine';
 import { BoutonSon } from '@tombp/arcade';
 
 import { cardName, rankLabel, suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
+import { Z } from '../anim/tokens.js';
+import { ENSEIGNES } from '../decor/peinture.js';
 import { progressText } from '../lib/hud-text.js';
+import type { DeckTheme } from '../lib/identity.js';
 import { useStore } from '../lib/store.js';
 import { HelpButton } from './HelpPanel.js';
 import { IconOeil, IconPause, IconSortie } from './Icons.js';
@@ -12,11 +15,32 @@ interface HudProps {
   game: GameView;
   compact: boolean;
   ultraCompact: boolean;
+  /**
+   * Les objets posés dans les coins de la table, comme dans la maquette du
+   * Bistrot : l'ardoise du score en haut à gauche, le sous-bock de l'atout en
+   * haut à droite sous les plaques des commandes. Seulement sur un écran
+   * d'ordinateur assez haut ; ailleurs, la barre d'avant.
+   */
+  coins?: boolean;
+  /** Le tableau de marque, écrit sur l'ardoise. */
+  ardoise?: React.ReactNode;
+  /** L'antisèche des premières donnes, à la craie sous le score. */
+  antiseche?: React.ReactNode;
   onLeave: () => void;
   onAway: () => void;
 }
 
-export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudProps) {
+export function Hud({
+  room,
+  game,
+  compact,
+  ultraCompact,
+  onLeave,
+  onAway,
+  coins = false,
+  ardoise,
+  antiseche,
+}: HudProps) {
   const theme = useStore((state) => state.deckTheme);
   const pushNotice = useStore((state) => state.pushNotice);
   const myTeam = teamOf(game.seat);
@@ -155,7 +179,7 @@ export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudP
         <button
           type="button"
           onClick={onAway}
-          className="glass grid size-11 shrink-0 place-items-center rounded-xl text-base transition hover:brightness-125"
+          className="plaque-bouton text-base"
           title="M’absenter — la table vous attend au lieu de jouer à votre place"
         >
           <IconPause />
@@ -179,14 +203,14 @@ export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudP
           audio sur le premier geste, et le réglage suit l'utilisateur d'un jeu
           à l'autre. Il porte sa propre pastille de 44 px — on ne lui donne que
           le `shrink-0` de la barre, sinon les deux fonds se superposent. */}
-      <BoutonSon className="shrink-0" />
+      <BoutonSon className="plaque-son shrink-0" />
       {/* L'aide vit à côté des autres réglages : c'est un outil de table, pas
           une action de jeu. */}
       <HelpButton />
       <button
         type="button"
         onClick={onLeave}
-        className="glass grid size-11 shrink-0 place-items-center rounded-xl text-base transition hover:brightness-125"
+        className="plaque-bouton text-base"
         title="Quitter la table"
       >
         <IconSortie />
@@ -224,6 +248,39 @@ export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudP
     </span>
   );
 
+  if (coins && !compact) {
+    return (
+      <header className="hud-coins" style={{ zIndex: Z.hud }}>
+        <div className="hud-coin hud-coin--gauche">
+          <div className="ardoise">
+            <div className="ardoise__plaque craie">
+              {ardoise}
+              <div className="ardoise__pied">{progress}</div>
+              {antiseche && <div className="ardoise__antiseche">{antiseche}</div>}
+            </div>
+          </div>
+        </div>
+        <div className="hud-coin hud-coin--droite">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={copyLink}
+              className="carton-table"
+              title="Copier le lien d’invitation"
+            >
+              <span className="carton-table__titre">table</span>
+              <span className="carton-table__code">{room.code}</span>
+            </button>
+            {buttons}
+          </div>
+          {taker && game.deal.trump && (
+            <SousBock suit={game.deal.trump} takerName={taker.name} theme={theme} note={turnUpNote} />
+          )}
+        </div>
+      </header>
+    );
+  }
+
   // En petit écran, tout tenir sur une ligne écrase les libellés : on empile.
   if (compact) {
     return (
@@ -254,5 +311,54 @@ export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudP
       <div className="flex justify-center">{contract}</div>
       <div className="flex items-center justify-end gap-2">{buttons}</div>
     </header>
+  );
+}
+
+/**
+ * Le sous-bock de l'atout : un carton de bière rond, imprimé en rouge, la
+ * couleur au milieu, le nom du preneur au crayon. Il dit tout le contrat.
+ */
+function SousBock({
+  suit,
+  takerName,
+  theme,
+  note,
+}: {
+  suit: Suit;
+  takerName: string;
+  theme: DeckTheme;
+  note: React.ReactNode;
+}) {
+  const nom = suitLabel(suit).toUpperCase();
+  const anneau = Array.from({ length: nom.length > 5 ? 2 : 3 }, () => `ATOUT · ${nom} · `).join('');
+  const couleur = suitColor(suit, theme);
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <div className="sous-bock" role="img" aria-label={`Atout ${suitLabel(suit)}, pris par ${takerName}`}>
+        <svg viewBox="0 0 140 140" aria-hidden="true">
+          <defs>
+            <path id="sous-bock-anneau" d="M70,70 m-53,0 a53,53 0 1,1 106,0 a53,53 0 1,1 -106,0" />
+          </defs>
+          <circle cx="70" cy="70" r="67" fill="#e9dcc0" />
+          <circle cx="70" cy="70" r="67" fill="none" stroke="#cdbb95" strokeWidth="2" />
+          <circle cx="70" cy="70" r="61" fill="none" stroke="#b3302a" strokeWidth="2.2" />
+          <circle cx="70" cy="70" r="45" fill="none" stroke="#b3302a" strokeWidth="1.2" />
+          <text fontFamily="Zilla Slab, Georgia, serif" fontWeight="700" fontSize="11.5" fill="#b3302a" textLength="328" lengthAdjust="spacing">
+            <textPath href="#sous-bock-anneau">{anneau}</textPath>
+          </text>
+          {/* Deux passages d'encre, décalés comme sur un vrai tirage. */}
+          <path d={ENSEIGNES[suit]} transform="translate(72.2,61.4) scale(2.7)" fill="#d9a441" />
+          <path d={ENSEIGNES[suit]} transform="translate(70,60) scale(2.7)" fill={couleur} />
+          <path d="M30,96 A50,50 0 0,0 96,112" fill="none" stroke="#6e2328" strokeOpacity=".28" strokeWidth="3" />
+        </svg>
+        <span className="sous-bock__crayon" aria-hidden="true">
+          {takerName}
+        </span>
+        <span className="sr-only">
+          Atout {suitLabel(suit)}, pris par {takerName}
+        </span>
+      </div>
+      {note && <span className="sous-bock__note">{note}</span>}
+    </div>
   );
 }

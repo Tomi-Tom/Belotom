@@ -23,6 +23,11 @@ interface LastTrickProps {
   width: number;
   dealKey: number;
   compact: boolean;
+  /**
+   * Le ticket de caisse du Bistrot : « Dernier pli » en tête, les quatre
+   * cartes en rang dans l'ordre du tour, « ramassé par » au pied.
+   */
+  ticket?: boolean;
 }
 
 /**
@@ -49,8 +54,11 @@ export function LastTrick({
   players,
   width,
   dealKey,
-  compact,
+  compact: bandeau,
+  ticket = false,
 }: LastTrickProps) {
+  // Le ticket range les cartes comme le bandeau : en ligne.
+  const compact = bandeau || ticket;
   // Le pli lisible (posé) et celui qui arrive (en vol).
   const [settled, setSettled] = useState<CompletedTrick | null>(trick);
   const landed = useRef(0);
@@ -152,6 +160,36 @@ export function LastTrick({
           </div>
         );
       });
+
+  if (ticket) {
+    return (
+      <div className="ticket-ombre">
+        <section className="ticket" aria-label="Dernier pli">
+          <header className="ticket__entete">
+            <h2>Dernier pli</h2>
+            {shown && <span className="ticket__points">+{shown.points}</span>}
+          </header>
+          <div className="relative" style={box} data-last-trick-box>
+            {shown === null && incoming === null && (
+              <p className="ticket__vide absolute inset-0 grid place-items-center text-center">
+                Aucun pli joué pour l’instant.
+              </p>
+            )}
+            {shown && cards(shown, false)}
+            {incoming && cards(incoming, true)}
+          </div>
+          <p className="ticket__pied">
+            {shown && (
+              <>
+                ramassé par{' '}
+                <strong style={{ color: ally ? '#8d6420' : '#b3302a' }}>{winnerName}</strong>
+              </>
+            )}
+          </p>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <section
