@@ -298,10 +298,21 @@
     0 8px 14px rgb(0 0 0 / 0.35);
 }
 
-/* Le bouton de son du cadre commun porte sa propre pastille : on la peint. */
-.plaque-bouton.arcade-son,
-.plaque-bouton .arcade-son {
-  color: #6e2328;
+/* Le bouton de son du cadre commun : on lui prête la même plaque, par ses
+   propres variables — ses règles restent les siennes. */
+.plaque-son {
+  --arcade-fond: #efe3c8;
+  --arcade-encre: #6e2328;
+  --arcade-trait: transparent;
+}
+
+.plaque-son .arcade-son-bouton {
+  box-shadow:
+    inset 0 0 0 3px #6e2328,
+    inset 0 0 0 5px #efe3c8,
+    inset 0 0 0 6px rgb(110 35 40 / 0.35),
+    0 2px 2px rgb(0 0 0 / 0.5),
+    0 8px 14px rgb(0 0 0 / 0.35);
 }
 
 /* ── Le carton de table (code d'invitation) ──────────────────────────────── */
@@ -356,6 +367,7 @@
 
 .ardoise__plaque {
   min-width: 13rem;
+  max-width: 16.5rem;
   padding: 0.55rem 1rem 0.5rem;
   color: #ede6d6;
   font-family: var(--font-chalk);
@@ -383,6 +395,7 @@
 
 .ardoise__col {
   font-size: 13px;
+  font-weight: 400;
   opacity: 0.7;
   text-align: right;
   padding: 0 0 0 0.6rem;
@@ -866,4 +879,69 @@
 [data-mouvement='reduit'] .card__ombre,
 [data-mouvement='reduit'] .decor__halo {
   transition: none !important;
+}
+
+/* ── Les coins de la table (ordinateur) ──────────────────────────────────── */
+
+/* La barre du haut disparaît : ses objets sont posés dans les coins, et le
+   tapis récupère sa hauteur. Le cadre ne capte rien ; ses objets, si. */
+.hud-coins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud-coin {
+  position: absolute;
+  pointer-events: auto;
+  /* Les objets suivent la taille de la scène (hauteur / 900, bornée). */
+  zoom: var(--k, 1);
+}
+
+.hud-coin--gauche {
+  left: 22px;
+  top: 16px;
+}
+
+.hud-coin--droite {
+  right: 20px;
+  top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.9rem;
+}
+
+.hud-coin--droite .sous-bock {
+  margin-right: 0.4rem;
+}
+
+.ticket-coin {
+  position: absolute;
+  left: 24px;
+  bottom: 20px;
+  zoom: var(--k, 1);
+}
+
+.sous-bock__note {
+  max-width: 12rem;
+  padding: 2px 8px;
+  background: #efe3c8;
+  color: #231c17;
+  font: 14px/1.2 var(--font-chalk);
+  transform: rotate(-2deg);
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.45),
+    0 4px 8px rgb(0 0 0 / 0.3);
+}
+
+.sous-bock__note * {
+  color: #231c17 !important;
+  font-size: 14px !important;
+  max-width: none !important;
+}
+
+.ardoise__litige {
+  font-size: 15px;
+  color: #f3cf7a;
 }

@@ -26,6 +26,7 @@ import {
   setAway,
   takeSeat,
 } from '../lib/actions.js';
+import { publierScene } from '../decor/scene.js';
 import { positionOf, seatAt, useElementSize, useMetrics } from '../lib/layout.js';
 import { refusalReason } from '../lib/refusal.js';
 import { useStore } from '../lib/store.js';
@@ -63,6 +64,28 @@ export function Table({ room }: { room: RoomView }) {
   useEffect(() => {
     setAsideOpen(!metrics.short);
   }, [metrics.short]);
+
+  /*
+   * Le décor apprend où poser le tapis (autour de la case du pli) et vers
+   * quel siège faire glisser la lumière (celui qui a la main).
+   */
+  const turnSeat = game && game.deal.phase !== 'over' ? game.deal.turn : null;
+  useEffect(() => {
+    const cell = trickCellRef.current;
+    if (cell) {
+      const b = cell.getBoundingClientRect();
+      publierScene({ pli: { x: b.left, y: b.top, w: b.width, h: b.height } });
+    }
+    const siege =
+      turnSeat === null ? null : document.querySelector(`[data-seat-anchor="${turnSeat}"]`);
+    if (siege) {
+      const b = siege.getBoundingClientRect();
+      publierScene({ actif: { x: b.left + b.width / 2, y: b.top + b.height / 2 } });
+    } else {
+      publierScene({ actif: null });
+    }
+  }, [trickCellRef, trickCellSize.width, trickCellSize.height, turnSeat, metrics]);
+  useEffect(() => () => publierScene({ pli: null, actif: null }), []);
 
   if (!game) {
     return (
@@ -188,7 +211,15 @@ export function Table({ room }: { room: RoomView }) {
    */
   // Sur téléphone, elle reste derrière le bouton d'aide : chaque ligne prise
   // en haut l'est sur le tapis.
-  const cheatSheet = game.dealNumber <= 3 && !metrics.compact && !metrics.short && (
+  /*
+   * Sur un écran d'ordinateur assez haut, les objets qu'on consulte sont
+   * posés dans les coins, comme sur la table du Bistrot : l'ardoise du score
+   * en haut à gauche, le sous-bock de l'atout en haut à droite, le ticket du
+   * dernier pli en bas à gauche. Les sièges et le pli gardent leurs places.
+   */
+  const coins = !metrics.compact && !metrics.short;
+  const antiseche = game.dealNumber <= 3 && coins && <OrdreAtout className="tnum" />;
+  const cheatSheet = game.dealNumber <= 3 && !metrics.compact && !metrics.short && !coins && (
     <div
       className="glass mt-3 rounded-2xl px-3 py-2"
       style={{ color: 'var(--text-mid)' }}
@@ -206,6 +237,7 @@ export function Table({ room }: { room: RoomView }) {
       width={metrics.mini}
       dealKey={dealKey}
       compact={metrics.compact || metrics.short}
+      ticket={coins}
     />
   );
 
@@ -230,7 +262,15 @@ export function Table({ room }: { room: RoomView }) {
         ultraCompact={metrics.ultraCompact}
         onLeave={() => void leaveRoom()}
         onAway={() => void setAway(true)}
+        coins={coins}
+        ardoise={coins ? <Scoreboard game={game} compact={false} ardoise /> : undefined}
+        antiseche={antiseche || undefined}
       />
+      {coins && (
+        <div className="ticket-coin" style={{ zIndex: Z.hud }}>
+          {lastTrickPanel}
+        </div>
+      )}
 
       {/* Sur mobile l'encart du dernier pli devient un bandeau sous la barre de
           score. La marque reste toujours là — c'est avec elle qu'on décide de
@@ -279,7 +319,11 @@ export function Table({ room }: { room: RoomView }) {
           jusqu'aux bords laisse un tapis à moitié mort et éloigne l'encart du
           pli de ce qu'il sert à comparer. */}
       <main
-        className="relative mx-auto grid min-h-0 w-full max-w-[68rem] flex-1 items-center justify-items-center px-3"
+        className={`relative mx-auto grid min-h-0 w-full flex-1 items-center justify-items-center px-3 ${
+          // Les coins portent l'ardoise et le sous-bock : sur un grand écran,
+          // les sièges s'écartent vers eux, comme autour d'une vraie table.
+          coins ? 'max-w-[84rem] pt-5' : 'max-w-[68rem]'
+        }`}
         style={{
           gridTemplateRows: 'auto minmax(0, 1fr)',
           gridTemplateColumns: `${metrics.compact ? '5rem' : '15rem'} minmax(0, 1fr) ${
@@ -295,10 +339,12 @@ export function Table({ room }: { room: RoomView }) {
             siège : assez près du tapis pour comparer d'un coup d'oeil, sans
             jamais recouvrir personne. */}
         <div
-          style={{ gridArea: '1 / 1 / 3 / 2' }}
+          style={{ gridArea: '1 / 1 / 3 / 2',
+            // Sous l'ardoise et le sous-bock, jamais dessous.
+            ...(coins ? { paddingTop: 'calc(150px * var(--k, 1))' } : {}) }}
           className={`flex h-full w-full flex-col gap-5 ${metrics.short ? 'justify-between py-1' : 'justify-center'}`}
         >
-          {!metrics.compact && (
+          {!metrics.compact && !coins && (
             <div className="relative" style={{ zIndex: Z.hud }}>
               {lastTrickPanel}
             </div>
@@ -311,10 +357,12 @@ export function Table({ room }: { room: RoomView }) {
         {/* Marque à droite, dernier pli à gauche : les deux surfaces qu'on
             consulte sans quitter la table des yeux. */}
         <div
-          style={{ gridArea: '1 / 3 / 3 / 4' }}
+          style={{ gridArea: '1 / 3 / 3 / 4',
+            // Sous l'ardoise et le sous-bock, jamais dessous.
+            ...(coins ? { paddingTop: 'calc(150px * var(--k, 1))' } : {}) }}
           className={`flex h-full w-full flex-col gap-5 ${metrics.short ? 'justify-between py-1' : 'justify-center'}`}
         >
-          {!metrics.compact && (
+          {!metrics.compact && !coins && (
             <div className="relative" style={{ zIndex: Z.hud }}>
               <Scoreboard game={game} compact={metrics.short} />
               {cheatSheet}

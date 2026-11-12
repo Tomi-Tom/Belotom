@@ -8,6 +8,11 @@ import { useStore } from '../lib/store.js';
 interface ScoreboardProps {
   game: GameView;
   compact: boolean;
+  /**
+   * Écrit à la craie sur l'ardoise du café (la plaque et le pied sont posés
+   * par `Hud`) : une ligne par équipe, la partie en gros, la donne à côté.
+   */
+  ardoise?: boolean;
 }
 
 /**
@@ -18,7 +23,7 @@ interface ScoreboardProps {
  * côte à côte évite d'avoir à faire l'addition de tête pour savoir si la donne
  * en cours suffit à passer devant.
  */
-export function Scoreboard({ game, compact }: ScoreboardProps) {
+export function Scoreboard({ game, compact, ardoise = false }: ScoreboardProps) {
   const us = teamOf(game.seat);
   const them = (1 - us) as 0 | 1;
   // Les scores montrés, pas ceux du serveur : ils attendent que le pli soit
@@ -26,6 +31,60 @@ export function Scoreboard({ game, compact }: ScoreboardProps) {
   const shown = useStore((state) => state.scores);
   const partie = shown?.game ?? game.scores;
   const donne = shown?.deal ?? game.deal.points;
+
+  if (ardoise) {
+    return (
+      <section aria-label="Tableau de marque">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="sr-only">Équipe</span>
+              </th>
+              <th scope="col" className="ardoise__col">
+                partie
+              </th>
+              <th scope="col" className="ardoise__col">
+                donne
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {(
+              [
+                ['Nous', us],
+                ['Eux', them],
+              ] as const
+            ).map(([label, team]) => (
+              <tr key={label}>
+                <th scope="row" className="ardoise__equipe">
+                  {label}
+                </th>
+                <td className="ardoise__partie">
+                  {/* La clé porte la valeur : le chiffre se réécrit quand il change. */}
+                  <motion.span
+                    key={partie[team]}
+                    className="inline-block"
+                    initial={{ scale: 1.3, opacity: 0.4 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={SPRING.score}
+                  >
+                    {partie[team]}
+                  </motion.span>
+                </td>
+                <td className="ardoise__donne">{donne[team]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {game.litigePot > 0 && (
+          <p className="ardoise__litige">
+            litige <span className="tnum">{game.litigePot}</span>
+          </p>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section

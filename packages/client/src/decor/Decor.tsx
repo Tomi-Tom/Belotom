@@ -33,8 +33,10 @@ function geometrie(pli: Rect | null): Geometrie {
     // Le tapis déborde un peu de la case du pli, jamais jusqu'aux sièges.
     const cx = pli.x + pli.w / 2;
     const cy = pli.y + pli.h / 2;
-    const w = mob ? W - 14 : Math.min(W * 0.62, 940 * k, Math.max(pli.w + 150 * k, 560 * k));
-    const h = mob ? Math.min(pli.h + 30, H * 0.5) : Math.min(H * 0.64, 600 * k, pli.h + 30 * k);
+    // Le tapis couvre l'emprise du pli (un carré de la petite dimension de
+    // la case) avec de la marge, et s'étire en largeur comme un vrai tapis.
+    const h = mob ? Math.min(pli.h + 30, H * 0.5) : Math.min(H * 0.62, 560 * k, pli.h + 20 * k);
+    const w = mob ? W - 14 : Math.min(W * 0.6, 900 * k, Math.max(pli.w + 60 * k, h * 1.5));
     tapis = { x: cx - w / 2, y: cy - h / 2, w, h };
   } else {
     const w = mob ? W - 14 : Math.min(W * 0.6, 900 * k);
@@ -76,6 +78,8 @@ export function Decor() {
     let minuterie: ReturnType<typeof setTimeout> | null = null;
     const cuire = async () => {
       const G = geometrie(lireScene().pli);
+      // La taille des objets du HUD suit celle de la scène.
+      document.documentElement.style.setProperty('--k', G.k.toFixed(3));
       const k = cle(G, palier);
       if (k === cuite.current) return;
       geo.current = G;
