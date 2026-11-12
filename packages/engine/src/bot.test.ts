@@ -214,4 +214,32 @@ describe('mémoire de la table', () => {
     const watcher = ((state.deal.taker! + 1) % 4) as Seat;
     expect(observedConstraints(viewFor(state, watcher)).placed).toEqual([]);
   });
+
+  it('retient qui a annoncé « Belote » : l’autre figure est dans sa main', () => {
+    const rng = seeded(404);
+    let found = 0;
+    for (let seed = 1; seed <= 400 && found < 5; seed += 1) {
+      let state = taken(seed);
+      if (state.deal.beloteSeat === null) continue;
+      while (state.deal.phase === 'playing' && state.deal.beloteProgress === 0) {
+        const seat = state.deal.turn;
+        state = applyAction(state, { type: 'play', seat, card: chooseCard(viewFor(state, seat), rng) }).state;
+      }
+      if (state.deal.beloteProgress !== 1 || state.deal.phase !== 'playing') continue;
+      found += 1;
+      const holder = state.deal.beloteSeat!;
+      const trump = state.deal.trump!;
+      const shown = [...state.deal.tricks.flatMap((trick) => trick.cards), ...state.deal.trick].map(
+        (played) => played.card,
+      );
+      const sister = ([`K${trump}`, `Q${trump}`] as Card[]).find((card) => !shown.includes(card))!;
+      const watcher = ((holder + 1) % 4) as Seat;
+      const constraints = observedConstraints(viewFor(state, watcher));
+      expect(constraints.placed).toContainEqual({ seat: holder, card: sister });
+      for (let sample = 0; sample < 30; sample += 1) {
+        expect(sampleHands(constraints, rng)![holder]).toContain(sister);
+      }
+    }
+    expect(found).toBeGreaterThan(0);
+  });
 });
