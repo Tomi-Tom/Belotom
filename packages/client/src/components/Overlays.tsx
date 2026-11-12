@@ -1,7 +1,15 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useLayoutEffect, useState } from 'react';
 
-import { teamOf, type DealResult, type GameView, type RoomView, type TeamId } from '@belotom/engine';
+import {
+  teamOf,
+  DEAL_SUMMARY_MS,
+  type DealResult,
+  type DealView,
+  type GameView,
+  type RoomView,
+  type TeamId,
+} from '@belotom/engine';
 import { EcranFin, LienArcade } from '@tombp/arcade';
 
 import { ANNOUNCEMENT_MS, NOTICE_MS, SPOTLIGHT_MS, SPRING, Z } from '../anim/tokens.js';
@@ -13,11 +21,9 @@ import { IconPause } from './Icons.js';
 import { TimerBar } from './TimerBar.js';
 
 /**
- * Durées côté serveur, reprises ici pour situer le remplissage des barres.
- * Le serveur reste maître de l'échéance : ces valeurs ne servent qu'à savoir
- * quelle part du chemin est déjà parcourue.
+ * Durée côté serveur, reprise ici pour situer le remplissage de la barre de
+ * pause. Celle du récapitulatif vient du moteur (`DEAL_SUMMARY_MS`).
  */
-const NEXT_DEAL_TOTAL_MS = 10_000;
 const PAUSE_TOTAL_MS = 3 * 60_000;
 
 const RESULT_LABELS: Record<DealResult['kind'], string> = {
@@ -28,6 +34,20 @@ const RESULT_LABELS: Record<DealResult['kind'], string> = {
   'capot-takers': 'Capot !',
   'capot-defense': 'Capot de la défense !',
 };
+
+/**
+ * Faut-il ouvrir le récapitulatif de cette donne finie ?
+ *
+ * Une donne blanche n'a rien à compter : le message « Personne n'a pris — on
+ * redonne » suffit, et le serveur redonne seul dès qu'il s'est effacé. Un
+ * serveur plus ancien, lui, attendait dix secondes ou que chacun clique : on
+ * le reconnaît à l'absence de `turnUp`, et on lui garde le récapitulatif, sans
+ * lequel la table resterait muette.
+ */
+export function wantsDealSummary(deal: DealView): boolean {
+  if (deal.result?.kind !== 'no-bid') return true;
+  return deal.turnUp === undefined;
+}
 
 /** Récapitulatif de fin de manche, avec passage automatique à la donne suivante. */
 export function DealSummary({
@@ -41,6 +61,13 @@ export function DealSummary({
 }) {
   const result = game.deal.result;
   const countdown = useCountdown(room.nextDealDeadline);
+  // Le serveur compte `DEAL_SUMMARY_MS` après le ramassage du dernier pli,
+  // c'est-à-dire à peu près quand cette fenêtre s'ouvre. Un serveur plus
+  // ancien comptait 10 s depuis la fin du pli : la barre part alors pleine
+  // au lieu de rester bloquée en tête.
+  const [summaryTotal] = useState(() =>
+    Math.max(DEAL_SUMMARY_MS, (room.nextDealDeadline ?? 0) - Date.now()),
+  );
   const me = room.players.find((player) => player.seat === game.seat);
   const estCapot = result?.kind === 'capot-takers' || result?.kind === 'capot-defense';
 
@@ -155,7 +182,7 @@ export function DealSummary({
           <div className="mt-2">
             <TimerBar
               deadline={room.nextDealDeadline}
-              totalMs={NEXT_DEAL_TOTAL_MS}
+              totalMs={summaryTotal}
               accent="var(--gold)"
               label="Temps avant la donne suivante"
             />
@@ -432,15 +459,16 @@ export function Spotlights() {
   const spotlights = announcements.filter((announcement) => announcement.kind === 'spotlight');
   const current = spotlights[spotlights.length - 1];
   const currentId = current?.id ?? null;
+  const currentMs = current?.ms;
 
   // La minuterie suit la pastille affichée, pas la liste : celle-ci est
   // recréée à chaque rendu, et chaque annonce, même un simple message en
   // marge, relançait les 1,4 s (B6 de l'audit des règles).
   useEffect(() => {
     if (currentId === null) return;
-    const id = setTimeout(() => dismiss(currentId), SPOTLIGHT_MS);
+    const id = setTimeout(() => dismiss(currentId), currentMs ?? SPOTLIGHT_MS);
     return () => clearTimeout(id);
-  }, [currentId, dismiss]);
+  }, [currentId, currentMs, dismiss]);
 
   // Hors du pli : une belote annoncée sur la quatrième carte se posait sur
   // le pli et sur la carte même qu'elle annonce (B7).
@@ -532,11 +560,12 @@ export function Announcements() {
   // Même règle que pour les pastilles : la minuterie suit le dernier
   // message, elle ne repart pas à chaque rendu.
   const lastId = announcements[announcements.length - 1]?.id ?? null;
+  const lastMs = announcements[announcements.length - 1]?.ms;
   useEffect(() => {
     if (lastId === null) return;
-    const id = setTimeout(() => dismiss(lastId), ANNOUNCEMENT_MS);
+    const id = setTimeout(() => dismiss(lastId), lastMs ?? ANNOUNCEMENT_MS);
     return () => clearTimeout(id);
-  }, [lastId, dismiss]);
+  }, [lastId, lastMs, dismiss]);
 
   return (
     <div

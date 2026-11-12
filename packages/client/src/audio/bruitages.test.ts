@@ -321,16 +321,24 @@ describe('déclencheurs — évènements → sons', () => {
     expect(moments()).toEqual([]);
   });
 
-  it('un pli regroupé : le ramassage ; le huitième ajoute le dix de der', async () => {
+  it('un pli regroupé : le ramassage ; au huitième, le dix de der sonne avec son badge', async () => {
     const { sonsDuPli } = await import('./declencheurs.js');
     const pli = (index: number): CompletedTrick => ({ index, leader: 0, cards: [], winner: 1, points: 10 });
+    sonsDuPli('land', pli(0), 0);
     sonsDuPli('read', pli(0), 0);
     expect(moments()).toEqual([]);
     sonsDuPli('gather', pli(0), 0);
     expect(moments()).toEqual(['ramasse']);
+    sonsDuPli('read', pli(7), 0);
+    expect(moments()).toEqual(['ramasse', 'dix-de-der']);
     await new Promise((fini) => setTimeout(fini, ANTI_RAFALE_MS + 5));
     sonsDuPli('gather', pli(7), 0);
-    expect(moments()).toEqual(['ramasse', 'ramasse', 'dix-de-der']);
-    expect(journal[2]!.retard).toBeGreaterThan(0);
+    expect(moments()).toEqual(['ramasse', 'dix-de-der', 'ramasse']);
+  });
+
+  it('au capot, pas de dix de der : le badge n’est pas montré', async () => {
+    const { sonsDuPli } = await import('./declencheurs.js');
+    sonsDuPli('read', { index: 7, leader: 0, cards: [], winner: 1, points: 10 }, 0, true);
+    expect(moments()).toEqual([]);
   });
 });

@@ -1,11 +1,11 @@
 /**
  * Réglages d'animation, en un seul endroit.
  *
- * Deux familles de valeurs cohabitent ici, et il faut qu'elles restent
- * d'accord : les ressorts, qui disent comment une chose bouge, et les temps de
- * lecture (`HOLD`), qui disent combien de temps l'état reste à l'écran avant
- * que le suivant ne s'applique. Un ramassage de pli plus long que le temps où
- * ce pli est affiché serait coupé en plein vol.
+ * Les ressorts disent comment une chose bouge. Les temps de lecture — combien
+ * de temps un état reste à l'écran avant que le suivant ne s'applique — ne
+ * sont pas ici : ils viennent de `@belotom/engine` (`pacing.ts`), que le
+ * serveur lit aussi. Un ramassage de pli plus long que le temps où ce pli est
+ * affiché serait coupé en plein vol.
  *
  * Les pauses ne sont pas de la décoration : une couleur d'atout annoncée, une
  * belote, un pli qui bascule sont des informations qu'il faut le temps de
@@ -86,43 +86,16 @@ export function dealDelay(seatOrder: number, index: number): number {
 export const DEAL_DURATION_MS = (dealDelay(3, 4) + 0.35) * 1000;
 
 /**
- * Les trois temps d'un pli complet, en millisecondes.
+ * Où en est un pli complet maintenu au centre : la quatrième carte se pose
+ * (`land`), le pli se lit (`read`), il se regroupe vers le gagnant (`gather`).
+ * Le ramassage (`collect` dans `TRICK_PHASES`) se joue ensuite dans la couche
+ * de vol, une fois le pli rendu au tapis.
  *
- * Le coup qui termine un pli et la fin du pli arrivent du serveur dans le
- * même message. Sans ce découpage, la quatrième carte partait vers le gagnant
- * au moment même où elle arrivait : on ne voyait jamais le pli posé.
+ * Les durées ne vivent pas ici : `TRICK_PHASES`, `DISPLAY_HOLD` et
+ * `BID_BUBBLE_MS` viennent de `@belotom/engine` (`pacing.ts`), la seule source
+ * que le serveur lit aussi pour décider quand un robot joue.
  */
-export const TRICK_BEATS = {
-  /** La quatrième carte vole et se pose, comme les trois autres. */
-  land: 300,
-  /** Le pli reste immobile ; la carte maîtresse est mise en valeur. */
-  read: 650,
-  /** Les cartes se regroupent vers le gagnant, les points partent vers lui. */
-  gather: 750,
-} as const;
-
 export type TrickPhase = 'land' | 'read' | 'gather';
-
-/**
- * Temps pendant lequel chaque étape reste lisible avant que la suivante ne
- * s'applique. Ces valeurs bornent les animations ci-dessus.
- */
-export const HOLD = {
-  /** Le temps que les vingt cartes soient servies et la retourne dévoilée. */
-  dealStart: DEAL_DURATION_MS + 600,
-  /** Qui a pris, et à quelle couleur : l'information de la manche. */
-  contract: 1600,
-  /** Le complément de distribution après la prise. */
-  handsCompleted: 600,
-  /**
-   * Un pli complet, en trois temps (voir `TRICK_BEATS`) : la quatrième carte
-   * se pose, le pli reste immobile le temps qu'on lise qui l'emporte, puis il
-   * est regroupé vers le gagnant.
-   */
-  trick: TRICK_BEATS.land + TRICK_BEATS.read + TRICK_BEATS.gather,
-  /** Belote et rebelote méritent leur seconde. */
-  belote: 1100,
-} as const;
 
 /**
  * L'axe z, en une seule table.
@@ -202,7 +175,9 @@ export const REFUSAL_SHAKE_MS = 420;
 /** Durées de vie des messages éphémères, en millisecondes. */
 export const ANNOUNCEMENT_MS = 2200;
 export const NOTICE_MS = 3600;
-/** Un panneau qui occupe le centre de l'écran s'efface un peu avant sa pause. */
+/**
+ * Un panneau qui occupe le centre de l'écran s'efface un peu avant sa pause :
+ * celle du contrat, la plus longue (`DISPLAY_HOLD.contract`, 1 600 ms).
+ * La belote et la rebelote portent leur propre durée, celle du moteur.
+ */
 export const SPOTLIGHT_MS = 1400;
-/** Une bulle d'enchère : le temps de lire « Passe », pas plus. */
-export const BUBBLE_MS = 900;

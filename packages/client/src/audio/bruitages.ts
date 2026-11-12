@@ -110,8 +110,8 @@ export function ramasse(pan = 0): void {
 }
 
 /** Le dernier pli rapporte ses dix points : les jetons s'entrechoquent. */
-export function dixDeDer(pan = 0, retard = 0): void {
-  laBanque().jouer('dix-de-der', { pan, retard });
+export function dixDeDer(pan = 0): void {
+  laBanque().jouer('dix-de-der', { pan });
 }
 
 /** Un joueur prend : il pose son jeton. */

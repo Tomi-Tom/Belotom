@@ -14,6 +14,7 @@ import { io, type Socket } from 'socket.io-client';
 import {
   chooseBid,
   chooseCard,
+  displayHold,
   thinkingDelay,
   type Ack,
   type ClientToServerEvents,
@@ -63,17 +64,17 @@ async function spawn(code: string, name: string): Promise<void> {
     if (game.deal.turn !== game.seat || game.deal.phase === 'over') return;
 
     acting = true;
-    // Un coup sans alternative ne se fait pas attendre.
-    const kind =
-      game.deal.phase === 'bidding' ? 'bid' : game.playable.length <= 1 ? 'forced' : 'play';
+    // Comme les robots du serveur : on décide l'enchère d'abord, pour que le
+    // temps de réflexion lui corresponde, et on attend que le tapis soit lisible.
+    const bid = game.deal.phase === 'bidding' ? chooseBid(game) : null;
+    const kind = bid ? bid.action : game.playable.length <= 1 ? 'forced' : 'play';
     setTimeout(() => {
-      const action =
-        game.deal.phase === 'bidding'
-          ? emit(socket, 'game:bid', chooseBid(game))
-          : emit(socket, 'game:play', { card: chooseCard(game) });
+      const action = bid
+        ? emit(socket, 'game:bid', bid)
+        : emit(socket, 'game:play', { card: chooseCard(game) });
       void action.catch((error: Error) => console.error(`${name} : ${error.message}`));
       acting = false;
-    }, thinkingDelay(Math.random, kind));
+    }, displayHold(payload.events) + thinkingDelay(Math.random, kind));
   });
 
   socket.on('notice', (payload) => console.log(`${name} · ${payload.message}`));
