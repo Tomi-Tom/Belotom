@@ -16,7 +16,7 @@ import { ANNOUNCEMENT_MS, NOTICE_MS, SPOTLIGHT_MS, SPRING, Z } from '../anim/tok
 import { capot, defaite, victoire } from '../audio/bruitages.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
-import { factSentence } from '../store/history.js';
+import { factRecord, factSentence } from '../store/history.js';
 import { IconPause } from './Icons.js';
 import { TimerBar } from './TimerBar.js';
 
@@ -84,161 +84,189 @@ export function DealSummary({
   const them = (1 - myTeam) as TeamId;
   const takerName = room.players.find((player) => player.seat === result.taker)?.name;
 
+  const chute = result.kind === 'fail';
+  const ligne = (team: TeamId) => ({
+    raw: result.raw[team],
+    scored: result.scored[team],
+    total: result.totals[team],
+    tricks: result.tricksWon[team],
+    belote: result.beloteTeam === team,
+    taker: result.taker !== null && teamOf(result.taker) === team,
+  });
+
   return (
     <Backdrop sombre={estCapot}>
+      {/* La note de comptoir : le patron la tire de la caisse et la pose sur
+          le tapis, le temps qu'on la lise. Elle glisse et se pose ; rien ne
+          rebondit, il y a des chiffres à lire. */}
       <motion.div
-        initial={{ y: 26, opacity: 0, scale: 0.97 }}
-        animate={{ y: 0, opacity: 1, scale: 1 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-        className="glass w-[min(30rem,92vw)] rounded-3xl p-6"
-        /* Une donne chutée se barre à la craie, comme sur l'ardoise : le
-           contrat était annoncé, il n'est pas tenu. C'est le seul résultat que
-           l'on raye — les autres se marquent. */
-        data-chuted={result.kind === 'fail' ? 'true' : 'false'}
+        initial={{ y: 70, rotate: 4, opacity: 0 }}
+        animate={{ y: 0, rotate: -1.2, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 190, damping: 26 }}
+        className="ticket-ombre w-[min(27rem,92vw)]"
       >
-        <p className="text-[11px] font-bold tracking-[0.1em]" style={{ color: 'var(--text-lo)' }}>
-          FIN DE LA DONNE {game.dealNumber}
-        </p>
-        <h2 className="mt-1 text-2xl font-bold">{RESULT_LABELS[result.kind]}</h2>
-        {result.taker !== null && result.trump ? (
-          <p className="mt-1 text-sm" style={{ color: 'var(--text-mid)' }}>
-            {takerName} a pris à {suitLabel(result.trump)} {suitSymbol(result.trump)}
+        <div
+          className="ticket note-comptoir"
+          data-fenetre="fin-donne"
+          role="group"
+          aria-labelledby="note-titre"
+          /* Une donne chutée se tamponne « DEDANS » : le contrat était
+             annoncé, il n'est pas tenu. C'est le seul résultat que l'on
+             marque ainsi — les autres s'additionnent. */
+          data-chuted={chute ? 'true' : 'false'}
+        >
+          <p className="note-comptoir__entete">
+            <span>Café de la Place</span>
+            <span>Donne n° {game.dealNumber}</span>
           </p>
-        ) : (
-          <p className="mt-1 text-sm" style={{ color: 'var(--text-mid)' }}>
-            Les quatre joueurs ont passé deux fois : la donne est annulée et les cartes sont
-            redistribuées.
-          </p>
-        )}
+          <h2 id="note-titre" className="note-comptoir__titre">
+            {RESULT_LABELS[result.kind]}
+          </h2>
+          {result.taker !== null && result.trump ? (
+            <p className="note-comptoir__sous-titre">
+              {takerName} a pris à {suitLabel(result.trump)} {suitSymbol(result.trump)}
+            </p>
+          ) : (
+            <p className="note-comptoir__sous-titre">
+              Les quatre joueurs ont passé deux fois : la donne est annulée et les cartes sont
+              redistribuées.
+            </p>
+          )}
 
-        <div className="mt-5 grid grid-cols-2 gap-3" hidden={result.kind === 'no-bid'}>
-          <TeamCard
-            label="Nous"
-            accent="var(--color-us)"
-            raw={result.raw[myTeam]}
-            scored={result.scored[myTeam]}
-            total={result.totals[myTeam]}
-            tricks={result.tricksWon[myTeam]}
-            belote={result.beloteTeam === myTeam}
-            taker={result.taker !== null && teamOf(result.taker) === myTeam}
-          />
-          <TeamCard
-            label="Eux"
-            accent="var(--color-them)"
-            raw={result.raw[them]}
-            scored={result.scored[them]}
-            total={result.totals[them]}
-            tricks={result.tricksWon[them]}
-            belote={result.beloteTeam === them}
-            taker={result.taker !== null && teamOf(result.taker) === them}
-          />
-        </div>
+          {result.kind !== 'no-bid' && (
+            <NoteLignes nous={ligne(myTeam)} eux={ligne(them)} />
+          )}
 
-        {estCapot && (
-          /* Les huit plis empilés devant celui qui les a pris. Ce n'est pas
-             l'historique carte par carte — le résumé n'en dispose pas — mais
-             la forme du tas, qui est ce qu'on retient d'un capot. */
-          <div className="mt-4 flex justify-center" aria-hidden="true">
-            <div className="relative h-10 w-16">
+          {estCapot && (
+            /* Les huit plis empilés devant celui qui les a pris. Ce n'est pas
+               l'historique carte par carte — le résumé n'en dispose pas — mais
+               la forme du tas, qui est ce qu'on retient d'un capot. */
+            <div className="note-comptoir__capot" aria-hidden="true">
               {Array.from({ length: 8 }).map((_, index) => (
                 <span
                   key={index}
-                  className="absolute inset-x-0 top-0 h-9 rounded-md"
-                  style={{
-                    background: 'var(--color-surface-3)',
-                    border: '1px solid var(--border-strong)',
-                    transform: `translate(${index * 2}px, ${index * -2}px)`,
-                  }}
+                  style={{ transform: `translate(${index * 2}px, ${index * -2}px) rotate(${(index % 3) - 1}deg)` }}
                 />
               ))}
             </div>
-          </div>
-        )}
+          )}
 
-        {result.litigeAdded > 0 && (
-          <p className="mt-3 text-xs" style={{ color: 'var(--gold)' }}>
-            {result.litigeAdded} points partent en cagnotte : ils iront à l’équipe qui gagnera la
-            prochaine donne.
-          </p>
-        )}
-        {result.litigeClaimed > 0 && (
-          <p className="mt-3 text-xs" style={{ color: 'var(--gold)' }}>
-            Cagnotte de litige encaissée : +{result.litigeClaimed} points.
-          </p>
-        )}
+          {result.litigeAdded > 0 && (
+            <p className="note-comptoir__mention">
+              {result.litigeAdded} points partent en cagnotte : ils iront à l’équipe qui gagnera la
+              prochaine donne.
+            </p>
+          )}
+          {result.litigeClaimed > 0 && (
+            <p className="note-comptoir__mention">
+              Cagnotte de litige encaissée : +{result.litigeClaimed} points.
+            </p>
+          )}
 
-        <button
-          type="button"
-          onClick={onReady}
-          disabled={me?.readyForNextDeal}
-          className="mt-6 w-full rounded-2xl px-4 py-3 text-sm font-bold text-black transition hover:brightness-110 disabled:opacity-60"
-          style={{ background: 'var(--gold)' }}
-        >
-          {me?.readyForNextDeal
-            ? `En attente des autres… ${countdown ?? ''}`
-            : `Donne suivante ${countdown ? `(${countdown})` : ''}`}
-        </button>
-        {room.nextDealDeadline !== null && (
-          <div className="mt-2">
-            <TimerBar
-              deadline={room.nextDealDeadline}
-              totalMs={summaryTotal}
-              accent="var(--gold)"
-              label="Temps avant la donne suivante"
-            />
-          </div>
-        )}
+          {chute && (
+            <motion.span
+              className="note-comptoir__tampon"
+              aria-hidden="true"
+              initial={{ scale: 1.6, opacity: 0, rotate: -24 }}
+              animate={{ scale: 1, opacity: 0.88, rotate: -14 }}
+              transition={{ type: 'spring', stiffness: 520, damping: 22, delay: 0.55 }}
+            >
+              Dedans
+            </motion.span>
+          )}
+
+          <button
+            type="button"
+            onClick={onReady}
+            disabled={me?.readyForNextDeal}
+            className="bouton-ocre note-comptoir__suite"
+          >
+            {me?.readyForNextDeal
+              ? `En attente des autres… ${countdown ?? ''}`
+              : `Donne suivante ${countdown ? `(${countdown})` : ''}`}
+          </button>
+          {room.nextDealDeadline !== null && (
+            <div className="mt-2">
+              <TimerBar
+                deadline={room.nextDealDeadline}
+                totalMs={summaryTotal}
+                accent="#6e2328"
+                track="rgb(35 28 23 / 0.14)"
+                label="Temps avant la donne suivante"
+              />
+            </div>
+          )}
+        </div>
       </motion.div>
     </Backdrop>
   );
 }
 
-function TeamCard({
-  label,
-  accent,
-  raw,
-  scored,
-  total,
-  tricks,
-  belote,
-  taker,
-}: {
-  label: string;
-  accent: string;
+interface LigneEquipe {
   raw: number;
   scored: number;
   total: number;
   tricks: number;
   belote: boolean;
-  /** Cette équipe avait le contrat : c'est sur elle que la barre se trace. */
+  /** Cette équipe avait le contrat. */
   taker: boolean;
-}) {
-  const shown = useCountUp(scored);
+}
+
+/**
+ * Le détail de la note, en deux colonnes : ce que chaque équipe a réalisé,
+ * ses plis, la belote, puis ce qui est marqué et le total de la partie.
+ */
+function NoteLignes({ nous, eux }: { nous: LigneEquipe; eux: LigneEquipe }) {
+  const marqueNous = useCountUp(nous.scored);
+  const marqueEux = useCountUp(eux.scored);
   return (
-    <div
-      className={`rounded-2xl p-3${taker ? ' team-card--taker' : ''}`}
-      style={{ background: 'var(--color-surface-2)' }}
-    >
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-bold tracking-[0.1em]" style={{ color: accent }}>
-          {label.toUpperCase()}
-        </span>
-        {belote && (
-          <span className="text-[10px] font-bold" style={{ color: 'var(--gold)' }}>
-            BELOTE
-          </span>
+    <table className="note-comptoir__lignes tnum">
+      <thead>
+        <tr>
+          <th scope="col">
+            <span className="sr-only">Ligne</span>
+          </th>
+          <th scope="col" data-equipe="nous">
+            Nous{nous.taker && <span className="note-comptoir__contrat"> · contrat</span>}
+          </th>
+          <th scope="col" data-equipe="eux">
+            Eux{eux.taker && <span className="note-comptoir__contrat"> · contrat</span>}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {/* `raw` est le total réalisé dans la donne — cartes, dix de der et
+            belote comprises — à ne pas confondre avec ce qui est marqué, qui
+            dépend du barème. */}
+        <tr>
+          <th scope="row">Réalisé</th>
+          <td>{nous.raw}</td>
+          <td>{eux.raw}</td>
+        </tr>
+        <tr>
+          <th scope="row">Plis</th>
+          <td>{nous.tricks}</td>
+          <td>{eux.tricks}</td>
+        </tr>
+        {(nous.belote || eux.belote) && (
+          <tr>
+            <th scope="row">Belote</th>
+            <td>{nous.belote ? '✓' : ''}</td>
+            <td>{eux.belote ? '✓' : ''}</td>
+          </tr>
         )}
-      </div>
-      <p className="tnum mt-1 text-3xl font-bold">+{shown}</p>
-      {/* `raw` est le total réalisé dans la donne — cartes, dix de der et
-          belote comprises — à ne pas confondre avec ce qui est réellement
-          marqué au-dessus, qui dépend du barème. */}
-      <dl className="mt-2 space-y-0.5 text-[11px]" style={{ color: 'var(--text-lo)' }}>
-        <Row label="Réalisé" value={raw} />
-        <Row label="Plis" value={tricks} />
-        <Row label="Score" value={total} />
-      </dl>
-    </div>
+        <tr className="note-comptoir__marque">
+          <th scope="row">Marqué</th>
+          <td>+{marqueNous}</td>
+          <td>+{marqueEux}</td>
+        </tr>
+        <tr className="note-comptoir__total">
+          <th scope="row">Score</th>
+          <td>{nous.total}</td>
+          <td>{eux.total}</td>
+        </tr>
+      </tbody>
+    </table>
   );
 }
 
@@ -271,15 +299,6 @@ function useCountUp(value: number, duration = 1100): number {
   }, [value, duration]);
 
   return shown;
-}
-
-function Row({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex justify-between gap-2">
-      <dt>{label}</dt>
-      <dd className="tnum">{value}</dd>
-    </div>
-  );
 }
 
 /**
@@ -316,44 +335,93 @@ export function GameOver({
     (player) => player.seat !== null && teamOf(player.seat) === game.winner,
   );
   const dealHistory = useStore((state) => state.dealHistory);
+  const fait = factRecord(dealHistory);
 
   return (
     <Backdrop>
-      <EcranFin
-        id="TBP-001"
-        verdict={won ? 'GAGNÉ' : 'PERDU'}
-        chiffre={`${game.scores[myTeam]} – ${game.scores[them]}`}
-        lignes={[
-          `${mates.map((player) => player.name).join(' & ')} l’emporte`,
-          `en ${game.dealNumber} donnes`,
-          factSentence(dealHistory),
-        ]}
-        /* Seul l'hôte relance : pour les autres, le bouton disparaît plutôt
-           que de rester là sans rien faire. */
-        surRejouer={isHost ? onRestart : undefined}
-        actions={[{ libelle: 'QUITTER', surClic: onLeave }]}
+      {/* L'addition : la feuille de score de la soirée, posée sur une
+          soucoupe. Le gabarit commun garde son ordre et ses actions ; c'est
+          son habit qui vient du café. */}
+      <motion.div
+        className="addition-soucoupe"
+        initial={{ y: 90, rotate: -5, opacity: 0 }}
+        animate={{ y: 0, rotate: 0.8, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 170, damping: 24, delay: 0.1 }}
       >
-        {/* La feuille de score, donne par donne : c'est elle qu'on relit en
-            rangeant les cartes, et le gabarit commun laisse exprès ce milieu
-            au jeu. */}
-        {dealHistory.length > 0 && (
-          <ol
-            className="max-h-40 space-y-1 overflow-y-auto text-left text-xs"
-            style={{ color: 'var(--text-mid)' }}
+        <div className="ticket addition-papier" data-fenetre="fin-partie">
+          <p className="addition__entete" aria-hidden="true">
+            Café de la Place · l’addition
+          </p>
+          <EcranFin
+            id="TBP-001"
+            className="addition"
+            verdict={won ? 'GAGNÉ' : 'PERDU'}
+            chiffre={`${game.scores[myTeam]} – ${game.scores[them]}`}
+            lignes={[
+              `${mates.map((player) => player.name).join(' & ')} l’emporte`,
+              `en ${game.dealNumber} donnes`,
+              factSentence(dealHistory),
+            ]}
+            /* Seul l'hôte relance : pour les autres, le bouton disparaît plutôt
+               que de rester là sans rien faire. */
+            surRejouer={isHost ? onRestart : undefined}
+            actions={[{ libelle: 'QUITTER', surClic: onLeave }]}
           >
-            {dealHistory.map((record) => (
-              <li key={record.dealNumber} className="tnum flex justify-between gap-3">
-                <span>
-                  Donne {record.dealNumber} — {record.taker ?? 'personne n’a pris'}
-                </span>
-                <span>
-                  {record.scored[myTeam]} – {record.scored[them]}
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </EcranFin>
+            {/* La feuille de score, donne par donne : c'est elle qu'on relit
+                en rangeant les cartes, et le gabarit commun laisse exprès ce
+                milieu au jeu. La donne du fait saillant est entourée. */}
+            {dealHistory.length > 0 && (
+              <table className="addition__feuille tnum">
+                <caption className="sr-only">Feuille de score, donne par donne</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Donne</th>
+                    <th scope="col">Preneur</th>
+                    <th scope="col">Nous</th>
+                    <th scope="col">Eux</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dealHistory.map((record) => {
+                    const saillant = fait?.record.dealNumber === record.dealNumber;
+                    return (
+                      <tr
+                        key={record.dealNumber}
+                        data-saillant={saillant ? fait.kind : undefined}
+                        data-chute={record.result === 'fail' ? 'true' : undefined}
+                      >
+                        <th scope="row">{record.dealNumber}</th>
+                        <td>
+                          {record.taker ?? 'personne n’a pris'}
+                          {record.trump && (
+                            <span className="addition__atout"> {suitSymbol(record.trump)}</span>
+                          )}
+                          {saillant && (
+                            <span className="addition__fait">
+                              {fait.kind === 'capot' ? ' capot !' : ' tout a basculé'}
+                            </span>
+                          )}
+                        </td>
+                        <td>{record.scored[myTeam]}</td>
+                        <td>{record.scored[them]}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row" colSpan={2}>
+                      Total
+                    </th>
+                    <td>{game.scores[myTeam]}</td>
+                    <td>{game.scores[them]}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            )}
+          </EcranFin>
+        </div>
+      </motion.div>
     </Backdrop>
   );
 }
@@ -374,42 +442,35 @@ export function PausedOverlay({
 
   return (
     <Backdrop>
+      {/* L'ardoise accrochée au mur du café : on la décroche et on la pose
+          sur la table, elle balance un peu avant de se tenir. */}
       <motion.div
-        initial={{ y: 20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={SPRING.badge}
-        className="glass w-[min(24rem,92vw)] rounded-3xl p-7 text-center"
+        initial={{ y: -60, rotate: -7, opacity: 0 }}
+        animate={{ y: 0, rotate: 0.8, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 150, damping: 11 }}
+        className="menu-ardoise craie ardoise-pause w-[min(25rem,92vw)] text-center"
+        data-fenetre="pause"
+        role="group"
+        aria-labelledby="pause-titre"
       >
-        <IconPause className="mx-auto size-9" />
-        <h2 className="mt-3 text-2xl font-bold">
+        <IconPause className="mx-auto size-8 opacity-80" />
+        <h2 id="pause-titre" className="ardoise-pause__titre">
           {isMe ? 'Vous vous êtes absenté' : `${who} s’est absenté`}
         </h2>
-        <p className="mt-2 text-sm" style={{ color: 'var(--text-mid)' }}>
-          La partie attend. Personne ne joue à sa place.
-        </p>
-        {minutes && (
-          <p className="tnum mt-4 text-3xl font-bold" style={{ color: 'var(--gold)' }}>
-            {minutes}
-          </p>
-        )}
-        <p className="mt-1 text-xs" style={{ color: 'var(--text-lo)' }}>
-          reprise automatique
-        </p>
-        <div className="mt-3">
+        <p className="ardoise-pause__texte">La partie attend. Personne ne joue à sa place.</p>
+        {minutes && <p className="ardoise-pause__minutes tnum">{minutes}</p>}
+        <p className="ardoise-pause__texte ardoise-pause__petit">reprise automatique</p>
+        <div className="mt-2">
           <TimerBar
             deadline={room.pauseUntil}
             totalMs={PAUSE_TOTAL_MS}
-            accent="var(--gold)"
+            accent="#efe3c8"
+            track="rgb(237 230 214 / 0.16)"
             label="Temps avant la reprise automatique"
           />
         </div>
         {isMe && (
-          <button
-            type="button"
-            onClick={onResume}
-            className="mt-6 w-full rounded-2xl px-4 py-3 text-sm font-bold text-black transition hover:brightness-110"
-            style={{ background: 'var(--gold)' }}
-          >
+          <button type="button" onClick={onResume} className="bouton-ocre mt-5">
             Je suis de retour
           </button>
         )}
@@ -431,14 +492,13 @@ function Backdrop({ children, sombre = false }: { children: React.ReactNode; som
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="absolute inset-0 grid place-items-center p-4"
+      className="salle-baisse absolute inset-0 grid place-items-center overflow-y-auto p-4"
       data-capot={sombre ? 'true' : undefined}
-      /* La salle baisse d'un cran au capot : c'est la seule fois où le fond
-         change de densité, et c'est ce qui fait qu'on lève les yeux. */
-      style={{
-        zIndex: Z.modals,
-        background: sombre ? 'rgb(3 12 10 / 0.82)' : 'rgb(3 12 10 / 0.68)',
-      }}
+      /* Pas de voile : la salle baisse autour de l'objet posé, comme quand
+         on se penche sur la table. Au capot, elle baisse d'un cran de plus :
+         c'est la seule fois où l'ombre change, et c'est ce qui fait qu'on
+         lève les yeux. */
+      style={{ zIndex: Z.modals }}
     >
       {children}
     </motion.div>
@@ -575,7 +635,24 @@ export function Announcements() {
       aria-live="polite"
     >
       <AnimatePresence>
-        {announcements.map((announcement) => (
+        {announcements.map((announcement) =>
+          announcement.objet === 'redonne' ? (
+            /* La donne blanche s'écrit à la craie sur la petite ardoise du
+               comptoir, posée au milieu du tapis le temps qu'on redonne. */
+            <motion.div
+              key={announcement.id}
+              className="ardoise-redonne"
+              data-fenetre="redonne"
+              initial={{ y: -22, rotate: -7, scale: 1.08, opacity: 0 }}
+              animate={{ y: 0, rotate: -2, scale: 1, opacity: 1 }}
+              exit={{ y: 10, rotate: 2, opacity: 0, transition: { duration: 0.2 } }}
+              transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+            >
+              <span className="ardoise-redonne__titre craie" aria-hidden="true">Personne n’a pris</span>
+              <span className="ardoise-redonne__suite craie" aria-hidden="true">on redonne</span>
+              <span className="sr-only">{announcement.text}</span>
+            </motion.div>
+          ) : (
           <motion.div
             key={announcement.id}
             initial={{ y: -16, opacity: 0, scale: 0.9 }}
@@ -596,7 +673,8 @@ export function Announcements() {
               </span>
             )}
           </motion.div>
-        ))}
+          ),
+        )}
       </AnimatePresence>
     </div>
   );

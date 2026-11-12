@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SPOTLIGHT_MS } from '../anim/tokens.js';
 import { useStore } from '../lib/store.js';
-import { Spotlights, spotlightTop } from './Overlays.js';
+import { Announcements, Spotlights, spotlightTop } from './Overlays.js';
 
 describe('<Spotlights>', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -41,5 +41,18 @@ describe('<Spotlights>', () => {
   it('garde le centre quand le tapis est vide', () => {
     document.body.innerHTML = '<div data-table-center></div>';
     expect(spotlightTop()).toBeNull();
+  });
+});
+
+describe('<Announcements> — la donne blanche', () => {
+  it('écrit « Personne n’a pris » sur l’ardoise du comptoir, lisible au lecteur d’écran', () => {
+    useStore.setState({
+      announcements: [
+        { id: 7, kind: 'toast', text: 'Personne n’a pris — on redonne', tone: 'neutral', objet: 'redonne' },
+      ],
+    });
+    const { container } = render(<Announcements />);
+    expect(container.querySelector('[data-fenetre="redonne"]')).not.toBeNull();
+    expect(container.textContent).toContain('Personne n’a pris — on redonne');
   });
 });

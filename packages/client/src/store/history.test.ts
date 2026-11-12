@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { factSentence, type DealRecord } from './history.js';
+import { factRecord, factSentence, type DealRecord } from './history.js';
 
 describe('factSentence', () => {
   it('nomme un capot comme le moment décisif', () => {
@@ -16,5 +16,16 @@ describe('factSentence', () => {
       { dealNumber: 1, taker: 'Denis', trump: 'H', result: 'success', scored: [80, 20] },
     ];
     expect(factSentence(records)).toBe('une partie sans éclat, et c’est bien aussi');
+  });
+});
+
+describe('factRecord', () => {
+  it('désigne la ligne à entourer sur l’addition', () => {
+    const records: DealRecord[] = [
+      { dealNumber: 1, taker: 'Denis', trump: 'H', result: 'success', scored: [90, 72] },
+      { dealNumber: 2, taker: 'Alice', trump: 'S', result: 'fail', scored: [0, 162] },
+    ];
+    expect(factRecord(records)).toEqual({ record: records[1], kind: 'bascule' });
+    expect(factRecord(records.slice(0, 1))).toBeNull();
   });
 });

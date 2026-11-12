@@ -293,13 +293,19 @@ export function HelpPanel({ onClose }: { onClose: () => void }): JSX.Element {
     >
       <button type="button" className="help-veil-close" aria-label="Fermer l’aide" onClick={onClose} />
 
+      {/* La carte du café, qu'on tend par-dessus la table : elle arrive vite —
+          c'est le joueur qui l'a demandée — et se pose de biais. */}
       <motion.div
-        className="help-panel glass"
-        initial={{ opacity: 0, y: 14, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 10, scale: 0.99 }}
-        transition={{ duration: 0.18, ease: [0.2, 0.9, 0.3, 1] }}
+        className="help-panel carte-menu"
+        data-fenetre="aide"
+        initial={{ opacity: 0, y: 28, rotate: 3 }}
+        animate={{ opacity: 1, y: 0, rotate: -0.6 }}
+        exit={{ opacity: 0, y: 16, rotate: 1.5 }}
+        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
       >
+        <p className="carte-menu__enseigne" aria-hidden="true">
+          La carte
+        </p>
         <header className="help-head">
           <div className="help-tabs" role="tablist" aria-label="Sections de l’aide">
             {(['cartes', 'regles'] as const).map((id) => (
