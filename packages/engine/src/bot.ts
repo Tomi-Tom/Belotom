@@ -480,27 +480,3 @@ function best(cards: readonly Card[], score: (card: Card) => number, rng: Rng): 
   }
   return ties[Math.floor(rng() * ties.length)] ?? cards[0]!;
 }
-
-// ── Rythme ──────────────────────────────────────────────────────────────────
-
-/** Temps de réflexion simulé, selon la nature de la décision, en ms. */
-const THINKING = {
-  /** Choisir l'atout engage toute la donne : on y met le temps. */
-  bid: [1600, 3000],
-  /** Poser une carte, quand il y a un choix à faire. */
-  play: [1300, 2600],
-  /** Coup forcé : il n'y a rien à décider, inutile de faire semblant. */
-  forced: [700, 1200],
-} as const;
-
-/**
- * Temps de réflexion simulé, pour que la table respire.
- *
- * Un robot qui répond au quart de seconde ne se suit plus : les cartes tombent
- * avant qu'on ait lu la précédente. Le délai n'est pas une politesse, c'est ce
- * qui rend la partie lisible.
- */
-export function thinkingDelay(rng: Rng, kind: keyof typeof THINKING = 'play'): number {
-  const [floor, ceiling] = THINKING[kind];
-  return floor + Math.floor(rng() * (ceiling - floor));
-}

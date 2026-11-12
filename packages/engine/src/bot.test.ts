@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chooseBid, chooseCard, handStrength, thinkingDelay } from './bot.js';
+import { chooseBid, chooseCard, handStrength } from './bot.js';
 import { suitOf, type Card } from './cards.js';
 import { applyAction, createGame, startNextDeal } from './game.js';
 import { sampleHands } from './playout.js';
@@ -161,17 +161,5 @@ describe('donnes imaginaires', () => {
     const all = [...hands![0], ...hands![1], ...hands![2], ...hands![3]];
     expect(new Set(all).size).toBe(all.length);
     expect(hands![0]).toEqual(view.hand);
-  });
-});
-
-describe('rythme', () => {
-  it('laisse le temps de lire, et va vite quand il n’y a rien à décider', () => {
-    const rng = seeded(11);
-    for (let trial = 0; trial < 50; trial += 1) {
-      expect(thinkingDelay(rng, 'bid')).toBeGreaterThanOrEqual(1600);
-      expect(thinkingDelay(rng, 'bid')).toBeLessThan(3000);
-      expect(thinkingDelay(rng, 'play')).toBeGreaterThanOrEqual(1300);
-      expect(thinkingDelay(rng, 'forced')).toBeLessThan(1200);
-    }
   });
 });

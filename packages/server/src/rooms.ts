@@ -18,7 +18,9 @@ import {
   playableCards,
   startNextDeal,
   thinkingDelay,
+  displayHold,
   spectatorView,
+  DEAL_SUMMARY_MS,
   viewFor,
   DECK,
   type Card,
@@ -38,8 +40,6 @@ import {
 
 /** Délai laissé à un joueur pour parler ou poser une carte. */
 const TURN_TIMEOUT_MS = 45_000;
-/** Temps d'affichage du récapitulatif avant la donne suivante. */
-const NEXT_DEAL_DELAY_MS = 10_000;
 /** Une table sans aucun joueur connecté est recyclée au bout de ce délai. */
 const EMPTY_ROOM_TTL_MS = 15 * 60_000;
 /**
@@ -136,6 +136,15 @@ interface Room {
   botTimer: NodeJS.Timeout | null;
   /** Temps de tour restant, mis de côté le temps d'une pause. */
   turnRemainingMs: number | null;
+  /**
+   * Instant où les clients auront fini de montrer ce qu'on leur a envoyé.
+   *
+   * Le client retient chaque envoi le temps de l'animer (`displayHold`), et
+   * les envois s'enchaînent dans une file. On tient ici la même comptabilité
+   * pour qu'un robot ne commence à réfléchir qu'une fois le tapis lisible, et
+   * que le compte à rebours du récapitulatif soit vu en entier.
+   */
+  displayUntil: number;
   /** Origine de la création, pour le bridage. */
   origin: string;
   emptySince: number | null;
@@ -253,6 +262,7 @@ export class RoomManager {
       pauseTimer: null,
       botTimer: null,
       turnRemainingMs: null,
+      displayUntil: 0,
       origin,
       emptySince: null,
       spectators: [],
@@ -794,6 +804,8 @@ export class RoomManager {
   private afterGameChange(room: Room, events: GameEvent[]): void {
     const game = room.game!;
     if (game.status === 'finished') room.status = 'finished';
+    const now = Date.now();
+    room.displayUntil = Math.max(now, room.displayUntil) + displayHold(events);
     if (game.deal.phase === 'over' && game.status !== 'finished') {
       for (const player of room.players) player.ready = false;
     }
@@ -811,16 +823,25 @@ export class RoomManager {
     if (!room.game || room.status !== 'playing') return;
     if (room.pausedBy || !this.hasAudience(room)) return;
 
+    // Ce que les clients ont encore à montrer avant que la table soit lisible.
+    const showing = Math.max(0, room.displayUntil - Date.now());
+
     if (room.game.deal.phase === 'over') {
-      room.nextDealDeadline = Date.now() + NEXT_DEAL_DELAY_MS;
-      room.nextDealTimer = setTimeout(() => this.beginNextDeal(room), NEXT_DEAL_DELAY_MS);
+      // Le récapitulatif ne commence qu'une fois le dernier pli ramassé : sans
+      // cela, son compte à rebours entamait ses premières secondes en coulisse.
+      const delay = showing + DEAL_SUMMARY_MS;
+      room.nextDealDeadline = Date.now() + delay;
+      room.nextDealTimer = setTimeout(() => this.beginNextDeal(room), delay);
       return;
     }
-    const budget = room.turnRemainingMs ?? TURN_TIMEOUT_MS;
+    // Le temps de tour d'un joueur ne court pas pendant qu'il regarde encore
+    // le pli précédent se ramasser. Un temps mis de côté pendant une pause
+    // l'inclut déjà.
+    const budget = room.turnRemainingMs ?? TURN_TIMEOUT_MS + showing;
     room.turnRemainingMs = null;
     room.turnDeadline = Date.now() + budget;
     room.turnTimer = setTimeout(() => this.autoPlay(room), budget);
-    this.scheduleBot(room);
+    this.scheduleBot(room, showing);
   }
 
   /** Successeur de l'hôte qui s'en va : un humain de préférence. */
@@ -919,11 +940,11 @@ export class RoomManager {
   }
 
   /**
-   * Fait jouer le robot dont c'est le tour, après un temps de réflexion pour
-   * que la table respire. Le robot ne voit que sa propre vue : il ne peut pas
-   * s'appuyer sur les mains adverses.
+   * Fait jouer le robot dont c'est le tour : il attend que le tapis soit
+   * lisible (`showing`), puis réfléchit, pour que la table respire. Le robot ne
+   * voit que sa propre vue : il ne peut pas s'appuyer sur les mains adverses.
    */
-  private scheduleBot(room: Room): void {
+  private scheduleBot(room: Room, showing: number): void {
     if (!room.game || room.status !== 'playing' || room.pausedBy) return;
     const { deal } = room.game;
     if (deal.phase === 'over') return;
@@ -936,7 +957,10 @@ export class RoomManager {
         : playableCards(deal, deal.turn).length <= 1
           ? 'forced'
           : 'play';
-    room.botTimer = setTimeout(() => this.playBot(room), thinkingDelay(Math.random, kind));
+    room.botTimer = setTimeout(
+      () => this.playBot(room),
+      showing + thinkingDelay(Math.random, kind),
+    );
   }
 
   private playBot(room: Room): void {
