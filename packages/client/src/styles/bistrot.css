@@ -945,3 +945,31 @@
   font-size: 15px;
   color: #f3cf7a;
 }
+
+/* À la craie, on écrit en minuscules : les intitulés du formulaire aussi. */
+.menu-ardoise label > span:first-child,
+.menu-ardoise [role='group'] > span {
+  display: block;
+  text-transform: lowercase;
+}
+
+.menu-ardoise label > span:first-child::first-letter,
+.menu-ardoise [role='group'] > span::first-letter {
+  text-transform: uppercase;
+}
+
+.menu-ardoise label > span:first-child {
+  font-size: 19px !important;
+  color: rgb(237 230 214 / 0.85) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+}
+
+.menu-ardoise input:focus-visible {
+  outline: none;
+  border-bottom-color: #d9a441;
+}
+
+.menu-ardoise .option-craie span span:last-child {
+  font-size: 14px;
+}
