@@ -1,0 +1,518 @@
+/*
+ * Les cris de table : coup de tampon de la belote, autocollants « Coupé ! »,
+ * « Dix de der », « Capot ! » (components/TableCries.tsx).
+ *
+ * Tout est mesuré en `--u`, un centième du côté du pli : le tampon suit la
+ * taille du tapis, du téléphone au grand écran. Seuls `transform` et
+ * `opacity` sont animés ; le grain de l'encre est un masque fixe, jamais un
+ * filtre recalculé.
+ *
+ * Couleurs : celles du Bistrot quand l'habillage les publie (`--c-red`,
+ * `--c-ink`, `--creme`, `--ocre`, `--f-sign`…), sinon leurs valeurs de la
+ * maquette. Rien n'est écrit en dur ailleurs que dans ces replis.
+ */
+
+.table-cries {
+  --cry-rouge: var(--c-red, #b3302a);
+  --cry-noire: var(--c-ink, #231c17);
+  --cry-papier: var(--creme, var(--card-paper, #efe3c8));
+  --cry-papier-ombre: color-mix(in srgb, var(--cry-papier) 82%, #8a6a3e);
+  --cry-laiton: var(--ocre, #d9a441);
+  --cry-ombre: var(--sh-c, rgb(20 8 3 / 0.6));
+  --cry-f-sign: var(--f-sign, 'Ultra', 'Rockwell Extra Bold', 'Rockwell', Georgia, serif);
+  --cry-f-chalk: var(--f-chalk, 'Kalam', 'Segoe Print', cursive);
+  /* Le grain d'un tampon encreur : l'encre ne prend pas partout, et elle
+     prend plus fort par plaques. Bruit fixe, rendu une fois. */
+  --cry-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='11'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5.2 0 0 0 -1.55'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  overflow: hidden;
+}
+
+.cry {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(var(--cry-scale, 1));
+  --impact: calc(var(--t0) + 420ms);
+}
+
+.cry--rebelote {
+  --impact: calc(var(--t0) + 380ms);
+}
+
+.cry--capot {
+  --impact: calc(var(--t0) + 260ms);
+}
+
+/* Naissance et effacement : la seule chose que garde le mouvement réduit. */
+.cry__life {
+  position: relative;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  animation:
+    cry-in 120ms var(--t0) ease-out forwards,
+    cry-out 300ms var(--t-out) ease-in forwards;
+}
+
+@keyframes cry-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cry-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* ── Les figures ────────────────────────────────────────────────────────── */
+
+.cry-figures {
+  position: relative;
+  /* Après le ticket dans le DOM, donc peintes par-dessus ; à gauche à l'écran. */
+  order: -1;
+  width: calc(var(--u) * 15);
+  height: calc(var(--u) * 21);
+  margin-right: calc(var(--u) * -4);
+}
+
+.cry--rebelote .cry-figures {
+  width: calc(var(--u) * 22);
+  margin-right: calc(var(--u) * -3);
+}
+
+.cry-figure {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  margin-left: calc(var(--u) * -7.5);
+  transform-origin: 50% 100%;
+  transform: rotate(-12deg);
+}
+
+.cry-figure .card {
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.3),
+    0 calc(var(--u) * 1.2) calc(var(--u) * 2.2) calc(var(--u) * -0.6) var(--cry-ombre);
+}
+
+/* Le roi claque, venu du siège qui annonce : il accélère jusqu'à l'impact. */
+.cry-figure__slam {
+  animation: cry-card-slam 300ms var(--t0) cubic-bezier(0.5, 0, 1, 0.6) both;
+}
+
+@keyframes cry-card-slam {
+  from {
+    opacity: 0;
+    transform: translate(var(--from-x), var(--from-y)) scale(2.2) rotate(var(--from-r, 30deg));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Rebelote : le roi est déjà là, il s'écarte pour faire le V. */
+.cry--rebelote .cry-figure--king {
+  transform: translateX(calc(var(--u) * -3.6)) rotate(-17deg);
+  animation: cry-king-v 220ms calc(var(--t0) + 120ms) ease-out both;
+}
+
+.cry--rebelote .cry-figure--king .cry-figure__slam {
+  animation: none;
+}
+
+@keyframes cry-king-v {
+  from { transform: rotate(-12deg); }
+}
+
+/* …et la dame claque de l'autre côté, contre lui. */
+.cry-figure--queen {
+  transform: translateX(calc(var(--u) * 3.6)) rotate(15deg);
+}
+
+.cry-figure--queen .cry-figure__slam {
+  --from-x: var(--qfrom-x);
+  --from-y: var(--qfrom-y);
+  --from-r: 40deg;
+  animation-duration: 260ms;
+}
+
+/* ── Le ticket et l'empreinte ───────────────────────────────────────────── */
+
+.cry-ticket {
+  position: relative;
+  transform: rotate(-3deg);
+}
+
+.cry--rebelote .cry-ticket {
+  transform: rotate(2deg);
+}
+
+.cry-ticket__shadow {
+  position: absolute;
+  inset: calc(var(--u) * 0.8) calc(var(--u) * 0.4) 0;
+  border-radius: calc(var(--u) * 0.6);
+  box-shadow: 0 calc(var(--u) * 1.1) calc(var(--u) * 2.4) calc(var(--u) * -0.4) var(--cry-ombre);
+  animation: cry-in 180ms var(--t0) ease-out both;
+}
+
+/* Un ticket arraché au carnet du comptoir : bord du haut dentelé, papier
+   crème un peu passé sur les bords. */
+.cry-ticket__paper {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 0.6);
+  padding: calc(var(--u) * 2.8) calc(var(--u) * 3.4) calc(var(--u) * 2.2) calc(var(--u) * 4.4);
+  border-radius: 0 0 calc(var(--u) * 0.6) calc(var(--u) * 0.6);
+  background:
+    radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(120 80 30 / 0.16)),
+    linear-gradient(175deg, var(--cry-papier), var(--cry-papier-ombre));
+  -webkit-mask:
+    linear-gradient(#000 0 0) 0 calc(var(--u) * 0.9) / 100% 100% no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) 0 0 / calc(var(--u) * 1.8) calc(var(--u) * 0.9) repeat-x;
+  mask:
+    linear-gradient(#000 0 0) 0 calc(var(--u) * 0.9) / 100% 100% no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) 0 0 / calc(var(--u) * 1.8) calc(var(--u) * 0.9) repeat-x;
+  animation:
+    cry-paper-in 180ms var(--t0) ease-out both,
+    cry-jolt 170ms var(--impact) ease-out;
+}
+
+@keyframes cry-paper-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * -1.5)) scale(1.04);
+  }
+}
+
+/* Le coup fait plier le papier sous le tampon. */
+@keyframes cry-jolt {
+  from { transform: translateY(calc(var(--u) * 0.5)) scale(0.985); }
+}
+
+/* Le tampon s'abat : grand et penché, il tombe d'un coup sur le papier. */
+.cry-stamp {
+  position: relative;
+  display: block;
+  animation:
+    cry-stamp-slam 240ms calc(var(--impact) - 240ms) cubic-bezier(0.5, 0, 1, 0.6) both,
+    cry-squash 150ms var(--impact) ease-out;
+}
+
+@keyframes cry-stamp-slam {
+  from {
+    opacity: 0;
+    transform: scale(2.4) rotate(12deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cry-squash {
+  from { transform: scale(1.06, 0.9); }
+}
+
+.cry-ink {
+  position: relative;
+  display: inline-block;
+  padding: 0.12em 0.32em 0.06em;
+  border: 0.09em solid currentColor;
+  border-radius: 0.2em;
+  /* Le double filet des tampons de comptoir. */
+  box-shadow:
+    inset 0 0 0 0.05em var(--cry-papier),
+    inset 0 0 0 0.1em currentColor;
+  font-family: var(--cry-f-sign);
+  font-size: calc(var(--u) * 7);
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  transform: rotate(-7deg) translate(0.06em, 0.04em);
+  -webkit-mask: var(--cry-grain) 0 0 / calc(var(--u) * 34) auto;
+  mask: var(--cry-grain) 0 0 / calc(var(--u) * 34) auto;
+}
+
+.cry-ink--rouge { color: var(--cry-rouge); }
+.cry-ink--noire { color: var(--cry-noire); }
+
+.cry--rebelote .cry-ink--noire {
+  font-size: calc(var(--u) * 6.2);
+  transform: rotate(4deg) translate(-0.04em, 0);
+}
+
+/* Rebelote : la belote est déjà dite, son empreinte rapetisse et pâlit. */
+.cry-ink--said {
+  font-size: calc(var(--u) * 3.6);
+  opacity: 0.72;
+  transform: rotate(-9deg) translateX(calc(var(--u) * -6));
+}
+
+.cry-ink__text {
+  position: relative;
+  display: block;
+  text-shadow: 0 0 0.02em currentColor;
+}
+
+/* L'encre bave un peu dans le papier, juste après le coup. */
+.cry-ink__text::before,
+.cry-ink__text::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cry-ink__text::before {
+  text-shadow:
+    0 0 0.05em currentColor,
+    0 0 0.11em currentColor;
+  opacity: 0.4;
+  animation: cry-bleed 650ms var(--impact) ease-out both;
+}
+
+@keyframes cry-bleed {
+  from { opacity: 0; }
+}
+
+/* La double frappe : le tampon a glissé d'un cheveu en se relevant. */
+.cry-ink__text::after {
+  transform: translate(0.04em, -0.035em);
+  opacity: 0.2;
+}
+
+.cry-ink--said .cry-ink__text::before {
+  animation: none;
+}
+
+/* ── Points d'encre ─────────────────────────────────────────────────────── */
+
+.cry-splats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cry-splat {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--u) * 1.1 * var(--ss));
+  height: calc(var(--u) * 0.95 * var(--ss));
+  border-radius: 52% 44% 58% 40%;
+  background: var(--cry-rouge);
+  opacity: 0.85;
+  transform: translate(var(--sx), var(--sy));
+  animation: cry-splat 170ms var(--impact) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.cry--rebelote .cry-splat { background: var(--cry-noire); }
+.cry--capot .cry-splat { background: var(--cry-rouge); }
+
+@keyframes cry-splat {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--sx) * 0.4), calc(var(--sy) * 0.4)) scale(1.8);
+  }
+}
+
+/* ── Le jeton « +20 » ───────────────────────────────────────────────────── */
+
+.cry-coin {
+  position: absolute;
+  right: calc(var(--u) * -4);
+  top: calc(var(--u) * -5);
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 12);
+  height: calc(var(--u) * 12);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, rgb(255 240 200 / 0.55), transparent 45%),
+    var(--cry-laiton);
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 0.7) color-mix(in srgb, var(--cry-laiton) 70%, #5a3a12),
+    inset 0 0 0 calc(var(--u) * 1) var(--cry-papier),
+    0 calc(var(--u) * 0.8) calc(var(--u) * 1.6) calc(var(--u) * -0.3) var(--cry-ombre);
+  color: var(--cry-noire);
+  font-family: var(--cry-f-sign);
+  font-size: calc(var(--u) * 4.2);
+  line-height: 1;
+  transform: rotate(8deg);
+  animation: cry-coin 520ms calc(var(--t0) + 650ms) cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+
+@keyframes cry-coin {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-25deg);
+  }
+}
+
+/* ── Autocollants ───────────────────────────────────────────────────────── */
+
+/* Un autocollant claque à plat : il arrive grand, de biais, et rebondit. */
+.cry-slap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  transform: rotate(var(--rest, -6deg));
+  animation: cry-slap 280ms var(--t0) cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+@keyframes cry-slap {
+  from {
+    opacity: 0;
+    transform: translate(var(--from-x), var(--from-y)) scale(1.9) rotate(-22deg);
+  }
+}
+
+.cry-burst {
+  width: calc(var(--u) * 36);
+  height: calc(var(--u) * 21);
+}
+
+.cry--surcoupe .cry-burst {
+  width: calc(var(--u) * 42);
+}
+
+.cry-burst__shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 calc(var(--u) * 0.6) calc(var(--u) * 0.8) var(--cry-ombre));
+}
+
+.cry-burst__die {
+  fill: var(--cry-papier);
+  stroke: var(--cry-papier);
+  stroke-width: 16;
+  stroke-linejoin: round;
+}
+
+.cry-burst__star {
+  fill: var(--cry-laiton);
+  stroke: var(--cry-noire);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.cry--surcoupe .cry-burst__star { fill: var(--cry-rouge); }
+
+.cry-burst__text {
+  position: relative;
+  color: var(--cry-noire);
+  font-family: var(--cry-f-sign);
+  font-size: calc(var(--u) * 5.4);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.cry--surcoupe .cry-burst__text { color: var(--cry-papier); }
+
+/* L'étiquette du dix de der : un carton crème à œillet, écrit à la main. */
+.cry-tag {
+  --rest: 4deg;
+  grid-auto-flow: column;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 1.6) calc(var(--u) * 3) calc(var(--u) * 1.6) calc(var(--u) * 6);
+  background: linear-gradient(170deg, var(--cry-papier), var(--cry-papier-ombre));
+  clip-path: polygon(
+    calc(var(--u) * 3) 0,
+    100% 0,
+    100% 100%,
+    calc(var(--u) * 3) 100%,
+    0 calc(100% - var(--u) * 3),
+    0 calc(var(--u) * 3)
+  );
+  color: var(--cry-noire);
+}
+
+.cry-tag__eyelet {
+  position: absolute;
+  left: calc(var(--u) * 2);
+  top: 50%;
+  width: calc(var(--u) * 2.2);
+  height: calc(var(--u) * 2.2);
+  margin-top: calc(var(--u) * -1.1);
+  border-radius: 50%;
+  background: rgb(30 14 8 / 0.75);
+  box-shadow: 0 0 0 calc(var(--u) * 0.5) var(--cry-laiton);
+}
+
+.cry-tag__text {
+  font-family: var(--cry-f-chalk);
+  font-size: calc(var(--u) * 5.2);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.cry-tag__points {
+  color: var(--cry-rouge);
+  font-family: var(--cry-f-sign);
+  font-size: calc(var(--u) * 4.4);
+  line-height: 1;
+}
+
+/* Capot : le grand tampon plein, encre rouge, lettres en réserve. */
+.cry-capot {
+  animation:
+    cry-stamp-slam-big 260ms var(--t0) cubic-bezier(0.5, 0, 1, 0.6) both,
+    cry-squash 170ms var(--impact) ease-out;
+}
+
+@keyframes cry-stamp-slam-big {
+  from {
+    opacity: 0;
+    transform: scale(3.2) rotate(14deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cry-capot__plate {
+  display: block;
+  padding: 0.16em 0.42em 0.1em;
+  border-radius: 0.14em;
+  background: var(--cry-rouge);
+  box-shadow:
+    inset 0 0 0 0.07em var(--cry-rouge),
+    inset 0 0 0 0.12em var(--cry-papier);
+  color: var(--cry-papier);
+  font-family: var(--cry-f-sign);
+  font-size: calc(var(--u) * 13);
+  line-height: 1;
+  white-space: nowrap;
+  transform: rotate(-11deg);
+  -webkit-mask: var(--cry-grain) 0 0 / calc(var(--u) * 40) auto;
+  mask: var(--cry-grain) 0 0 / calc(var(--u) * 40) auto;
+}
+
+.cry-capot__text {
+  position: relative;
+  display: block;
+}
+
+.cry-capot__text::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  transform: translate(0.03em, -0.03em);
+  opacity: 0.25;
+}
+
+/* ── Mouvement réduit ───────────────────────────────────────────────────── */
+
+/* Ni chute, ni secousse, ni éclaboussure en route : l'état final, posé au
+   même moment et pour le même temps. Seules la naissance et l'effacement
+   restent, en fondu. */
+.cry[data-reduced] .cry__life * ,
+.cry[data-reduced] .cry__life *::before,
+.cry[data-reduced] .cry__life *::after {
+  animation: none !important;
+}

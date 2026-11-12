@@ -120,8 +120,36 @@ export const HOLD = {
    * est regroupé vers le gagnant.
    */
   trick: TRICK_BEATS.land + TRICK_BEATS.read + TRICK_BEATS.gather,
-  /** Belote et rebelote méritent leur seconde. */
-  belote: 1100,
+  /**
+   * Belote, puis rebelote : le tempo partagé du moteur (`pacing.ts`,
+   * `DISPLAY_HOLD`). Le tampon part après l'atterrissage de la carte et peut
+   * finir de pâlir un peu après : il ne capte rien et ne retient pas le jeu.
+   */
+  belote: 1200,
+  /** « Rebelote ! » répond à la belote : un peu plus ample. */
+  rebelote: 1400,
+  /** Huitième pli : le « Dix de der » se lit en plus du pli lui-même. */
+  lastTrickBonus: 600,
+} as const;
+
+/**
+ * Les cris de table (`components/TableCries.tsx`), en millisecondes depuis
+ * l'application de l'envoi qui les porte.
+ */
+export const CRY = {
+  /** La carte annoncée finit de se poser avant que le tampon ne tombe. */
+  delay: 380,
+  /** Durée d'un « Belote ! », de la chute du roi à l'effacement. */
+  belote: 1300,
+  /** Durée d'un « Rebelote ! » : la dame, le V, le « +20 ». */
+  rebelote: 1800,
+  /** « Coupé ! », « Surcoupe ! » : un cri bref. */
+  coupe: 950,
+  /** « Dix de der » : il part avec la lecture du dernier pli. */
+  dixDeDer: 1250,
+  /** « Capot ! » attend que le dernier pli soit lu. */
+  capotDelay: 600,
+  capot: 1700,
 } as const;
 
 /**
