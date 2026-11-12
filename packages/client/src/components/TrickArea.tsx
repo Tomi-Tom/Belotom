@@ -29,6 +29,12 @@ interface TrickAreaProps {
   phase: TrickPhase | null;
   /** Points du pli qu'on vient de remporter, à envoyer vers son gagnant. */
   winnerPoints: number;
+  /**
+   * Huitième pli : le gagnant marque aussi le dix de der. Un badge « +10 de
+   * der » le dit pendant la lecture, que le moteur allonge pour lui
+   * (`DISPLAY_HOLD.lastTrickBonus`), puis part avec le pli.
+   */
+  lastTrickBonus?: boolean;
   /** Taille réelle de la cellule qui contient le tapis, mesurée par le parent. */
   containerWidth: number;
   containerHeight: number;
@@ -43,6 +49,7 @@ export function TrickArea({
   winner,
   phase,
   winnerPoints,
+  lastTrickBonus = false,
   containerWidth,
   containerHeight,
 }: TrickAreaProps) {
@@ -140,6 +147,34 @@ export function TrickArea({
               transition={SPRING.badge}
             >
               +{winnerPoints}
+            </motion.span>
+          </Centered>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {lastTrickBonus && winner !== null && (
+          <Centered key="der" z={zTrickCard(6)}>
+            {/* Posé contre la carte maîtresse pendant la lecture, il part
+                ensuite vers le gagnant, juste derrière les points du pli. */}
+            <motion.span
+              className="rounded-full px-3 py-1 text-sm font-bold whitespace-nowrap"
+              style={{
+                background: 'var(--color-surface-2)',
+                color: 'var(--gold)',
+                boxShadow: 'inset 0 0 0 1px var(--gold)',
+              }}
+              initial={{ opacity: 0, scale: 0.5, x: 0, y: 0 }}
+              animate={{
+                opacity: 1,
+                scale: 1,
+                x: offsetFor(positionOf(winner, mySeat)).x * (gathering ? 0.9 : 0.35),
+                y: offsetFor(positionOf(winner, mySeat)).y * (gathering ? 0.9 : 0.35) - effectiveWidth * 0.55,
+              }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
+              transition={SPRING.badge}
+            >
+              +10 de der
             </motion.span>
           </Centered>
         )}
