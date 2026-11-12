@@ -203,3 +203,5 @@ export const ANNOUNCEMENT_MS = 2200;
 export const NOTICE_MS = 3600;
 /** Un panneau qui occupe le centre de l'écran s'efface un peu avant sa pause. */
 export const SPOTLIGHT_MS = 1400;
+/** Une bulle d'enchère : le temps de lire « Passe », pas plus. */
+export const BUBBLE_MS = 900;
