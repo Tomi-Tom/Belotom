@@ -125,7 +125,8 @@ function Ladder({ title, hint, rows }: {
   );
 }
 
-const RULES: { title: string; body: string }[] = [
+/** Les règles, dans l'ordre où on les rencontre. Exporté pour les tests. */
+export const HELP_RULES: { title: string; body: string }[] = [
   {
     title: 'La donne',
     body: 'Trente-deux cartes, huit par joueur, distribuées en deux fois. Une carte est retournée : c’est elle qu’on propose comme atout au premier tour.',
@@ -136,19 +137,23 @@ const RULES: { title: string; body: string }[] = [
   },
   {
     title: 'Fournir',
-    body: 'On doit toujours jouer la couleur demandée si on l’a. À défaut, on doit couper à l’atout — sauf si le pli appartient déjà à son partenaire.',
+    body: 'On doit toujours jouer la couleur demandée si on l’a. À défaut, on doit couper à l’atout — sauf si son partenaire tient déjà le pli : on joue alors ce qu’on veut.',
   },
   {
-    title: 'Monter',
-    body: 'Quand on coupe et que l’adversaire a déjà coupé, on doit monter au-dessus de sa coupe si on le peut. C’est la règle la plus oubliée, et le moteur la fait respecter.',
+    title: 'Monter à l’atout (même sur son partenaire)',
+    body: 'Quand l’atout est demandé, on doit jouer un atout plus fort que le plus fort déjà posé si on en a un — même quand c’est son partenaire qui tient le pli. Sinon, on fournit un atout plus petit.',
+  },
+  {
+    title: 'Couper, surcouper, pisser',
+    body: 'Si un adversaire a déjà coupé, on doit surcouper, c’est-à-dire mettre un atout plus fort, si on le peut. Si on ne le peut pas, il faut quand même jouer un atout plus petit : c’est « pisser ». Le moteur fait respecter ces règles, les plus oubliées de la belote.',
   },
   {
     title: 'Belote et rebelote',
-    body: `Le roi et la dame d’atout dans la même main valent ${String(BELOTE_BONUS)} points, annoncés automatiquement quand les deux cartes sont jouées.`,
+    body: `Le roi et la dame d’atout dans la même main valent ${String(BELOTE_BONUS)} points. « Belote » s’annonce toute seule quand on joue la première des deux, « Rebelote » à la seconde. Ces points restent acquis à qui les détient, même s’il chute.`,
   },
   {
     title: 'Le décompte',
-    body: `Les cartes valent ${String(TOTAL_CARD_POINTS)} points en tout, plus ${String(LAST_TRICK_BONUS)} au dernier pli, soit ${String(TOTAL_DEAL_POINTS)} par donne. Le preneur doit faire plus que la défense, sinon il chute et la défense prend tout.`,
+    body: `Les cartes valent ${String(TOTAL_CARD_POINTS)} points en tout, plus ${String(LAST_TRICK_BONUS)} au dernier pli, soit ${String(TOTAL_DEAL_POINTS)} par donne. Le preneur doit faire plus que la défense. Moins : il chute, la défense marque ${String(TOTAL_DEAL_POINTS)}. Égalité : litige — la défense marque ses points, ceux du preneur sont mis en jeu pour la donne suivante. Dans tous les cas, la belote reste acquise à qui l’a annoncée.`,
   },
   {
     title: 'Le capot',
@@ -272,7 +277,7 @@ export function HelpPanel({ onClose }: { onClose: () => void }): JSX.Element {
           </>
         ) : (
           <div className="help-rules">
-            {RULES.map((rule) => (
+            {HELP_RULES.map((rule) => (
               <section key={rule.title}>
                 <h4>{rule.title}</h4>
                 <p>{rule.body}</p>
