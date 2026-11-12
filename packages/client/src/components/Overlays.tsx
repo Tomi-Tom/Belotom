@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 
 import { teamOf, type DealResult, type GameView, type RoomView, type TeamId } from '@belotom/engine';
 import { EcranFin, LienArcade } from '@tombp/arcade';
@@ -425,20 +425,31 @@ export function Spotlights() {
   const dismiss = useStore((state) => state.dismissAnnouncement);
   const theme = useStore((state) => state.deckTheme);
   const spotlights = announcements.filter((announcement) => announcement.kind === 'spotlight');
-
-  useEffect(() => {
-    if (spotlights.length === 0) return;
-    const last = spotlights[spotlights.length - 1]!;
-    const id = setTimeout(() => dismiss(last.id), SPOTLIGHT_MS);
-    return () => clearTimeout(id);
-  }, [spotlights, dismiss]);
-
   const current = spotlights[spotlights.length - 1];
+  const currentId = current?.id ?? null;
+
+  // La minuterie suit la pastille affichée, pas la liste : celle-ci est
+  // recréée à chaque rendu, et chaque annonce, même un simple message en
+  // marge, relançait les 1,4 s (B6 de l'audit des règles).
+  useEffect(() => {
+    if (currentId === null) return;
+    const id = setTimeout(() => dismiss(currentId), SPOTLIGHT_MS);
+    return () => clearTimeout(id);
+  }, [currentId, dismiss]);
+
+  // Hors du pli : une belote annoncée sur la quatrième carte se posait sur
+  // le pli et sur la carte même qu'elle annonce (B7).
+  const [top, setTop] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (currentId === null) return;
+    setTop(spotlightTop());
+  }, [currentId]);
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-[38%] flex justify-center"
-      style={{ zIndex: Z.bubbles }}
+      className="pointer-events-none absolute inset-x-0 flex -translate-y-1/2 justify-center"
+      style={{ zIndex: Z.bubbles, top: top ?? '38%' }}
+      data-spotlight={current ? '' : undefined}
       role="status"
       aria-live="polite"
     >
@@ -482,6 +493,30 @@ export function Spotlights() {
   );
 }
 
+/** Hauteur approximative d'une pastille, marge comprise. */
+const SPOTLIGHT_HEIGHT = 100;
+
+/**
+ * Où centrer la pastille pour ne pas couvrir le pli : sous lui s'il y a la
+ * place avant la main, sinon au-dessus, sinon à sa place habituelle. Sans
+ * carte sur le tapis (la prise), elle garde le centre.
+ */
+export function spotlightTop(): number | null {
+  if (typeof document === 'undefined') return null;
+  if (!document.querySelector('[data-trick-card]')) return null;
+  const table = document.querySelector('[data-table-center]')?.getBoundingClientRect();
+  if (!table) return null;
+  const footer = document.querySelector('footer')?.getBoundingClientRect();
+  const floor = footer ? footer.top : innerHeight;
+  const below = floor - table.bottom;
+  if (below >= SPOTLIGHT_HEIGHT) return table.bottom + below / 2;
+  const header = document.querySelector('.felt > header')?.getBoundingClientRect();
+  const ceiling = header ? header.bottom : 0;
+  const above = table.top - ceiling;
+  if (above >= SPOTLIGHT_HEIGHT) return ceiling + above / 2;
+  return Math.max(SPOTLIGHT_HEIGHT / 2, ceiling + SPOTLIGHT_HEIGHT / 2);
+}
+
 /** Annonces discrètes : éphémères, jamais la seule source. */
 export function Announcements() {
   const dismiss = useStore((state) => state.dismissAnnouncement);
@@ -489,12 +524,14 @@ export function Announcements() {
     (announcement) => announcement.kind === 'toast',
   );
 
+  // Même règle que pour les pastilles : la minuterie suit le dernier
+  // message, elle ne repart pas à chaque rendu.
+  const lastId = announcements[announcements.length - 1]?.id ?? null;
   useEffect(() => {
-    if (announcements.length === 0) return;
-    const last = announcements[announcements.length - 1]!;
-    const id = setTimeout(() => dismiss(last.id), ANNOUNCEMENT_MS);
+    if (lastId === null) return;
+    const id = setTimeout(() => dismiss(lastId), ANNOUNCEMENT_MS);
     return () => clearTimeout(id);
-  }, [announcements, dismiss]);
+  }, [lastId, dismiss]);
 
   return (
     <div
