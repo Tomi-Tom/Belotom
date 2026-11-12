@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { SyncPayload } from '@belotom/engine';
+import { createGame, playableCards, type Card, type GameState, type SyncPayload } from '@belotom/engine';
 
-import { RoomError, RoomManager } from './rooms.js';
+import { RoomError, RoomManager, timeoutAction } from './rooms.js';
 
 const OPTIONS = { targetScore: 301, forcedJack: false };
 
@@ -601,5 +601,56 @@ describe('spectateurs et remplacement', () => {
     expect(new Set(seats).size).toBe(4);
     expect(seats).not.toEqual([0, 1, 2, 3]);
     expect(host.code).toHaveLength(4);
+  });
+});
+
+describe('temps écoulé', () => {
+  /**
+   * Atout cœur. Ouest (1) entame le 8♠, Nord (2) coupe du 9♥ : le pli est
+   * perdu pour Est (3), qui doit fournir à pique. Sa première carte jouable,
+   * dans l'ordre de sa main, est l'as de pique — onze points offerts.
+   */
+  function lostTrick(): GameState {
+    const base = createGame({ targetScore: 1000, forcedJack: false }, 0, () => 0.5).state;
+    const hands: Card[][] = [
+      ['7C', '8C', '9C', '10C', 'JC', 'QC', 'KC', 'AC'],
+      ['7D', '8D', '9D', '10D', 'JD', 'QD', 'KD'],
+      ['AD', '7H', '8H', '10H', 'JH', 'QH', 'KH'],
+      ['AS', '7S', '9S', '10S', 'JS', 'QS', 'KS', 'AH'],
+    ];
+    return {
+      ...base,
+      deal: {
+        ...base.deal,
+        hands: hands as GameState['deal']['hands'],
+        talon: [],
+        turnedCard: '9H',
+        turnedTaken: true,
+        phase: 'playing',
+        trump: 'H',
+        taker: 2,
+        trickLeader: 1,
+        trick: [
+          { seat: 1, card: '8S' },
+          { seat: 2, card: '9H' },
+        ],
+        turn: 3,
+      },
+    };
+  }
+
+  it('joue une carte sensée plutôt que la première venue', () => {
+    const game = lostTrick();
+    expect(playableCards(game.deal, 3)[0]).toBe('AS');
+    for (let trial = 0; trial < 10; trial += 1) {
+      const action = timeoutAction(game);
+      expect(action?.type).toBe('play');
+      expect(action && action.type === 'play' ? action.card : null).not.toBe('AS');
+    }
+  });
+
+  it('passe aux enchères plutôt que d’engager le joueur sur un contrat', () => {
+    const game = createGame({ targetScore: 1000, forcedJack: false }, 0, () => 0.3).state;
+    expect(timeoutAction(game)).toEqual({ type: 'pass', seat: game.deal.turn });
   });
 });

@@ -24,6 +24,7 @@ import {
   viewFor,
   DECK,
   type Card,
+  type GameAction,
   type GameEvent,
   type GameOptions,
   type GameState,
@@ -173,6 +174,22 @@ export interface Emitter {
 const rng: Rng = () => randomInt(0, 2 ** 31) / 2 ** 31;
 
 export class RoomError extends Error {}
+
+/**
+ * Ce que le serveur joue pour un joueur dont le temps est écoulé.
+ *
+ * Aux enchères, il passe : on n'engage pas quelqu'un sur un contrat qu'il n'a
+ * pas choisi. En jeu, il joue la carte que choisirait un robot à sa place —
+ * la première carte jouable, dans l'ordre de la donne, pouvait être un as
+ * jeté sur un pli perdu.
+ */
+export function timeoutAction(game: GameState): GameAction | null {
+  const { deal } = game;
+  const seat = deal.turn;
+  if (deal.phase === 'bidding') return { type: 'pass', seat };
+  if (deal.phase !== 'playing' || playableCards(deal, seat).length === 0) return null;
+  return { type: 'play', seat, card: chooseCard(viewFor(game, seat)) };
+}
 
 export function sanitizeName(raw: unknown): string {
   if (typeof raw !== 'string') throw new RoomError('Pseudo invalide');
@@ -863,20 +880,14 @@ export class RoomManager {
   }
 
   /**
-   * Un joueur qui ne répond pas ne doit pas bloquer les trois autres : on passe
-   * pour lui aux enchères, et on joue sa première carte jouable ensuite.
+   * Un joueur qui ne répond pas ne doit pas bloquer les trois autres : voir
+   * `timeoutAction`.
    */
   private autoPlay(room: Room): void {
     if (!room.game || room.status !== 'playing') return;
-    const { deal } = room.game;
-    const seat = deal.turn;
     try {
-      if (deal.phase === 'bidding') {
-        this.runAction(room, { type: 'pass', seat });
-      } else if (deal.phase === 'playing') {
-        const card = playableCards(deal, seat)[0];
-        if (card) this.runAction(room, { type: 'play', seat, card });
-      }
+      const action = timeoutAction(room.game);
+      if (action) this.runAction(room, action);
       this.noticeAll(room, 'Temps écoulé : le coup a été joué automatiquement', 'info');
     } catch {
       // Une action automatique invalide ne doit jamais faire tomber le serveur.
