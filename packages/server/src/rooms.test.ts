@@ -97,6 +97,25 @@ describe('identité et reconnexion', () => {
     expect(last.get('s7')!.game!.hand).toEqual(handBefore);
   });
 
+  it('retrouve la retourne et son preneur après une reconnexion', () => {
+    const { manager, last } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', OPTIONS);
+    const guests = ['s1', 's2', 's3'].map((socket, index) =>
+      manager.joinRoom(socket, host.code, ['Robert', 'Ginette', 'Marcel'][index]!),
+    );
+    manager.startGame('s0');
+    const sockets = ['s0', 's1', 's2', 's3'];
+    const turn = last.get('s0')!.game!.deal.turn;
+    const speaker = sockets.find((socket) => last.get(socket)!.game!.seat === turn)!;
+    const card = last.get('s0')!.game!.deal.turnedCard!;
+    manager.bid(speaker, 'take');
+
+    manager.disconnect('s1');
+    manager.joinRoom('s8', host.code, 'Robert', guests[0]!.token);
+    // La retourne a quitté le tapis, mais celui qui revient sait où elle est.
+    expect(last.get('s8')!.game!.deal.turnUp).toEqual({ card, holder: turn });
+  });
+
   it('garde la place d’un joueur coupé au salon, le temps qu’il revienne', () => {
     // Le comportement d'origine libérait la place à la seconde, et détruisait
     // la table quand son créateur était seul à l'attendre. Une connexion tombe
