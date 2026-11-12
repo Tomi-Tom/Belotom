@@ -1,7 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react';
+import { useRef } from 'react';
 
 import {
   suitOf,
+  type Card as CardId,
   teamOf,
   type CompletedTrick,
   type PlayerInfo,
@@ -9,6 +11,7 @@ import {
   type Suit,
 } from '@belotom/engine';
 
+import { useFlightLanding } from '../anim/flight.js';
 import { SPRING } from '../anim/tokens.js';
 import { positionOf, type Position } from '../lib/layout.js';
 import { Card } from './Card.js';
@@ -113,12 +116,11 @@ export function LastTrick({
               const name = players.find((player) => player.seat === played.seat)?.name ?? '';
               return (
                 <div key={played.card} className="absolute inset-0 grid place-items-center">
-                  <Card
-                    layoutId={`${dealKey}:${played.card}`}
+                  <LastTrickCard
+                    flightKey={`${dealKey}:${played.card}`}
                     card={played.card}
                     width={width}
                     trump={trump !== null && suitOf(played.card) === trump}
-                    transition={SPRING.collect}
                     animate={{ x: offset.x, y: offset.y }}
                     style={
                       won
@@ -149,5 +151,31 @@ export function LastTrick({
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * Une carte rangée dans l'encart. Elle arrive du tapis par la couche de vol :
+ * cachée à sa place jusqu'à ce que sa copie l'y rejoigne.
+ */
+function LastTrickCard({
+  flightKey,
+  card,
+  width,
+  trump,
+  animate,
+  style,
+}: {
+  flightKey: string;
+  card: CardId;
+  width: number;
+  trump: boolean;
+  animate: { x: number; y: number };
+  style: React.CSSProperties;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useFlightLanding(ref, flightKey, { face: card, trump, transition: SPRING.collect });
+  return (
+    <Card ref={ref} card={card} width={width} trump={trump} initial={false} animate={animate} style={style} />
   );
 }

@@ -1,9 +1,11 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import type { HTMLMotionProps } from 'motion/react';
 
 import { teamOf, type PlayerInfo, type Seat, type Suit } from '@belotom/engine';
 
-import { DEAL, dealDelay, SPRING } from '../anim/tokens.js';
+import { useFlightLanding, type Anchor } from '../anim/flight.js';
+import { dealDelay, SPRING } from '../anim/tokens.js';
 import { annonce } from '../audio/bruitages.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import type { Position } from '../lib/layout.js';
@@ -60,6 +62,8 @@ interface SeatPanelProps {
    * hasard revient à hériter d'une main sans avoir vu le tapis.
    */
   onTakeSeat?: (() => void) | undefined;
+  /** D'où partent les cartes servies : le paquet, devant le donneur. */
+  dealFrom?: (() => Anchor | null) | undefined;
 }
 
 export function SeatPanel({
@@ -80,6 +84,7 @@ export function SeatPanel({
   firstSpeaker,
   beloteHere,
   onTakeSeat,
+  dealFrom,
 }: SeatPanelProps) {
   const theme = useStore((state) => state.deckTheme);
 
@@ -194,6 +199,7 @@ export function SeatPanel({
 
   const avatar = (
     <div
+      data-seat-anchor={seat}
       className={`relative shrink-0 ${isTurn ? 'seat-avatar--turn' : ''}`}
       /* Le cône de lumière du siège actif : il pointe vers le centre du tapis,
          et son intensité décroît avec le temps restant — le même décompte que
@@ -262,20 +268,16 @@ export function SeatPanel({
   if (position === 'bottom') return identity;
 
   const visible = Math.min(cardCount, MAX_VISIBLE_BACKS);
-  // Le paquet est au centre du tapis : les dos en viennent, chacun dans la
-  // direction de son siège.
-  const from = {
-    left: { x: backWidth * DEAL.travel, y: 0 },
-    right: { x: -backWidth * DEAL.travel, y: 0 },
-    top: { x: 0, y: backWidth * DEAL.travel },
-    bottom: { x: 0, y: -backWidth * DEAL.travel },
-  }[position];
   // Aucun z-index dans la pile : les dos sont des frères positionnés, l'ordre du
   // DOM suffit à poser chacun sur le précédent, et la pastille du nombre de
   // cartes, écrite après eux, passe au-dessus de tous.
   const backs = (
     <div className="relative">
-      <div className={vertical ? 'flex flex-col items-center' : 'flex items-end'} aria-hidden>
+      <div
+        className={vertical ? 'flex flex-col items-center' : 'flex items-end'}
+        data-seat-hand={seat}
+        aria-hidden
+      >
         {Array.from({ length: visible }).map((_, index) => {
           // Léger éventail : une pile parfaitement alignée ressemble à un bloc,
           // pas à une main tenue.
@@ -284,18 +286,17 @@ export function SeatPanel({
             // La clé porte le numéro de donne : à nombre de cartes égal d'une
             // donne à l'autre, les dos resteraient sinon en place et la table
             // n'aurait pas l'air d'être servie.
-            <CardBack
+            <DealtBack
               key={`${dealKey}:${index}`}
-              className="card-back--deal"
+              flightKey={`${dealKey}:back:${seat}:${index}`}
+              dealFrom={dealFrom}
+              delay={dealDelay(dealOrder, index)}
               width={backWidth}
               style={{
                 marginTop: vertical && index > 0 ? -backWidth * 1.12 : 0,
                 marginLeft: !vertical && index > 0 ? -backWidth * 0.6 : 0,
                 rotate: spread,
               }}
-              initial={{ opacity: 0, scale: 0.62, x: from.x, y: from.y }}
-              animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-              transition={{ ...SPRING.card, delay: dealDelay(dealOrder, index) }}
             />
           );
         })}
@@ -324,4 +325,30 @@ export function SeatPanel({
       {backs}
     </div>
   );
+}
+
+/**
+ * Un dos servi : il naît à sa place dans la pile, caché, pendant que sa copie
+ * vole depuis le paquet du donneur. Une carte ne devient jamais transparente
+ * — elle arrive de quelque part.
+ */
+function DealtBack({
+  flightKey,
+  dealFrom,
+  delay,
+  ...rest
+}: HTMLMotionProps<'div'> & {
+  flightKey: string;
+  dealFrom: (() => Anchor | null) | undefined;
+  delay: number;
+  width: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useFlightLanding(ref, flightKey, {
+    face: null,
+    fallback: dealFrom,
+    delay,
+    transition: SPRING.deal,
+  });
+  return <CardBack ref={ref} {...rest} />;
 }

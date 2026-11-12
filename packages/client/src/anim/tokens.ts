@@ -21,8 +21,18 @@ export const SPRING = {
    * ne s'y pose pas en flottant.
    */
   card: { type: 'spring', stiffness: 620, damping: 30 },
-  /** Vol d'une carte vers le centre de la table. */
+  /** Vol d'une carte adverse vers le centre de la table : posé, lisible. */
   flight: { type: 'spring', stiffness: 280, damping: 26 },
+  /**
+   * Ma carte, du doigt au tapis : c'est moi qui la lance, elle part tout de
+   * suite et arrive sans rebond (≈ 0,25 s, amortissement presque critique).
+   */
+  play: { type: 'spring', stiffness: 520, damping: 42 },
+  /**
+   * Une carte servie, du paquet à une main : lancée d'un geste sec, elle
+   * file droit et se pose avec un soupçon de dépassement (≈ 0,3 s).
+   */
+  deal: { type: 'spring', stiffness: 360, damping: 30 },
   /** Ramassage du pli vers l'encart du dernier pli. */
   collect: { type: 'spring', stiffness: 260, damping: 30 },
   /** Apparition d'un badge (preneur, belote). */

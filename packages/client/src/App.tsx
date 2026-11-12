@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { DECK, type SyncPayload } from '@belotom/engine';
 
 import { Z } from './anim/tokens.js';
+import { FlightLayer } from './components/FlightLayer.js';
 import { Announcements, Notices, Spotlights } from './components/Overlays.js';
 import { joinRoom } from './lib/actions.js';
 import { preloadDeck } from './lib/cards.js';
@@ -162,6 +163,7 @@ export function App() {
           {screen}
         </motion.div>
       </AnimatePresence>
+      <FlightLayer />
       <Spotlights />
       <Announcements />
       <Notices />
