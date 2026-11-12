@@ -6,6 +6,7 @@ import { App } from './App.js';
 import { useFlights } from './anim/flight.js';
 import { applyZTokens } from './anim/tokens.js';
 import { qualite } from './lib/qualite/index.js';
+import { armerPremierGeste } from './audio/bruitages.js';
 // Le cadre commun d'abord, la table ensuite : ses quatre variables sont
 // redéfinies dans `index.css`, qui doit donc passer après.
 import '@tombp/arcade/arcade.css';
@@ -25,6 +26,8 @@ qualite({
     useFlights.getState().flights.length === 0 &&
     document.querySelector('[data-collecting="true"]') === null,
 }).demarrer();
+// Aucun son n'est chargé à l'accueil : le premier appui ouvre la salle.
+armerPremierGeste();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

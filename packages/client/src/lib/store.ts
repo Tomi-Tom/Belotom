@@ -27,6 +27,7 @@ import {
 } from '@belotom/engine';
 
 import type { DealRecord } from '../store/history.js';
+import { sonsDeLEtape, sonsDuPli } from '../audio/declencheurs.js';
 import type { TrickPhase } from '../anim/tokens.js';
 import { loadDeckTheme, saveDeckTheme, type DeckTheme } from './identity.js';
 
@@ -396,6 +397,12 @@ export function describe(events: readonly GameEvent[], room: RoomView): Announce
  * Le serveur peut envoyer trois états en 50 ms, ils seront joués l'un après
  * l'autre.
  */
+/** La donne s'est-elle finie en capot ? (le dernier pli ne fait alors pas sonner le dix de der) */
+function estCapot(game: GameView | null): boolean {
+  const kind = game?.deal.result?.kind;
+  return kind === 'capot-takers' || kind === 'capot-defense';
+}
+
 export function createSyncQueue() {
   const pending: SyncPayload[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -417,6 +424,7 @@ export function createSyncQueue() {
     }
     busy = true;
     useStore.getState().applyStep(payload);
+    sonsDeLEtape(payload.events, payload.game?.seat);
     // La même pause que celle que le serveur compte avant de faire jouer un
     // robot (`room.displayUntil`) : une seule horloge pour les deux.
     const hold = displayHold(payload.events);
@@ -430,8 +438,16 @@ export function createSyncQueue() {
       // ramassage soit fini, à `hold`.
       const at = trickBeats(trickEnd.trick);
       beats = [
-        setTimeout(() => useStore.getState().setTrickPhase('read'), at.read),
-        setTimeout(() => useStore.getState().setTrickPhase('gather'), at.gather),
+        setTimeout(() => {
+          useStore.getState().setTrickPhase('read');
+          const { heldTrick, game } = useStore.getState();
+          sonsDuPli('read', heldTrick, game?.seat, estCapot(game));
+        }, at.read),
+        setTimeout(() => {
+          useStore.getState().setTrickPhase('gather');
+          const { heldTrick, game } = useStore.getState();
+          sonsDuPli('gather', heldTrick, game?.seat, estCapot(game));
+        }, at.gather),
         setTimeout(() => useStore.getState().releaseTrick(), Math.min(at.release, hold)),
       ];
     }

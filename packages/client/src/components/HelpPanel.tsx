@@ -17,6 +17,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState, type JSX } from 'react';
 
+import { useReglageAmbiance } from '../audio/ambiance.js';
+
 import {
   BELOTE_BONUS,
   LAST_TRICK_BONUS,
@@ -207,6 +209,37 @@ function DeckPicker(): JSX.Element {
 }
 
 /**
+ * L'ambiance de café, à côté du jeu de cartes : une préférence de table qu'on
+ * règle une fois. Deux boutons, comme pour le jeu — « avec » et « sans » disent
+ * où l'on est.
+ */
+function AmbiancePicker(): JSX.Element {
+  const [active, setActive] = useReglageAmbiance();
+  const options = [
+    { id: true, label: 'Avec' },
+    { id: false, label: 'Sans' },
+  ];
+  return (
+    <div className="help-deck">
+      <span className="help-deck-label">Ambiance de café</span>
+      <div className="help-deck-picks">
+        {options.map((option) => (
+          <button
+            key={option.label}
+            type="button"
+            className={`help-deck-pick${active === option.id ? ' help-deck-pick--on' : ''}`}
+            aria-pressed={active === option.id}
+            onClick={() => setActive(option.id)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
  * Le rendu de la table : automatique, ou imposé par le joueur. Le choix
  * s'applique tout de suite et se retient d'une visite à l'autre.
  */
@@ -290,6 +323,7 @@ export function HelpPanel({ onClose }: { onClose: () => void }): JSX.Element {
         {tab === 'cartes' ? (
           <>
             <DeckPicker />
+            <AmbiancePicker />
             <RenduPicker />
             <div className="help-ladders">
               <Ladder
