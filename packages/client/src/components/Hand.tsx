@@ -151,6 +151,14 @@ export function Hand({
    */
   const hand = dealKey === shown.key ? cards : shown.cards;
   const ordered = sortHand(hand, shownTrump);
+  /*
+   * Ce qui déplace une carte dans l'éventail : l'ordre des cartes, leur
+   * nombre, leur taille. Motion ne mesure la main qu'à ce changement-là ; sans
+   * cette clé, il relevait les huit boîtes (et le défilement de la page) à
+   * chaque rendu de la table — un pli lu, un score inscrit, une bulle — et
+   * c'étaient les images longues du ramassage sur une machine lente.
+   */
+  const layoutKey = `${ordered.join(',')}|${width}|${step}|${fanSpread}`;
 
   /*
    * Les cartes qui arrivent hors distribution — le complément après la prise —
@@ -276,6 +284,7 @@ export function Hand({
             // Le suivi de position est explicite : c'est lui qui fait glisser
             // les cartes vers leur nouveau rang quand l'atout envisagé change.
             layout
+            layoutDependency={layoutKey}
             width={width}
             trump={shownTrump !== null && suitOf(card) === shownTrump}
             muted={myTurn && !isPlayable}
