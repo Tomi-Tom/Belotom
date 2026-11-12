@@ -488,7 +488,9 @@ export function Table({ room }: { room: RoomView }) {
             onReady={() => void readyForNextDeal()}
           />
         )}
-        {game.status === 'finished' && (
+        {/* Comme le résumé de donne : le verdict attend que le dernier pli
+            soit ramassé. Il restait figé au centre, sous le score final. */}
+        {game.status === 'finished' && !syncing && !heldTrick && (
           <GameOver
             key="over"
             game={game}
