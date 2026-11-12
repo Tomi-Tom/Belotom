@@ -155,22 +155,27 @@ export function TrickArea({
       <AnimatePresence>
         {lastTrickBonus && winner !== null && (
           <Centered key="der" z={zTrickCard(6)}>
-            {/* Posé contre la carte maîtresse pendant la lecture, il part
-                ensuite vers le gagnant, juste derrière les points du pli. */}
+            {/* Au centre du tapis pendant la lecture, entre les quatre
+                cartes : c'est là que le regard se pose. Il part ensuite vers
+                le gagnant, juste sous les points du pli. */}
             <motion.span
-              className="rounded-full px-3 py-1 text-sm font-bold whitespace-nowrap"
+              className="tnum rounded-full px-3 py-1 text-base font-bold whitespace-nowrap"
               style={{
                 background: 'var(--color-surface-2)',
                 color: 'var(--gold)',
-                boxShadow: 'inset 0 0 0 1px var(--gold)',
+                boxShadow: 'inset 0 0 0 1.5px var(--gold), 0 6px 18px -6px rgb(0 0 0 / 0.6)',
               }}
               initial={{ opacity: 0, scale: 0.5, x: 0, y: 0 }}
-              animate={{
-                opacity: 1,
-                scale: 1,
-                x: offsetFor(positionOf(winner, mySeat)).x * (gathering ? 0.9 : 0.35),
-                y: offsetFor(positionOf(winner, mySeat)).y * (gathering ? 0.9 : 0.35) - effectiveWidth * 0.55,
-              }}
+              animate={
+                gathering
+                  ? {
+                      opacity: 1,
+                      scale: 0.9,
+                      x: offsetFor(positionOf(winner, mySeat)).x * 0.9,
+                      y: offsetFor(positionOf(winner, mySeat)).y * 0.9 + 34,
+                    }
+                  : { opacity: 1, scale: 1, x: 0, y: 0 }
+              }
               exit={{ opacity: 0, transition: { duration: 0.12 } }}
               transition={SPRING.badge}
             >
