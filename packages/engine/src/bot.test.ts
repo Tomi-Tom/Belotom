@@ -72,6 +72,36 @@ describe('enchères', () => {
   });
 });
 
+describe('prises trop légères', () => {
+  /** Une donne aux enchères, avec la main et la retourne imposées au siège qui parle. */
+  function bidding(hand: Card[], turned: Card, round: 1 | 2, passes: number): GameState {
+    const base = createGame(OPTIONS, 3, seeded(1)).state;
+    const seat = base.deal.turn;
+    const hands = [...base.deal.hands] as GameState['deal']['hands'];
+    hands[seat] = hand;
+    return { ...base, deal: { ...base.deal, hands, turnedCard: turned, round, passes } };
+  }
+
+  it('ne prend pas avec un seul atout qui n’est pas le valet', () => {
+    // Retourne 8♠, au second tour : chaque autre couleur n'a qu'une carte,
+    // et aucune n'est un valet. Même dernier à parler, même sans flottement.
+    const state = bidding(['9C', 'AD', 'AH', 'AS', '10S'], '8S', 2, 3);
+    for (const draw of [0, 0.5, 0.999]) {
+      expect(chooseBid(viewFor(state, state.deal.turn), () => draw)).toEqual({ action: 'pass' });
+    }
+    // Au premier tour, la retourne seule ne fait pas un atout de plus.
+    const first = bidding(['AH', 'AD', 'AC', '10H', '10D'], '8S', 1, 0);
+    for (const draw of [0, 0.5, 0.999]) {
+      expect(chooseBid(viewFor(first, first.deal.turn), () => draw)).toEqual({ action: 'pass' });
+    }
+  });
+
+  it('peut encore prendre avec le valet seul, s’il a de quoi à côté', () => {
+    const state = bidding(['AH', 'AD', 'AC', '10H', '10D'], 'JS', 1, 3);
+    expect(chooseBid(viewFor(state, state.deal.turn), () => 0).action).toBe('take');
+  });
+});
+
 describe('jeu de la carte', () => {
   it('ne joue jamais une carte interdite, sur des parties entières', () => {
     const rng = seeded(4242);
