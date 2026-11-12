@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react';
 import { nextSeat, suitOf, type RoomView, type Seat, type Suit } from '@belotom/engine';
 
 import { anchorOf, type Anchor } from '../anim/flight.js';
-import { Z } from '../anim/tokens.js';
+import { SPRING, Z } from '../anim/tokens.js';
 import { BiddingPanel } from '../components/BiddingPanel.js';
 import { Hand } from '../components/Hand.js';
 import { Hud } from '../components/Hud.js';
-import { LastTrick } from '../components/LastTrick.js';
+import { LastTrick, LastTrickDrop } from '../components/LastTrick.js';
 import { DealSummary, GameOver, PausedOverlay } from '../components/Overlays.js';
 import { Scoreboard } from '../components/Scoreboard.js';
 import { SeatPanel } from '../components/SeatPanel.js';
@@ -55,6 +55,7 @@ export function Table({ room }: { room: RoomView }) {
    * rouvre.
    */
   const [asideOpen, setAsideOpen] = useState(!metrics.short);
+  const [received, setReceived] = useState(0);
 
   useEffect(() => {
     setAsideOpen(!metrics.short);
@@ -202,13 +203,25 @@ export function Table({ room }: { room: RoomView }) {
             <div className="min-w-0 flex-1">
               <Scoreboard game={game} compact />
             </div>
-            <button
+            <motion.button
               type="button"
               onClick={() => setAsideOpen((open) => !open)}
               aria-expanded={asideOpen}
-              className="glass grid w-12 shrink-0 place-items-center gap-0.5 rounded-2xl text-center leading-none font-bold"
+              className="glass relative grid w-12 shrink-0 place-items-center gap-0.5 rounded-2xl text-center leading-none font-bold"
               style={{ color: asideOpen ? 'var(--gold)' : 'var(--text-mid)' }}
+              // Replié, le bouton reçoit le pli ramassé et l'accuse d'un rebond.
+              key={`pli-${received}`}
+              initial={received > 0 ? { scale: 1.18 } : false}
+              animate={{ scale: 1 }}
+              transition={SPRING.badge}
             >
+              {!asideOpen && (
+                <LastTrickDrop
+                  trick={displayedLastTrick}
+                  dealKey={dealKey}
+                  onLanded={() => setReceived((n) => n + 1)}
+                />
+              )}
               <span className="flex flex-col items-center gap-1">
                 <span className="text-[9px] tracking-[0.06em]">PLI</span>
                 <span className="text-[13px]" aria-hidden="true">
@@ -218,7 +231,7 @@ export function Table({ room }: { room: RoomView }) {
               <span className="sr-only">
                 {asideOpen ? 'Replier le dernier pli' : 'Voir le dernier pli'}
               </span>
-            </button>
+            </motion.button>
           </div>
           {asideOpen && lastTrickPanel}
         </div>
