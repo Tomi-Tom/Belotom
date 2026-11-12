@@ -221,8 +221,8 @@ function Ink({ text, tone, className = '' }: { text: string; tone: 'rouge' | 'no
 
 // ── Belote, rebelote ────────────────────────────────────────────────────────
 
-const BELOTE_SIZE = { w: 60, h: 30 };
-const REBELOTE_SIZE = { w: 74, h: 40 };
+const BELOTE_SIZE = { w: 66, h: 30 };
+const REBELOTE_SIZE = { w: 80, h: 42 };
 
 /**
  * Le coup de tampon de la belote.
