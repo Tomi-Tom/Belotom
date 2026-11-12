@@ -1,0 +1,353 @@
+{
+ "version": 1,
+ "format": {
+  "principal": "ogg (Opus, mono, 48 kHz)",
+  "repli": "m4a (AAC, mono, 48 kHz)",
+  "chargement": "essayer .ogg, sinon .m4a (Safari < 18.4 ne lit pas Opus en .ogg)"
+ },
+ "regles": {
+  "rotation": "tirer au hasard parmi les fichiers du moment, sans rejouer celui qui vient de passer",
+  "variationHauteurPct": 3,
+  "gainDb": "gain conseillé par fichier, relatif au volume maître (0 dB = pleine échelle du fichier, crête −3 dB) ; équilibre les moments entre eux"
+ },
+ "moments": {
+  "carte-jouee": {
+   "description": "Carte posée sur le tapis",
+   "fichiers": [
+    {
+     "nom": "carte-jouee-1",
+     "ogg": "carte-jouee-1.ogg",
+     "m4a": "carte-jouee-1.m4a",
+     "dureeS": 0.51,
+     "gainDb": -5.0,
+     "octetsOgg": 2992,
+     "octetsM4a": 5305
+    },
+    {
+     "nom": "carte-jouee-2",
+     "ogg": "carte-jouee-2.ogg",
+     "m4a": "carte-jouee-2.m4a",
+     "dureeS": 0.42,
+     "gainDb": 1.2,
+     "octetsOgg": 2506,
+     "octetsM4a": 4617
+    },
+    {
+     "nom": "carte-jouee-3",
+     "ogg": "carte-jouee-3.ogg",
+     "m4a": "carte-jouee-3.m4a",
+     "dureeS": 0.32,
+     "gainDb": -1.5,
+     "octetsOgg": 1947,
+     "octetsM4a": 3774
+    },
+    {
+     "nom": "carte-jouee-4",
+     "ogg": "carte-jouee-4.ogg",
+     "m4a": "carte-jouee-4.m4a",
+     "dureeS": 0.61,
+     "gainDb": -0.3,
+     "octetsOgg": 3525,
+     "octetsM4a": 6131
+    }
+   ],
+   "volumeDb": -1.4,
+   "variationHauteurPct": 3
+  },
+  "distribution": {
+   "description": "Carte distribuée en main",
+   "fichiers": [
+    {
+     "nom": "distribution-1",
+     "ogg": "distribution-1.ogg",
+     "m4a": "distribution-1.m4a",
+     "dureeS": 0.38,
+     "gainDb": -8.3,
+     "octetsOgg": 2295,
+     "octetsM4a": 4274
+    },
+    {
+     "nom": "distribution-2",
+     "ogg": "distribution-2.ogg",
+     "m4a": "distribution-2.m4a",
+     "dureeS": 0.51,
+     "gainDb": -8.5,
+     "octetsOgg": 2942,
+     "octetsM4a": 5325
+    },
+    {
+     "nom": "distribution-3",
+     "ogg": "distribution-3.ogg",
+     "m4a": "distribution-3.m4a",
+     "dureeS": 0.51,
+     "gainDb": -7.3,
+     "octetsOgg": 2938,
+     "octetsM4a": 5317
+    },
+    {
+     "nom": "distribution-4",
+     "ogg": "distribution-4.ogg",
+     "m4a": "distribution-4.m4a",
+     "dureeS": 0.46,
+     "gainDb": -4.6,
+     "octetsOgg": 2854,
+     "octetsM4a": 5001
+    }
+   ],
+   "volumeDb": -7.2,
+   "variationHauteurPct": 3
+  },
+  "ramasse": {
+   "description": "Pli ramassé",
+   "fichiers": [
+    {
+     "nom": "ramasse-1",
+     "ogg": "ramasse-1.ogg",
+     "m4a": "ramasse-1.m4a",
+     "dureeS": 0.77,
+     "gainDb": -2.7,
+     "octetsOgg": 4635,
+     "octetsM4a": 7458
+    },
+    {
+     "nom": "ramasse-2",
+     "ogg": "ramasse-2.ogg",
+     "m4a": "ramasse-2.m4a",
+     "dureeS": 0.77,
+     "gainDb": -0.1,
+     "octetsOgg": 4521,
+     "octetsM4a": 7431
+    },
+    {
+     "nom": "ramasse-3",
+     "ogg": "ramasse-3.ogg",
+     "m4a": "ramasse-3.m4a",
+     "dureeS": 0.7,
+     "gainDb": -2.9,
+     "octetsOgg": 4169,
+     "octetsM4a": 6969
+    },
+    {
+     "nom": "ramasse-4",
+     "ogg": "ramasse-4.ogg",
+     "m4a": "ramasse-4.m4a",
+     "dureeS": 0.81,
+     "gainDb": -5.7,
+     "octetsOgg": 4761,
+     "octetsM4a": 7841
+    }
+   ],
+   "volumeDb": -2.9,
+   "variationHauteurPct": 3
+  },
+  "annonce-prise": {
+   "description": "Contrat annoncé / prise",
+   "fichiers": [
+    {
+     "nom": "annonce-prise-1",
+     "ogg": "annonce-prise-1.ogg",
+     "m4a": "annonce-prise-1.m4a",
+     "dureeS": 0.13,
+     "gainDb": -3.0,
+     "octetsOgg": 1061,
+     "octetsM4a": 2126
+    },
+    {
+     "nom": "annonce-prise-2",
+     "ogg": "annonce-prise-2.ogg",
+     "m4a": "annonce-prise-2.m4a",
+     "dureeS": 0.16,
+     "gainDb": 2.0,
+     "octetsOgg": 1103,
+     "octetsM4a": 2529
+    },
+    {
+     "nom": "annonce-prise-3",
+     "ogg": "annonce-prise-3.ogg",
+     "m4a": "annonce-prise-3.m4a",
+     "dureeS": 0.19,
+     "gainDb": -3.0,
+     "octetsOgg": 1219,
+     "octetsM4a": 2672
+    }
+   ],
+   "volumeDb": -1.3,
+   "variationHauteurPct": 3
+  },
+  "belote": {
+   "description": "Belote (et rebelote : même fichier, +3 demi-tons)",
+   "fichiers": [
+    {
+     "nom": "belote",
+     "ogg": "belote.ogg",
+     "m4a": "belote.m4a",
+     "dureeS": 1.06,
+     "gainDb": -6.2,
+     "octetsOgg": 6605,
+     "octetsM4a": 9876
+    }
+   ],
+   "volumeDb": -6.2,
+   "variationHauteurPct": 3,
+   "rebelote": {
+    "fichier": "belote",
+    "demiTons": 3,
+    "detuneCents": 300,
+    "playbackRate": 1.1892,
+    "note": "Pas de second fichier : on rejoue belote.ogg avec detune=+300 (ou playbackRate≈1,189), sans variation aléatoire en plus"
+   }
+  },
+  "capot": {
+   "description": "Capot (8 plis)",
+   "fichiers": [
+    {
+     "nom": "capot",
+     "ogg": "capot.ogg",
+     "m4a": "capot.m4a",
+     "dureeS": 2.49,
+     "gainDb": -2.3,
+     "octetsOgg": 17056,
+     "octetsM4a": 21509
+    }
+   ],
+   "volumeDb": -2.3,
+   "variationHauteurPct": 0,
+   "note": "Son long, joué une fois : pas de variation de hauteur"
+  },
+  "battage": {
+   "description": "Battage / coupe",
+   "fichiers": [
+    {
+     "nom": "battage",
+     "ogg": "battage.ogg",
+     "m4a": "battage.m4a",
+     "dureeS": 1.41,
+     "gainDb": -1.7,
+     "octetsOgg": 9097,
+     "octetsM4a": 12781
+    }
+   ],
+   "volumeDb": -1.7,
+   "variationHauteurPct": 0,
+   "note": "Son long, joué une fois : pas de variation de hauteur"
+  },
+  "dix-de-der": {
+   "description": "Dix de der",
+   "fichiers": [
+    {
+     "nom": "dix-de-der-1",
+     "ogg": "dix-de-der-1.ogg",
+     "m4a": "dix-de-der-1.m4a",
+     "dureeS": 0.18,
+     "gainDb": -3.3,
+     "octetsOgg": 1354,
+     "octetsM4a": 2666
+    },
+    {
+     "nom": "dix-de-der-2",
+     "ogg": "dix-de-der-2.ogg",
+     "m4a": "dix-de-der-2.m4a",
+     "dureeS": 0.21,
+     "gainDb": -0.9,
+     "octetsOgg": 1415,
+     "octetsM4a": 2880
+    },
+    {
+     "nom": "dix-de-der-3",
+     "ogg": "dix-de-der-3.ogg",
+     "m4a": "dix-de-der-3.m4a",
+     "dureeS": 0.14,
+     "gainDb": -0.7,
+     "octetsOgg": 990,
+     "octetsM4a": 2347
+    },
+    {
+     "nom": "dix-de-der-4",
+     "ogg": "dix-de-der-4.ogg",
+     "m4a": "dix-de-der-4.m4a",
+     "dureeS": 0.18,
+     "gainDb": 1.8,
+     "octetsOgg": 1225,
+     "octetsM4a": 2477
+    }
+   ],
+   "volumeDb": -0.8,
+   "variationHauteurPct": 3
+  },
+  "passe": {
+   "description": "Je passe aux enchères",
+   "fichiers": [
+    {
+     "nom": "passe",
+     "ogg": "passe.ogg",
+     "m4a": "passe.m4a",
+     "dureeS": 0.66,
+     "gainDb": -6.4,
+     "octetsOgg": 3222,
+     "octetsM4a": 6648
+    }
+   ],
+   "volumeDb": -6.4,
+   "variationHauteurPct": 3
+  },
+  "victoire": {
+   "description": "Victoire de la partie",
+   "fichiers": [
+    {
+     "nom": "victoire",
+     "ogg": "victoire.ogg",
+     "m4a": "victoire.m4a",
+     "dureeS": 3.5,
+     "gainDb": 2.0,
+     "octetsOgg": 21552,
+     "octetsM4a": 29818
+    }
+   ],
+   "volumeDb": 2.0,
+   "variationHauteurPct": 0,
+   "note": "Son long, joué une fois : pas de variation de hauteur"
+  },
+  "defaite": {
+   "description": "Défaite de la partie",
+   "fichiers": [
+    {
+     "nom": "defaite",
+     "ogg": "defaite.ogg",
+     "m4a": "defaite.m4a",
+     "dureeS": 0.92,
+     "gainDb": -4.9,
+     "octetsOgg": 5679,
+     "octetsM4a": 8592
+    }
+   ],
+   "volumeDb": -4.9,
+   "variationHauteurPct": 0,
+   "note": "Son long, joué une fois : pas de variation de hauteur"
+  },
+  "ambiance": {
+   "description": "Ambiance de salle de café, en boucle",
+   "fichiers": [
+    {
+     "nom": "ambiance",
+     "ogg": "ambiance.ogg",
+     "m4a": "ambiance.m4a",
+     "dureeS": 20.01,
+     "gainDb": -20.0,
+     "octetsOgg": 71582,
+     "octetsM4a": 105880
+    }
+   ],
+   "volumeDb": -20.0,
+   "boucle": true,
+   "loudnessLufsFichier": -30,
+   "note": "Boucle de 20 s à fondu enchaîné (aucun clic). Jouer en loop=true. Le fichier est à −30 LUFS ; gainDb −20 la place ~15 dB sous les cartes (très basse, doit rester à peine perceptible)."
+  }
+ },
+ "poidsTotal": {
+  "oggOctets": 183245,
+  "m4aOctets": 282244,
+  "oggKo": 179.0,
+  "m4aKo": 275.6,
+  "nbFichiersParFormat": 26
+ }
+}

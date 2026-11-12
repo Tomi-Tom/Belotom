@@ -6,7 +6,7 @@ import { useFlightLanding, useFlightSource, type Anchor } from '../anim/flight.j
 import { DEAL, DEAL_DURATION_MS, dealDelay, REFUSAL_SHAKE_MS, SPRING, Z, zHandCard } from '../anim/tokens.js';
 import { CLEAR_MS, cardTransition } from '../lib/handAnimation.js';
 import { fanTransform } from '../lib/layout.js';
-import { claque, verre } from '../audio/bruitages.js';
+import { distribution } from '../audio/bruitages.js';
 import { Card } from './Card.js';
 
 interface HandProps {
@@ -57,7 +57,8 @@ interface HandProps {
    *
    * C'est le seul moment de la belote où l'on gagne des points en parlant. Le
    * roi et la dame d'atout se penchent l'un vers l'autre, prennent un liseré
-   * doré, et deux verres tintent.
+   * doré. Les verres, eux, tintent depuis l'évènement du moteur, pour tous
+   * les joueurs (voir `audio/declencheurs`).
    */
   beloteAnnounced?: boolean;
   /**
@@ -174,17 +175,8 @@ export function Hand({
    */
   const [armed, setArmed] = useState<CardId | null>(null);
 
-  /** Les cartes déjà posées, pour ne claquer qu'une fois chacune. */
+  /** Les cartes déjà servies, pour ne sonner qu'une fois chacune. */
   const atterries = useRef(new Set<string>());
-
-  /* L'annonce ne sonne qu'au passage à vrai : la belote et la rebelote sont
-     deux annonces distinctes, et chacune a droit à un tintement, pas à un
-     tintement par rendu. */
-  const beloteAvant = useRef(false);
-  useEffect(() => {
-    if (beloteAnnounced && !beloteAvant.current) verre();
-    beloteAvant.current = beloteAnnounced;
-  }, [beloteAnnounced]);
 
   useEffect(() => {
     setArmed(null);
@@ -273,11 +265,11 @@ export function Hand({
                 ? dealDelay(dealOrder, index)
                 : DEAL.packet + dealOrder * DEAL.seat * 0.5 + Math.max(0, newcomer) * DEAL.card * 2
             }
-            onLanded={() => {
-              // Une fois par carte et par donne : le claquement du carton.
+            onTouched={() => {
+              // Une fois par carte et par donne : le glissé du carton.
               if (atterries.current.has(cle)) return;
               atterries.current.add(cle);
-              claque();
+              distribution();
             }}
             armed={isArmed}
             className={isBelote ? 'card--belote' : undefined}
@@ -327,7 +319,8 @@ type HandCardProps = React.ComponentProps<typeof Card> & {
   flightKey: string;
   dealFrom?: (() => Anchor | null) | undefined;
   flightDelay: number;
-  onLanded: () => void;
+  /** La carte servie touche sa place dans l'éventail. */
+  onTouched: () => void;
 };
 
 /**
@@ -338,7 +331,7 @@ type HandCardProps = React.ComponentProps<typeof Card> & {
  * (distribuée, complétée), elle reste cachée pendant que sa copie vole depuis
  * le paquet du donneur en se retournant, et se montre à l'atterrissage.
  */
-function HandCard({ flightKey, dealFrom, flightDelay, onLanded, card, trump, ...rest }: HandCardProps) {
+function HandCard({ flightKey, dealFrom, flightDelay, onTouched, card, trump, ...rest }: HandCardProps) {
   const ref = useRef<HTMLDivElement>(null);
   useFlightSource(ref, flightKey);
   useFlightLanding(ref, flightKey, {
@@ -348,7 +341,7 @@ function HandCard({ flightKey, dealFrom, flightDelay, onLanded, card, trump, ...
     fallback: dealFrom,
     delay: flightDelay,
     transition: SPRING.deal,
-    onLand: onLanded,
+    onTouch: onTouched,
   });
   return <Card ref={ref} card={card} trump={trump} {...rest} />;
 }

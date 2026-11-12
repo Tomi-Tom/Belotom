@@ -6,7 +6,7 @@ import { teamOf, type PlayerInfo, type Seat, type Suit } from '@belotom/engine';
 
 import { useFlightLanding, type Anchor } from '../anim/flight.js';
 import { dealDelay, SPRING } from '../anim/tokens.js';
-import { annonce } from '../audio/bruitages.js';
+import { distribution, panDe } from '../audio/bruitages.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import type { Position } from '../lib/layout.js';
 import { useStore } from '../lib/store.js';
@@ -100,7 +100,8 @@ export function SeatPanel({
 
   /**
    * La lampe se penche sur celui qui prend : le siège du preneur reçoit un
-   * halo de la couleur de son atout pendant 400 ms, et deux notes montantes.
+   * halo de la couleur de son atout pendant 400 ms ; le jeton posé sonne depuis
+   * le contrat (voir `audio/declencheurs`).
    * Le jeton PRENEUR disait déjà l'information ; ce geste dit *le moment*, qui
    * est ce qu'on rate en regardant ses cartes.
    */
@@ -108,7 +109,6 @@ export function SeatPanel({
   const etaitPreneur = useRef(false);
   useEffect(() => {
     if (isTaker && trump && !etaitPreneur.current) {
-      annonce();
       setAnnonceEnCours(true);
       const fin = window.setTimeout(() => setAnnonceEnCours(false), FLASH_MS);
       etaitPreneur.current = isTaker;
@@ -315,6 +315,7 @@ export function SeatPanel({
               flightKey={`${dealKey}:back:${seat}:${index}`}
               dealFrom={dealFrom}
               delay={dealDelay(dealOrder, index)}
+              pan={panDe(seat, mySeat)}
               width={backWidth}
               style={{
                 marginTop: vertical && index > 0 ? -backWidth * 1.12 : 0,
@@ -362,11 +363,14 @@ function DealtBack({
   flightKey,
   dealFrom,
   delay,
+  pan,
   ...rest
 }: HTMLMotionProps<'div'> & {
   flightKey: string;
   dealFrom: (() => Anchor | null) | undefined;
   delay: number;
+  /** D'où vient le glissé de la carte servie. */
+  pan: number;
   width: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -375,6 +379,7 @@ function DealtBack({
     fallback: dealFrom,
     delay,
     transition: SPRING.deal,
+    onTouch: () => distribution(pan),
   });
   return <CardBack ref={ref} {...rest} />;
 }
