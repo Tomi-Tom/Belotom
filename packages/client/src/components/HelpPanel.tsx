@@ -30,6 +30,7 @@ import {
 } from '@belotom/engine';
 
 import { useStore } from '../lib/store.js';
+import { NOMS, PALIERS, qualite, useQualite, type Choix } from '../lib/qualite/index.js';
 import { IconFermer } from './Icons.js';
 
 /** Le nom parlé de chaque rang : « valet », pas « J ». */
@@ -176,6 +177,7 @@ function DeckPicker(): JSX.Element {
   const theme = useStore((state) => state.deckTheme);
   const setTheme = useStore((state) => state.setDeckTheme);
   const options = [
+    { id: 'bistrot' as const, label: 'Le Bistrot', swatch: ['#231c17', '#b3302a', '#2f4a68', '#d9a441'] },
     { id: 'classic' as const, label: 'Classique', swatch: ['var(--color-suit-black)', 'var(--color-suit-red)', 'var(--color-suit-red)', 'var(--color-suit-black)'] },
     { id: 'four' as const, label: 'Quatre couleurs', swatch: ['var(--color-suit-black)', 'var(--color-suit-red)', 'var(--color-suit-blue)', 'var(--color-suit-green)'] },
   ];
@@ -196,6 +198,36 @@ function DeckPicker(): JSX.Element {
                 <span key={index} style={{ background: color }} />
               ))}
             </span>
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Le rendu de la table : automatique, ou imposé par le joueur. Le choix
+ * s'applique tout de suite et se retient d'une visite à l'autre.
+ */
+export function RenduPicker(): JSX.Element {
+  const { choix, palier } = useQualite();
+  const options: Array<{ id: Choix; label: string }> = [
+    { id: 'auto', label: `Auto (${NOMS[palier]})` },
+    ...PALIERS.map((id) => ({ id, label: NOMS[id] })),
+  ];
+  return (
+    <div className="help-deck">
+      <span className="help-deck-label">Rendu</span>
+      <div className="rendu-picks">
+        {options.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            className="rendu-pick"
+            aria-pressed={choix === option.id}
+            onClick={() => qualite().choisir(option.id)}
+          >
             {option.label}
           </button>
         ))}
@@ -258,6 +290,7 @@ export function HelpPanel({ onClose }: { onClose: () => void }): JSX.Element {
         {tab === 'cartes' ? (
           <>
             <DeckPicker />
+            <RenduPicker />
             <div className="help-ladders">
               <Ladder
                 title="À l’atout"

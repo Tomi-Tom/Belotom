@@ -21,11 +21,11 @@ const PAGE = () => readFileSync(join(process.cwd(), 'index.html'), 'utf8');
 
 /** Les cinq couleurs retenues par la tâche 5.1, telles que le plan les écrit. */
 const DERNIERE_TABLE = {
-  salle: '#151a18',
-  feutre: '#28483c',
-  craie: '#ede6d6',
-  laiton: '#c98f3c',
-  cerise: '#b8332c',
+  salle: '#120b07',
+  feutre: '#6e2328',
+  craie: '#efe3c8',
+  laiton: '#d9a441',
+  cerise: '#b3302a',
 };
 
 /** Ce que la palette casino portait avant la tâche 5.1, et qui ne doit pas revenir. */
@@ -39,7 +39,7 @@ describe('palette de la page', () => {
   });
 
   /* La favicone est un SVG en `data:`, donc échappé : `#` s'y écrit `%23`. */
-  it('dessine la favicone en feutre et laiton', () => {
+  it('dessine la favicone en tapis bordeaux et ocre', () => {
     const html = PAGE().toLowerCase();
     expect(html).toContain(`%23${DERNIERE_TABLE.feutre.slice(1)}`);
     expect(html).toContain(`%23${DERNIERE_TABLE.laiton.slice(1)}`);

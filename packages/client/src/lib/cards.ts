@@ -71,13 +71,17 @@ export function suitColor(suit: Suit, theme: DeckTheme): string {
 }
 
 export function cardImage(card: Card, theme: DeckTheme): string {
-  return `/cards/${theme}/${card}.webp`;
+  // Le jeu du Bistrot est en SVG : 59 Ko gzip pour les 33 cartes, contre
+  // 520 Ko en WebP — le grain du papier y est calculé, pas téléchargé.
+  return theme === 'bistrot' ? `/cards/bistrot/${card}.svg` : `/cards/${theme}/${card}.webp`;
 }
 
 /** Précharge le jeu courant pour éviter tout pop pendant la distribution. */
 export function preloadDeck(theme: DeckTheme, cards: readonly Card[]): void {
-  for (const card of cards) {
+  const sources = cards.map((card) => cardImage(card, theme));
+  if (theme === 'bistrot') sources.push('/cards/bistrot/back.svg');
+  for (const src of sources) {
     const image = new Image();
-    image.src = cardImage(card, theme);
+    image.src = src;
   }
 }

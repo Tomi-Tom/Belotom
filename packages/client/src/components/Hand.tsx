@@ -313,7 +313,8 @@ export function Hand({
                     x: refused === card ? [0, -7, 7, -5, 5, 0] : 0,
                   }
             }
-            whileHover={isPlayable ? { y: lift - 22, scale: 1.04, zIndex: Z.hovered } : undefined}
+            whileHover={isPlayable ? { y: lift - 26, scale: 1.06, zIndex: Z.hovered } : undefined}
+            tilt={isPlayable && !coarse}
             transition={cardTransition({ clearing, dealing: false }, index, dealOrder)}
           />
         );

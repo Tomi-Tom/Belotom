@@ -1,4 +1,5 @@
-import { motion, type HTMLMotionProps } from 'motion/react';
+import { animate, motion, useMotionValue, type HTMLMotionProps } from 'motion/react';
+import { useRef } from 'react';
 
 import { suitOf, type Card as CardId } from '@belotom/engine';
 
@@ -38,6 +39,20 @@ interface CardProps extends Omit<HTMLMotionProps<'div'>, 'children' | 'onSelect'
   /** Appelé à la fin de l'animation de distribution — c'est là que ça claque. */
   onLanded?: () => void;
   onSelect?: (card: CardId) => void;
+  /**
+   * Survol à la Balatro : la carte s'incline vers le pointeur (8° au plus) et
+   * le vernis accroche la lampe. Seulement à la souris, hors palier bas et
+   * hors mouvement réduit.
+   */
+  tilt?: boolean;
+}
+
+/** Inclinaison maximale au survol, en degrés. */
+const INCLINAISON = 8;
+
+function inclinable(): boolean {
+  const racine = document.documentElement.dataset;
+  return racine.palier !== 'bas' && racine.mouvement !== 'reduit';
 }
 
 export function Card({
@@ -50,8 +65,12 @@ export function Card({
   deal = false,
   onLanded,
   onSelect,
+  tilt = false,
   ...rest
 }: CardProps) {
+  const rotateX = useMotionValue(0);
+  const rotateY = useMotionValue(0);
+  const boite = useRef<DOMRect | null>(null);
   const theme = useStore((state) => state.deckTheme);
   const suit = suitOf(card);
   // Une carte injouable reste cliquable : le clic sert à demander pourquoi.
@@ -65,9 +84,37 @@ export function Card({
     </>
   );
 
+  // Le survol se lit sans rendu React : un attribut et deux valeurs animées.
+  const survol = tilt
+    ? {
+        onPointerEnter: (event: React.PointerEvent<HTMLDivElement>) => {
+          if (event.pointerType !== 'mouse') return;
+          event.currentTarget.dataset.leve = 'true';
+          boite.current = event.currentTarget.getBoundingClientRect();
+        },
+        onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => {
+          if (event.pointerType !== 'mouse' || !inclinable()) return;
+          const b = boite.current ?? (boite.current = event.currentTarget.getBoundingClientRect());
+          const px = Math.max(0, Math.min(1, (event.clientX - b.left) / b.width));
+          const py = Math.max(0, Math.min(1, (event.clientY - b.top) / b.height));
+          rotateY.set((px - 0.5) * 2 * INCLINAISON);
+          rotateX.set((0.5 - py) * 2 * INCLINAISON);
+          event.currentTarget.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+          event.currentTarget.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+        },
+        onPointerLeave: (event: React.PointerEvent<HTMLDivElement>) => {
+          delete event.currentTarget.dataset.leve;
+          boite.current = null;
+          animate(rotateX, 0, { duration: 0.18 });
+          animate(rotateY, 0, { duration: 0.18 });
+        },
+      }
+    : {};
+
   return (
     <motion.div
       {...rest}
+      {...survol}
       className={[
         'card',
         trump ? 'card--trump' : '',
@@ -83,6 +130,7 @@ export function Card({
         {
           '--card-w': `${width}px`,
           '--suit-ink': suitColor(suit, theme),
+          ...(tilt ? { rotateX, rotateY, transformPerspective: 700 } : {}),
           ...rest.style,
         } as React.CSSProperties
       }
@@ -116,7 +164,11 @@ export function Card({
               : undefined
       }
     >
+      {/* Deux ombres sous la carte, selon la lampe (voir `bistrot.css`). */}
+      <span className="card__ombre card__ombre--ambiance" aria-hidden />
+      <span className="card__ombre card__ombre--contact" aria-hidden />
       <img className="card__art" src={cardImage(card, theme)} alt="" draggable={false} />
+      {tilt && <span className="card__reflet" aria-hidden />}
       {interactive && <span className="card__glow" aria-hidden />}
       <span className="card__index">{index}</span>
       <span className="card__index card__index--br" aria-hidden>
