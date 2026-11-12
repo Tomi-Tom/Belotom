@@ -82,6 +82,23 @@
   --shadow-card-lift: 0 6px 10px rgb(20 8 3 / 0.32), 0 22px 40px -12px rgb(25 10 4 / 0.62);
   --shadow-panel: 0 2px 3px rgb(0 0 0 / 0.35), 0 18px 40px -20px rgb(0 0 0 / 0.7);
 
+  /*
+   * Les jetons du Bistrot, sous les noms de la maquette : les cris de table
+   * (`cries.css` — tampon de la belote, autocollants) les lisent tels quels.
+   */
+  --c-red: #b3302a;
+  --c-ink: #231c17;
+  --creme: #efe3c8;
+  --ocre: #d9a441;
+  --tapis: #6e2328;
+  --ardoise: #2c3230;
+  --card-paper: #f0e4c8;
+  --sh-c: rgb(20 8 3 / 0.6);
+  --sh-a: rgb(25 10 4 / 0.5);
+  --f-sign: 'Ultra', Georgia, serif;
+  --f-chalk: 'Kalam', 'Comic Sans MS', cursive;
+  --f-text: 'Zilla Slab', Georgia, serif;
+
   /* Largeur de référence d'une carte ; surchargée par contexte. */
   --card-w: 104px;
 
