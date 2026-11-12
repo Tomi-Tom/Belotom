@@ -259,6 +259,8 @@ export function BeloteStamp({
   const qy = -0.5 + dir.y * 0.5;
   const ql = Math.hypot(qx, qy) || 1;
   const style = frame(placement, CRY.delay, total, {
+    // Calé sur le verre de la belote, que la file d'affichage fait sonner.
+    '--impact': `${CRY.delay + CRY.impact[beat.step]}ms`,
     '--from-x': `calc(var(--u) * ${(dir.x * reach).toFixed(1)})`,
     '--from-y': `calc(var(--u) * ${(dir.y * reach).toFixed(1)})`,
     '--from-r': `${dir.x >= 0 ? 38 : -38}deg`,
@@ -319,8 +321,9 @@ export function BeloteStamp({
 const STICKER_TIMING: Record<Sticker['kind'], { start: number; life: number }> = {
   coupe: { start: CRY.delay, life: CRY.coupe },
   surcoupe: { start: CRY.delay, life: CRY.coupe },
-  // Le dernier pli se pose, puis se lit : l'étiquette arrive avec la lecture.
-  'dix-de-der': { start: TRICK_PHASES.land, life: CRY.dixDeDer },
+  // Le dernier pli se pose, puis se lit : l'étiquette claque au début de la
+  // lecture, avec le cliquetis des jetons du dix de der (`sonsDuPli`).
+  'dix-de-der': { start: TRICK_PHASES.land - 100, life: CRY.dixDeDer + 100 },
   capot: { start: CRY.capotDelay, life: CRY.capot },
 };
 

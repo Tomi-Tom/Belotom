@@ -30,14 +30,10 @@
 .cry {
   position: absolute;
   transform: translate(-50%, -50%) scale(var(--cry-scale, 1));
-  --impact: calc(var(--t0) + 420ms);
 }
 
-.cry--rebelote {
-  --impact: calc(var(--t0) + 380ms);
-}
 
-.cry--capot {
+.cry--sticker {
   --impact: calc(var(--t0) + 260ms);
 }
 
