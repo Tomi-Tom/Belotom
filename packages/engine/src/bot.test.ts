@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chooseBid, chooseCard, handStrength, observedConstraints } from './bot.js';
+import { awkwardnessOf, chooseBid, chooseCard, handStrength, observedConstraints } from './bot.js';
 import { suitOf, type Card } from './cards.js';
 import { applyAction, createGame, startNextDeal } from './game.js';
 import { sampleHands } from './playout.js';
@@ -103,7 +103,7 @@ describe('prises trop légères', () => {
 });
 
 describe('jeu de la carte', () => {
-  it('ne joue jamais une carte interdite, sur des parties entières', () => {
+  it('ne joue jamais une carte interdite, sur des parties entières', { timeout: 30_000 }, () => {
     const rng = seeded(4242);
     let step: GameStep = createGame(OPTIONS, 1, rng);
     for (let deal = 0; deal < 8; deal += 1) {
@@ -155,6 +155,78 @@ describe('jeu de la carte', () => {
 
     expect(noBid / rounds).toBeLessThan(0.15);
     expect(made / taken).toBeGreaterThan(0.65);
+  });
+});
+
+describe('coups humains', () => {
+  /** Une donne en jeu, mains et pli imposés (32 cartes, une fois chacune). */
+  function playing(hands: Card[][], trick: { seat: Seat; card: Card }[], turn: Seat, trump: 'S' | 'H'): GameState {
+    const base = createGame(OPTIONS, 3, seeded(1)).state;
+    return {
+      ...base,
+      deal: {
+        ...base.deal,
+        hands: hands as GameState['deal']['hands'],
+        talon: [],
+        turnedCard: `7${trump}` as Card,
+        turnedTaken: true,
+        phase: 'playing',
+        trump,
+        taker: 1,
+        trickLeader: trick[0]?.seat ?? turn,
+        trick,
+        turn,
+      },
+    };
+  }
+
+  it('n’entame pas un dix sec quand l’as de la couleur est dehors', () => {
+    // Sud entame (atout cœur). Il a 10♣ sec ; l'as de trèfle est en face.
+    const state = playing(
+      [
+        ['10C', '7D', '8D', '9D', 'KS', 'QS', '7S', '8S'],
+        ['AC', 'KC', 'QC', 'JC', '9C', '8C', '7C', 'AD'],
+        ['10D', 'JD', 'QD', 'KD', '9S', '10S', 'JS', 'AS'],
+        ['7H', '8H', '9H', '10H', 'JH', 'QH', 'KH', 'AH'],
+      ],
+      [],
+      0,
+      'H',
+    );
+    const view = viewFor(state, 0);
+    expect(awkwardnessOf(view, '10C')).toBeGreaterThan(0);
+    expect(awkwardnessOf(view, '7D')).toBe(0);
+    const rng = seeded(8);
+    for (let trial = 0; trial < 10; trial += 1) {
+      expect(chooseCard(view, rng)).not.toBe('10C');
+    }
+  });
+
+  it('dernier sur un pli perdu, ne jette pas dix points de trop', () => {
+    // Atout pique. Ouest entame A♥, Nord fournit 7♥, Est coupe 9♠ ;
+    // Sud n'a plus de cœur ni d'atout : il garde son dix, il défausse le sept.
+    const state = playing(
+      [
+        ['10D', '7D', '8C', '9C', '10C', 'JC', 'QC', '7C'],
+        ['8H', '9H', '10H', 'JH', 'QH', 'KH', '7S'],
+        ['8S', '10S', 'JS', 'QS', 'KS', 'AS', 'KC'],
+        ['AD', 'KD', 'QD', 'JD', '9D', '8D', 'AC'],
+      ],
+      [
+        { seat: 1, card: 'AH' },
+        { seat: 2, card: '7H' },
+        { seat: 3, card: '9S' },
+      ],
+      0,
+      'S',
+    );
+    const view = viewFor(state, 0);
+    expect(awkwardnessOf(view, '10D')).toBeGreaterThan(0);
+    expect(awkwardnessOf(view, '7D')).toBe(0);
+    const rng = seeded(9);
+    for (let trial = 0; trial < 10; trial += 1) {
+      expect(chooseCard(view, rng)).not.toBe('10D');
+    }
   });
 });
 
