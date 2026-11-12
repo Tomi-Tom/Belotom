@@ -85,6 +85,24 @@ export function dealDelay(seatOrder: number, index: number): number {
 export const DEAL_DURATION_MS = (dealDelay(3, 4) + 0.35) * 1000;
 
 /**
+ * Les trois temps d'un pli complet, en millisecondes.
+ *
+ * Le coup qui termine un pli et la fin du pli arrivent du serveur dans le
+ * même message. Sans ce découpage, la quatrième carte partait vers le gagnant
+ * au moment même où elle arrivait : on ne voyait jamais le pli posé.
+ */
+export const TRICK_BEATS = {
+  /** La quatrième carte vole et se pose, comme les trois autres. */
+  land: 300,
+  /** Le pli reste immobile ; la carte maîtresse est mise en valeur. */
+  read: 650,
+  /** Les cartes se regroupent vers le gagnant, les points partent vers lui. */
+  gather: 750,
+} as const;
+
+export type TrickPhase = 'land' | 'read' | 'gather';
+
+/**
  * Temps pendant lequel chaque étape reste lisible avant que la suivante ne
  * s'applique. Ces valeurs bornent les animations ci-dessus.
  */
@@ -95,8 +113,12 @@ export const HOLD = {
   contract: 1600,
   /** Le complément de distribution après la prise. */
   handsCompleted: 600,
-  /** Regarder qui remporte le pli avant qu'il ne soit ramassé. */
-  trick: 1700,
+  /**
+   * Un pli complet, en trois temps (voir `TRICK_BEATS`) : la quatrième carte
+   * se pose, le pli reste immobile le temps qu'on lise qui l'emporte, puis il
+   * est regroupé vers le gagnant.
+   */
+  trick: TRICK_BEATS.land + TRICK_BEATS.read + TRICK_BEATS.gather,
   /** Belote et rebelote méritent leur seconde. */
   belote: 1100,
 } as const;

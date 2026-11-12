@@ -32,6 +32,7 @@ import { useStore } from '../lib/store.js';
 export function Table({ room }: { room: RoomView }) {
   const game = useStore((state) => state.game);
   const heldTrick = useStore((state) => state.heldTrick);
+  const trickPhase = useStore((state) => state.trickPhase);
   const displayedLastTrick = useStore((state) => state.displayedLastTrick);
   const dealKey = useStore((state) => state.dealKey);
   const playerId = useStore((state) => state.playerId);
@@ -282,7 +283,10 @@ export function Table({ room }: { room: RoomView }) {
             trump={deal.trump}
             width={metrics.trick}
             dealKey={dealKey}
-            winner={heldTrick ? heldTrick.winner : null}
+            // La quatrième carte se pose d'abord comme les autres : le
+            // gagnant n'est désigné qu'une fois le pli complet à l'arrêt.
+            winner={heldTrick && trickPhase !== 'land' ? heldTrick.winner : null}
+            phase={heldTrick ? trickPhase : null}
             winnerPoints={heldTrick?.points ?? 0}
             containerWidth={trickCellSize.width}
             containerHeight={trickCellSize.height}

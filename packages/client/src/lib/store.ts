@@ -24,7 +24,7 @@ import {
 } from '@belotom/engine';
 
 import type { DealRecord } from '../store/history.js';
-import { HOLD } from '../anim/tokens.js';
+import { HOLD, TRICK_BEATS, type TrickPhase } from '../anim/tokens.js';
 import { loadDeckTheme, saveDeckTheme, type DeckTheme } from './identity.js';
 
 export interface Notice {
@@ -56,6 +56,12 @@ interface StoreState {
   playerId: string | null;
   /** Pli complet maintenu au centre le temps qu'on le lise. */
   heldTrick: CompletedTrick | null;
+  /**
+   * Où en est le pli maintenu : la quatrième carte se pose (`land`), on lit
+   * qui l'emporte (`read`), il est regroupé vers le gagnant (`gather`).
+   * `null` hors pli complet.
+   */
+  trickPhase: TrickPhase | null;
   /** Pli affiché dans l'encart « dernier pli », en retard d'un cran sur l'état. */
   displayedLastTrick: CompletedTrick | null;
   /** Incrémenté à chaque nouvelle donne pour rejouer l'animation de distribution. */
@@ -85,6 +91,7 @@ interface StoreState {
   /** Applique une étape déjà sortie de la file. */
   applyStep: (payload: SyncPayload) => void;
   releaseTrick: () => void;
+  setTrickPhase: (phase: TrickPhase) => void;
 }
 
 /** Au-delà, les messages se recouvrent au lieu de s'informer. */
@@ -99,6 +106,7 @@ export const useStore = create<StoreState>((set) => ({
   game: null,
   playerId: null,
   heldTrick: null,
+  trickPhase: null,
   displayedLastTrick: null,
   dealKey: 0,
   dealHistory: [],
@@ -134,6 +142,7 @@ export const useStore = create<StoreState>((set) => ({
       game: null,
       playerId: null,
       heldTrick: null,
+      trickPhase: null,
       displayedLastTrick: null,
       announcements: [],
       dealHistory: [],
@@ -163,6 +172,7 @@ export const useStore = create<StoreState>((set) => ({
         dealHistory,
         dealKey: newDeal ? state.dealKey + 1 : state.dealKey,
         heldTrick: trickEnd ? trickEnd.trick : newDeal ? null : state.heldTrick,
+        trickPhase: trickEnd ? 'land' : newDeal ? null : state.trickPhase,
         // Tant qu'un pli est maintenu au centre, l'encart garde le précédent :
         // les cartes voyagent visuellement de l'un vers l'autre.
         displayedLastTrick: newDeal
@@ -173,9 +183,12 @@ export const useStore = create<StoreState>((set) => ({
       };
     }),
 
+  setTrickPhase: (trickPhase) => set((state) => (state.heldTrick ? { trickPhase } : state)),
+
   releaseTrick: () =>
     set((state) => ({
       heldTrick: null,
+      trickPhase: null,
       displayedLastTrick: state.heldTrick ?? state.game?.deal.lastTrick ?? state.displayedLastTrick,
     })),
 }));
@@ -320,7 +333,14 @@ function describe(events: readonly GameEvent[], room: RoomView): Announcement[] 
 export function createSyncQueue() {
   const pending: SyncPayload[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
+  /** Les temps intermédiaires d'un pli complet : lecture, puis regroupement. */
+  let beats: ReturnType<typeof setTimeout>[] = [];
   let busy = false;
+
+  const clearBeats = (): void => {
+    for (const beat of beats) clearTimeout(beat);
+    beats = [];
+  };
 
   const step = (): void => {
     const payload = pending.shift();
@@ -333,6 +353,19 @@ export function createSyncQueue() {
     useStore.getState().applyStep(payload);
     const hold = holdFor(payload.events);
     useStore.getState().setSyncing(hold > 0 || pending.length > 0);
+    clearBeats();
+    if (payload.events.some((event) => event.type === 'trick-end')) {
+      // Le coup qui ferme le pli et la fin du pli arrivent ensemble : on les
+      // rejoue l'un après l'autre. La carte se pose, le pli se lit, puis il
+      // est regroupé — la libération ferme la marche, à `hold`.
+      beats = [
+        setTimeout(() => useStore.getState().setTrickPhase('read'), TRICK_BEATS.land),
+        setTimeout(
+          () => useStore.getState().setTrickPhase('gather'),
+          TRICK_BEATS.land + TRICK_BEATS.read,
+        ),
+      ];
+    }
     timer = setTimeout(() => {
       useStore.getState().releaseTrick();
       step();
@@ -348,6 +381,7 @@ export function createSyncQueue() {
     clear(): void {
       pending.length = 0;
       busy = false;
+      clearBeats();
       if (timer) clearTimeout(timer);
       timer = null;
       useStore.getState().setSyncing(false);

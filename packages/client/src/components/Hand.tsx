@@ -136,7 +136,14 @@ export function Hand({
     return () => clearTimeout(timer);
   }, [shown.key]);
 
-  const ordered = sortHand(shown.cards, shownTrump);
+  /*
+   * Dans une même donne, la main affichée suit les cartes reçues *dans le même
+   * rendu* : une carte jouée doit disparaître ici au moment exact où elle
+   * apparaît au pli, sans attendre un effet. C'est ce qui permet au pli de
+   * retrouver son point de départ et de la faire voler depuis la main.
+   */
+  const hand = dealKey === shown.key ? cards : shown.cards;
+  const ordered = sortHand(hand, shownTrump);
 
   /*
    * Les cartes qui arrivent hors distribution — le complément après la prise —
@@ -146,11 +153,11 @@ export function Hand({
   const previous = useRef<{ key: number; cards: readonly CardId[] }>({ key: -1, cards: [] });
   const newcomers =
     previous.current.key === shown.key
-      ? shown.cards.filter((card) => !previous.current.cards.includes(card))
+      ? hand.filter((card) => !previous.current.cards.includes(card))
       : [];
   useEffect(() => {
-    previous.current = { key: shown.key, cards: shown.cards };
-  }, [shown]);
+    previous.current = { key: shown.key, cards: hand };
+  }, [shown.key, hand]);
 
   /**
    * La carte levée, en attente de son second appui.
