@@ -33,6 +33,20 @@ export interface DealView {
   passes: number;
   /** Retourne visible tant qu'elle n'a pas été ramassée par le preneur. */
   turnedCard: Card | null;
+  /**
+   * La retourne, pour toute la donne, et qui l'a ramassée.
+   *
+   * C'est une information publique : tout le monde l'a vue face visible, puis
+   * l'a vue partir chez le preneur. Un joueur attentif s'en souvient ; un
+   * joueur qui revient après une coupure doit pouvoir la retrouver, et le
+   * robot en tient compte (la carte est chez le preneur tant qu'elle n'est pas
+   * tombée). `holder` vaut `null` pendant les enchères et après une donne
+   * blanche.
+   *
+   * Optionnel dans le type pour rester compatible avec un client ou un serveur
+   * plus ancien ; le serveur actuel le renseigne toujours.
+   */
+  turnUp?: { card: Card; holder: Seat | null };
   trump: Suit | null;
   taker: Seat | null;
   forcedTake: boolean;
@@ -105,6 +119,7 @@ export function viewFor(state: GameState, seat: Seat): GameView {
       turn: deal.turn,
       passes: deal.passes,
       turnedCard: deal.turnedTaken ? null : deal.turnedCard,
+      turnUp: { card: deal.turnedCard, holder: deal.turnedTaken ? deal.taker : null },
       trump: deal.trump,
       taker: deal.taker,
       forcedTake: deal.forcedTake,

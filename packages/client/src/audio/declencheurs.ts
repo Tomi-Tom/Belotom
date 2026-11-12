@@ -19,9 +19,6 @@ import * as sons from './bruitages.js';
 /** Un pli fait huit tours ; le dernier rapporte le dix de der. */
 const DERNIER_PLI = 7;
 
-/** Les jetons tombent quand les points arrivent chez le gagnant, pas avec le carton. */
-const DIX_DE_DER_RETARD_S = 0.28;
-
 /** Les sons d'une étape que la file d'affichage vient d'appliquer. */
 export function sonsDeLEtape(events: readonly GameEvent[], mySeat: Seat | null | undefined): void {
   for (const event of events) {
@@ -46,14 +43,23 @@ export function sonsDeLEtape(events: readonly GameEvent[], mySeat: Seat | null |
   }
 }
 
-/** Les sons d'un pli maintenu au centre, à chacun de ses temps. */
+/**
+ * Les sons d'un pli maintenu au centre, à chacun de ses temps (voir
+ * `trickBeats` dans `lib/store`) :
+ *
+ * - `read` — au huitième pli, le badge « +10 de der » apparaît au centre du
+ *   tapis : les jetons s'entrechoquent (pas au capot, où le badge n'est pas
+ *   montré : le dernier pli y vaut cent, et « Capot ! » le dit) ;
+ * - `gather` — les cartes glissent vers le gagnant : le pli est poussé.
+ */
 export function sonsDuPli(
   phase: TrickPhase | null,
   trick: CompletedTrick | null,
   mySeat: Seat | null | undefined,
+  capot = false,
 ): void {
-  if (phase !== 'gather' || !trick) return;
+  if (!trick) return;
   const pan = sons.panDe(trick.winner, mySeat);
-  sons.ramasse(pan);
-  if (trick.index === DERNIER_PLI) sons.dixDeDer(pan, DIX_DE_DER_RETARD_S);
+  if (phase === 'read' && trick.index === DERNIER_PLI && !capot) sons.dixDeDer(pan);
+  if (phase === 'gather') sons.ramasse(pan);
 }

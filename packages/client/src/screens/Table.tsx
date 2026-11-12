@@ -10,7 +10,7 @@ import { BiddingPanel } from '../components/BiddingPanel.js';
 import { Hand } from '../components/Hand.js';
 import { Hud } from '../components/Hud.js';
 import { LastTrick, LastTrickDrop } from '../components/LastTrick.js';
-import { DealSummary, GameOver, PausedOverlay } from '../components/Overlays.js';
+import { DealSummary, GameOver, PausedOverlay, wantsDealSummary } from '../components/Overlays.js';
 import { Scoreboard } from '../components/Scoreboard.js';
 import { SeatPanel } from '../components/SeatPanel.js';
 import { TurnBanner } from '../components/TurnBanner.js';
@@ -95,7 +95,12 @@ export function Table({ room }: { room: RoomView }) {
   // Le résumé attend que le dernier pli soit ramassé : le dix de der se voit
   // partir avant que la fenêtre ne s'ouvre.
   const dealOver =
-    deal.phase === 'over' && game.status === 'playing' && !room.pausedBy && !syncing && !heldTrick;
+    deal.phase === 'over' &&
+    game.status === 'playing' &&
+    !room.pausedBy &&
+    !syncing &&
+    !heldTrick &&
+    wantsDealSummary(deal);
   // Les enchères attendent que la donne soit servie : on ne demande pas
   // « Prendre à trèfle ? » avant que les cartes ne soient arrivées.
   const biddingOpen = deal.phase === 'bidding' && !dealing;
@@ -344,6 +349,13 @@ export function Table({ room }: { room: RoomView }) {
             winner={heldTrick && trickPhase !== 'land' ? heldTrick.winner : null}
             phase={heldTrick ? trickPhase : null}
             winnerPoints={heldTrick?.points ?? 0}
+            // Au capot, le dernier pli vaut cent et la pastille « Capot ! »
+            // le dit : le badge des dix points serait faux.
+            lastTrickBonus={
+              heldTrick?.index === 7 &&
+              deal.result?.kind !== 'capot-takers' &&
+              deal.result?.kind !== 'capot-defense'
+            }
             containerWidth={trickCellSize.width}
             containerHeight={trickCellSize.height}
           />
@@ -555,10 +567,14 @@ function Complement({
           transition: SPRING.deal,
         });
       }
+      // La vue dit où la retourne est partie (`turnUp.holder`) ; un serveur
+      // plus ancien ne le dit pas, et c'est alors le preneur.
       const up = turnUp.current;
-      if (seat === deal.taker && up && up.key === dealKey) {
-        const from = takeOrigin(`${dealKey}:${up.card}`);
-        if (from) launch({ face: up.card, hide: true, from, to: target, transition: SPRING.flight });
+      const holder = deal.turnUp ? deal.turnUp.holder : deal.taker;
+      const card = deal.turnUp?.card ?? up?.card;
+      if (seat === holder && card && up && up.key === dealKey) {
+        const from = takeOrigin(`${dealKey}:${card}`);
+        if (from) launch({ face: card, hide: true, from, to: target, transition: SPRING.flight });
       }
     }
     // Une fois par donne, au passage en jeu : le reste est lu à cet instant.

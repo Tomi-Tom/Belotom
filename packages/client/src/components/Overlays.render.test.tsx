@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { capot } from '../audio/bruitages.js';
 
 import { FIXTURE_GAME, FIXTURE_ROOM } from '../test/fixtures.js';
-import { DealSummary, GameOver } from './Overlays.js';
+import { DealSummary, GameOver, wantsDealSummary } from './Overlays.js';
 
 vi.mock('../audio/bruitages.js', () => ({ capot: vi.fn(), victoire: vi.fn(), defaite: vi.fn() }));
 
@@ -84,5 +84,22 @@ describe('<DealSummary> — le capot', () => {
     };
     render(<DealSummary game={game} room={FIXTURE_ROOM} onReady={vi.fn()} />);
     expect(capot).toHaveBeenCalled();
+  });
+});
+
+describe('wantsDealSummary — donne blanche', () => {
+  const blanche = { ...FIXTURE_GAME.deal, phase: 'over' as const, result: { kind: 'no-bid' } };
+  it('ne récapitule pas une donne blanche : le serveur redonne seul', () => {
+    expect(
+      wantsDealSummary({ ...blanche, turnUp: { card: 'JH', holder: null } } as never),
+    ).toBe(false);
+  });
+  it('garde le récapitulatif avec un ancien serveur, qui attend qu’on clique', () => {
+    expect(wantsDealSummary(blanche as never)).toBe(true);
+  });
+  it('récapitule une donne jouée', () => {
+    expect(
+      wantsDealSummary({ ...blanche, result: { kind: 'success' }, turnUp: { card: 'JH', holder: 1 } } as never),
+    ).toBe(true);
   });
 });

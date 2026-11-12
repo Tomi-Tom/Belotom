@@ -29,6 +29,12 @@ interface TrickAreaProps {
   phase: TrickPhase | null;
   /** Points du pli qu'on vient de remporter, à envoyer vers son gagnant. */
   winnerPoints: number;
+  /**
+   * Huitième pli : le gagnant marque aussi le dix de der. Un badge « +10 de
+   * der » le dit pendant la lecture, que le moteur allonge pour lui
+   * (`DISPLAY_HOLD.lastTrickBonus`), puis part avec le pli.
+   */
+  lastTrickBonus?: boolean;
   /** Taille réelle de la cellule qui contient le tapis, mesurée par le parent. */
   containerWidth: number;
   containerHeight: number;
@@ -43,6 +49,7 @@ export function TrickArea({
   winner,
   phase,
   winnerPoints,
+  lastTrickBonus = false,
   containerWidth,
   containerHeight,
 }: TrickAreaProps) {
@@ -138,6 +145,39 @@ export function TrickArea({
               transition={SPRING.badge}
             >
               +{winnerPoints}
+            </motion.span>
+          </Centered>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {lastTrickBonus && winner !== null && (
+          <Centered key="der" z={zTrickCard(6)}>
+            {/* Au centre du tapis pendant la lecture, entre les quatre
+                cartes : c'est là que le regard se pose. Il part ensuite vers
+                le gagnant, juste sous les points du pli. */}
+            <motion.span
+              className="tnum rounded-full px-3 py-1 text-base font-bold whitespace-nowrap"
+              style={{
+                background: 'var(--color-surface-2)',
+                color: 'var(--gold)',
+                boxShadow: 'inset 0 0 0 1.5px var(--gold), 0 6px 18px -6px rgb(0 0 0 / 0.6)',
+              }}
+              initial={{ opacity: 0, scale: 0.5, x: 0, y: 0 }}
+              animate={
+                gathering
+                  ? {
+                      opacity: 1,
+                      scale: 0.9,
+                      x: offsetFor(positionOf(winner, mySeat)).x * 0.9,
+                      y: offsetFor(positionOf(winner, mySeat)).y * 0.9 + 34,
+                    }
+                  : { opacity: 1, scale: 1, x: 0, y: 0 }
+              }
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
+              transition={SPRING.badge}
+            >
+              +10 de der
             </motion.span>
           </Centered>
         )}
