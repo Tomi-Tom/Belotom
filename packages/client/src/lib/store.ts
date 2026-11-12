@@ -11,6 +11,9 @@
 import { create } from 'zustand';
 
 import {
+  displayHold,
+  DISPLAY_HOLD,
+  TRICK_PHASES,
   SUIT_LABELS,
   SUIT_SYMBOLS,
   type CompletedTrick,
@@ -24,7 +27,7 @@ import {
 } from '@belotom/engine';
 
 import type { DealRecord } from '../store/history.js';
-import { HOLD, TRICK_BEATS, type TrickPhase } from '../anim/tokens.js';
+import type { TrickPhase } from '../anim/tokens.js';
 import { loadDeckTheme, saveDeckTheme, type DeckTheme } from './identity.js';
 
 export interface Notice {
@@ -63,6 +66,11 @@ export interface Announcement {
   kind: 'toast' | 'spotlight' | 'bubble';
   /** Enseigne à afficher en grand, pour une annonce de contrat. */
   suit?: Suit;
+  /**
+   * Durée de vie, quand elle doit coller à la pause d'affichage du moteur
+   * (belote, donne blanche). Sinon, celle de son genre.
+   */
+  ms?: number;
 }
 
 interface StoreState {
@@ -241,31 +249,21 @@ export const useStore = create<StoreState>((set) => ({
     })),
 }));
 
-/** Durée pendant laquelle une étape doit rester à l'écran. */
-export function holdFor(events: readonly GameEvent[]): number {
-  let hold = 0;
-  for (const event of events) {
-    switch (event.type) {
-      case 'deal-start':
-        hold = Math.max(hold, HOLD.dealStart);
-        break;
-      case 'contract':
-        hold = Math.max(hold, HOLD.contract);
-        break;
-      case 'hands-completed':
-        hold = Math.max(hold, HOLD.handsCompleted);
-        break;
-      case 'trick-end':
-        hold = Math.max(hold, HOLD.trick);
-        break;
-      case 'belote':
-        hold = Math.max(hold, HOLD.belote);
-        break;
-      default:
-        break;
-    }
-  }
-  return hold;
+/**
+ * Les temps d'un pli complet à l'écran, comptés depuis l'arrivée de l'envoi.
+ *
+ * Ils découpent `TRICK_PHASES`, la source partagée avec le serveur : la
+ * quatrième carte se pose (`land`), le pli se lit (`read`), il se regroupe
+ * vers le gagnant (`gather`), puis il quitte le tapis et vole vers l'encart du
+ * dernier pli (`collect`) — ce vol se joue après `release`, dans la couche de
+ * vol, et l'envoi suivant attend qu'il soit fini. Au huitième pli, la lecture
+ * s'allonge du temps du badge « +10 de der ».
+ */
+export function trickBeats(trick: CompletedTrick): { read: number; gather: number; release: number } {
+  const read = TRICK_PHASES.land;
+  const bonus = trick.index === 7 ? DISPLAY_HOLD.lastTrickBonus : 0;
+  const gather = read + TRICK_PHASES.read + bonus;
+  return { read, gather, release: gather + TRICK_PHASES.gather };
 }
 
 function nameOf(room: RoomView, seat: Seat): string {
@@ -364,13 +362,15 @@ export function describe(events: readonly GameEvent[], room: RoomView): Announce
           kind: 'spotlight',
         });
         break;
+      // Un message court, le temps exact où le serveur retient la table avant
+      // de redonner seul : pas de récapitulatif, il n'y a rien à compter.
       case 'no-bid':
         out.push({
           id: nextId(),
-          text: 'Personne n’a pris',
-          detail: 'on redonne',
+          text: 'Personne n’a pris — on redonne',
           tone: 'neutral',
           kind: 'toast',
+          ms: DISPLAY_HOLD.noBid,
         });
         break;
       case 'deal-end':
@@ -399,7 +399,7 @@ export function describe(events: readonly GameEvent[], room: RoomView): Announce
 export function createSyncQueue() {
   const pending: SyncPayload[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
-  /** Les temps intermédiaires d'un pli complet : lecture, puis regroupement. */
+  /** Les temps intermédiaires d'un pli complet : lecture, regroupement, départ du tapis. */
   let beats: ReturnType<typeof setTimeout>[] = [];
   let busy = false;
 
@@ -417,19 +417,22 @@ export function createSyncQueue() {
     }
     busy = true;
     useStore.getState().applyStep(payload);
-    const hold = holdFor(payload.events);
+    // La même pause que celle que le serveur compte avant de faire jouer un
+    // robot (`room.displayUntil`) : une seule horloge pour les deux.
+    const hold = displayHold(payload.events);
     useStore.getState().setSyncing(hold > 0 || pending.length > 0);
     clearBeats();
-    if (payload.events.some((event) => event.type === 'trick-end')) {
+    const trickEnd = payload.events.find((event) => event.type === 'trick-end');
+    if (trickEnd) {
       // Le coup qui ferme le pli et la fin du pli arrivent ensemble : on les
-      // rejoue l'un après l'autre. La carte se pose, le pli se lit, puis il
-      // est regroupé — la libération ferme la marche, à `hold`.
+      // rejoue l'un après l'autre. La carte se pose, le pli se lit, il est
+      // regroupé, puis il quitte le tapis ; l'envoi suivant attend que le
+      // ramassage soit fini, à `hold`.
+      const at = trickBeats(trickEnd.trick);
       beats = [
-        setTimeout(() => useStore.getState().setTrickPhase('read'), TRICK_BEATS.land),
-        setTimeout(
-          () => useStore.getState().setTrickPhase('gather'),
-          TRICK_BEATS.land + TRICK_BEATS.read,
-        ),
+        setTimeout(() => useStore.getState().setTrickPhase('read'), at.read),
+        setTimeout(() => useStore.getState().setTrickPhase('gather'), at.gather),
+        setTimeout(() => useStore.getState().releaseTrick(), Math.min(at.release, hold)),
       ];
     }
     timer = setTimeout(() => {

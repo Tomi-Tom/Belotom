@@ -9,7 +9,7 @@ import { BiddingPanel } from '../components/BiddingPanel.js';
 import { Hand } from '../components/Hand.js';
 import { Hud } from '../components/Hud.js';
 import { LastTrick, LastTrickDrop } from '../components/LastTrick.js';
-import { DealSummary, GameOver, PausedOverlay } from '../components/Overlays.js';
+import { DealSummary, GameOver, PausedOverlay, wantsDealSummary } from '../components/Overlays.js';
 import { Scoreboard } from '../components/Scoreboard.js';
 import { SeatPanel } from '../components/SeatPanel.js';
 import { TurnBanner } from '../components/TurnBanner.js';
@@ -92,7 +92,12 @@ export function Table({ room }: { room: RoomView }) {
   // Le résumé attend que le dernier pli soit ramassé : le dix de der se voit
   // partir avant que la fenêtre ne s'ouvre.
   const dealOver =
-    deal.phase === 'over' && game.status === 'playing' && !room.pausedBy && !syncing && !heldTrick;
+    deal.phase === 'over' &&
+    game.status === 'playing' &&
+    !room.pausedBy &&
+    !syncing &&
+    !heldTrick &&
+    wantsDealSummary(deal);
   // Les enchères attendent que la donne soit servie : on ne demande pas
   // « Prendre à trèfle ? » avant que les cartes ne soient arrivées.
   const biddingOpen = deal.phase === 'bidding' && !dealing;
