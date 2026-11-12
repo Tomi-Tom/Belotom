@@ -1,14 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { GameView } from '@belotom/engine';
+
 import { FIXTURE_GAME, FIXTURE_ROOM } from '../test/fixtures.js';
 import { Hud } from './Hud.js';
 
-function renderHud() {
+function renderHud(game: GameView = FIXTURE_GAME) {
   return render(
     <Hud
       room={FIXTURE_ROOM}
-      game={FIXTURE_GAME}
+      game={game}
       compact={false}
       ultraCompact={false}
       onLeave={vi.fn()}
@@ -41,5 +43,18 @@ describe('<Hud>', () => {
     renderHud();
     const pause = screen.getByRole('button', { name: /m’absenter/i });
     expect(pause.textContent).not.toContain('⏸');
+  });
+
+  it('rappelle discrètement où est partie la retourne, même après une reconnexion', () => {
+    renderHud({
+      ...FIXTURE_GAME,
+      deal: { ...FIXTURE_GAME.deal, turnUp: { card: 'JH', holder: 0 } },
+    });
+    expect(screen.getByText(/retourne/)).toHaveTextContent('retourne V♥ → Chloé');
+  });
+
+  it('ne dit rien de la retourne avec un serveur qui ne la transmet pas', () => {
+    renderHud();
+    expect(screen.queryByText(/retourne/)).toBeNull();
   });
 });

@@ -111,6 +111,19 @@ export function handStrength(hand: readonly Card[], trump: Suit): number {
 }
 
 /**
+ * Assez d'atouts pour porter un contrat ?
+ *
+ * Un seul atout qui n'est pas le valet ne tient pas la couleur : le premier
+ * atout adverse le capture, et les as d'à côté se font couper. Aucun joueur de
+ * café ne prend là-dessus, quelle que soit la force du reste de la main — le
+ * seuil numérique de `handStrength` ne suffisait pas à l'exclure.
+ */
+function holdsTrump(hand: readonly Card[], trump: Suit): boolean {
+  const trumps = hand.filter((card) => suitOf(card) === trump);
+  return trumps.length >= 2 || trumps.some((card) => rankOf(card) === 'J');
+}
+
+/**
  * Sièges dans l'ordre de parole, en partant du voisin du donneur.
  * Recalculé ici plutôt qu'importé du moteur : le robot n'a droit qu'à la vue.
  */
@@ -142,7 +155,8 @@ export function chooseBid(
 
   if (view.deal.round === 1) {
     // La retourne compte : elle rejoindra la main du preneur, comme atout.
-    return handStrength([...view.hand, turned], turnedSuit) >= threshold
+    const future = [...view.hand, turned];
+    return holdsTrump(future, turnedSuit) && handStrength(future, turnedSuit) >= threshold
       ? { action: 'take' }
       : { action: 'pass' };
   }
@@ -152,6 +166,7 @@ export function chooseBid(
   let best: { suit: Suit; strength: number } | null = null;
   for (const suit of SUITS) {
     if (suit === turnedSuit) continue;
+    if (!holdsTrump(view.hand, suit)) continue;
     const strength = handStrength([...view.hand, turned], suit);
     if (!best || strength > best.strength) best = { suit, strength };
   }
@@ -171,6 +186,8 @@ interface Table {
   seen: Set<Card>;
   /** Couleurs dont un siège s'est montré dépourvu. */
   voids: BySeat<Set<Suit>>;
+  /** Cartes encore en main dont on sait qui les tient. */
+  placed: { seat: Seat; card: Card }[];
 }
 
 /**
@@ -203,7 +220,45 @@ function readTable(view: GameView): Table {
   for (const trick of view.deal.tricks) record(trick.cards);
   record(view.deal.trick);
 
-  return { trump, me: view.seat, partner: partnerOf(view.seat), seen, voids };
+  // La retourne est partie chez le preneur, sous les yeux de tous : tant
+  // qu'elle n'est pas tombée, c'est lui qui l'a.
+  const placed: { seat: Seat; card: Card }[] = [];
+  const turnUp = view.deal.turnUp;
+  if (turnUp && turnUp.holder !== null && turnUp.holder !== view.seat && !seen.has(turnUp.card)) {
+    placed.push({ seat: turnUp.holder, card: turnUp.card });
+  }
+  // « Belote ! » : celui qui l'annonce tient l'autre figure, roi ou dame
+  // d'atout. Elle tombera à son tour avec « Rebelote ».
+  const belote = view.deal.beloteSeat;
+  if (view.deal.beloteProgress === 1 && belote !== null && belote !== view.seat) {
+    for (const rank of ['K', 'Q'] as const) {
+      const sister = `${rank}${trump}` as Card;
+      if (!seen.has(sister)) placed.push({ seat: belote, card: sister });
+    }
+  }
+
+  return { trump, me: view.seat, partner: partnerOf(view.seat), seen, voids, placed };
+}
+
+/**
+ * Ce que le robot sait des mains cachées, prêt pour le tirage des donnes
+ * imaginaires. Exporté pour les tests.
+ */
+export function observedConstraints(view: GameView): Constraints {
+  const table = readTable(view);
+  return constraintsOf(view, table);
+}
+
+function constraintsOf(view: GameView, table: Table): Constraints {
+  return {
+    trump: table.trump,
+    seen: table.seen,
+    counts: view.deal.handCounts,
+    voids: table.voids,
+    me: view.seat,
+    hand: view.hand,
+    placed: table.placed,
+  };
 }
 
 /** Cartes d'une couleur encore réparties entre les trois autres mains. */
@@ -294,14 +349,7 @@ export function chooseCard(view: GameView, rng: Rng = Math.random): Card {
 function search(view: GameView, table: Table, rng: Rng): Card | null {
   const { playable } = view;
   const samples = Math.max(MIN_SAMPLES, Math.round(PLAYOUT_BUDGET / playable.length));
-  const constraints: Constraints = {
-    trump: table.trump,
-    seen: table.seen,
-    counts: view.deal.handCounts,
-    voids: table.voids,
-    me: view.seat,
-    hand: view.hand,
-  };
+  const constraints = constraintsOf(view, table);
 
   const totals = new Map<Card, number>(playable.map((card) => [card, 0]));
   let dealt = 0;
@@ -329,7 +377,62 @@ function search(view: GameView, table: Table, rng: Rng): Card | null {
   }
 
   if (dealt === 0) return null;
-  return best(playable, (card) => totals.get(card)!, rng);
+  return best(playable, (card) => totals.get(card)! / dealt - awkwardness(view, table, card), rng);
+}
+
+/**
+ * Prix des coups qu'aucun joueur de café ne fait, en points de donne.
+ *
+ * La simulation joue ses donnes imaginaires avec une politique sommaire : elle
+ * trouve parfois rentable un coup qu'un humain juge maladroit, pour un gain
+ * qui tient du bruit de tirage. On le lui fait payer, juste assez pour que le
+ * coup naturel l'emporte quand les deux se valent à peu près.
+ *
+ * - entamer un dix sec quand l'as de la couleur est dehors : il se fait
+ *   capturer, dix points offerts ;
+ * - dernier à jouer sur un pli perdu, y jeter dix points de plus que
+ *   nécessaire.
+ *
+ * Valeurs mesurées en arène (12 nov. 2026, 1 500 donnes en miroir, duels
+ * croisés de 2 000 donnes contre la version sans prix) : les points offerts
+ * en dernier passent de 66 à 7, les dix d'atout lâchés de 4 à 0, les entames
+ * d'un dix sec de 50 à 37, sans perte de force mesurable (−0,9 et +0,6 point
+ * par donne selon la graine, dans le bruit). Des prix deux fois plus forts
+ * coûtaient 5 points par donne. Noter la simulation sur le résultat réel de
+ * la donne (`settleDeal`) a aussi été essayé : aucun gain, ni en force ni en
+ * maladresses.
+ */
+const AWKWARD_BARE_TEN = 6;
+const AWKWARD_GIFT = 4;
+
+/** Maladresse d'un coup, vue de la table du robot. Exporté pour les tests. */
+export function awkwardnessOf(view: GameView, card: Card): number {
+  return awkwardness(view, readTable(view), card);
+}
+
+function awkwardness(view: GameView, table: Table, card: Card): number {
+  const { trick } = view.deal;
+  const trump = table.trump;
+  const suit = suitOf(card);
+
+  if (trick.length === 0) {
+    if (rankOf(card) !== '10' || suit === trump) return 0;
+    const bare = view.hand.filter((held) => suitOf(held) === suit).length === 1;
+    const aceOut = !table.seen.has(`A${suit}` as Card);
+    return bare && aceOut ? AWKWARD_BARE_TEN : 0;
+  }
+
+  if (trick.length === 3) {
+    const led = suitOf(trick[0]!.card);
+    const master = trick[masterIndex(trick, trump)]!;
+    if (master.seat === table.partner || beats(card, master.card, led, trump)) return 0;
+    const points = pointsOf(card, trump);
+    const cheaper = view.playable.some(
+      (other) => !beats(other, master.card, led, trump) && pointsOf(other, trump) <= points - 10,
+    );
+    return cheaper ? AWKWARD_GIFT : 0;
+  }
+  return 0;
 }
 
 /** Choix au jugement, quand la simulation n'a rien à dire. */
@@ -479,28 +582,4 @@ function best(cards: readonly Card[], score: (card: Card) => number, rng: Rng): 
     }
   }
   return ties[Math.floor(rng() * ties.length)] ?? cards[0]!;
-}
-
-// ── Rythme ──────────────────────────────────────────────────────────────────
-
-/** Temps de réflexion simulé, selon la nature de la décision, en ms. */
-const THINKING = {
-  /** Choisir l'atout engage toute la donne : on y met le temps. */
-  bid: [1600, 3000],
-  /** Poser une carte, quand il y a un choix à faire. */
-  play: [1300, 2600],
-  /** Coup forcé : il n'y a rien à décider, inutile de faire semblant. */
-  forced: [700, 1200],
-} as const;
-
-/**
- * Temps de réflexion simulé, pour que la table respire.
- *
- * Un robot qui répond au quart de seconde ne se suit plus : les cartes tombent
- * avant qu'on ait lu la précédente. Le délai n'est pas une politesse, c'est ce
- * qui rend la partie lisible.
- */
-export function thinkingDelay(rng: Rng, kind: keyof typeof THINKING = 'play'): number {
-  const [floor, ceiling] = THINKING[kind];
-  return floor + Math.floor(rng() * (ceiling - floor));
 }

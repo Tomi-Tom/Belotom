@@ -642,7 +642,7 @@ describe('§13.7 — enchères et distribution', () => {
     }
   });
 
-  it('D4 — le donneur tourne vers son voisin de droite à chaque donne', () => {
+  it('D4 — le donneur passe au joueur suivant (nextSeat) à chaque donne', () => {
     let step = passRound(passRound(newGame(1, OPTIONS, 3)));
     const donneurs: Seat[] = [step.state.deal.dealer];
     for (let i = 0; i < 3; i += 1) {

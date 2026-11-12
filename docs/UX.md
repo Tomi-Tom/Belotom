@@ -1023,6 +1023,11 @@ const oppPlay = {
 
 ### 5.5 Ramassage du pli
 
+> **Valeurs en vigueur** : `packages/engine/src/pacing.ts` (`TRICK_PHASES` : pose 300,
+> lecture 650, regroupement 450, ramassage 300 ms ; +600 ms de lecture au huitième pli pour le
+> badge « +10 de der »). Le serveur et le client lisent ces mêmes durées ; le schéma ci-dessous
+> est la spécification d'origine.
+
 ```
 t=0      4e carte posée
 t=0      la carte maîtresse reçoit un anneau --ok (160ms) + l'avatar du gagnant pulse

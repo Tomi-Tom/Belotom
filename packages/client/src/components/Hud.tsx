@@ -1,7 +1,7 @@
-import { teamOf, type GameView, type RoomView } from '@belotom/engine';
+import { suitOf, teamOf, type GameView, type RoomView } from '@belotom/engine';
 import { BoutonSon } from '@tombp/arcade';
 
-import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
+import { cardName, rankLabel, suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { progressText } from '../lib/hud-text.js';
 import { useStore } from '../lib/store.js';
 import { HelpButton } from './HelpPanel.js';
@@ -22,6 +22,36 @@ export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudP
   const myTeam = teamOf(game.seat);
   const them = (1 - myTeam) as 0 | 1;
   const taker = room.players.find((player) => player.seat === game.deal.taker);
+
+  /*
+   * La retourne est partie chez le preneur sous les yeux de tous : un joueur
+   * attentif s'en souvient, et c'est souvent elle qui décide d'une coupe. Le
+   * rappel vient de la vue (`turnUp`), pas d'un souvenir du client : il
+   * survit à une reconnexion. Un serveur plus ancien ne la transmet pas — on
+   * se tait alors.
+   */
+  const turnUp = game.deal.turnUp;
+  const turnUpHolder =
+    turnUp && turnUp.holder !== null
+      ? room.players.find((player) => player.seat === turnUp.holder)
+      : undefined;
+  const turnUpCard = turnUp && turnUpHolder ? turnUp.card : null;
+  const turnUpNote = turnUpCard && turnUpHolder && (
+    <span
+      className="max-w-[11rem] truncate text-[11px]"
+      style={{ color: 'var(--text-mid)' }}
+      title={`La retourne, ${cardName(turnUpCard)}, est chez ${turnUpHolder.name}`}
+    >
+      retourne{' '}
+      {/* Sur le verre sombre, un pique noir disparaîtrait : la carte s'écrit
+          à la craie, comme le reste de la ligne. */}
+      <b style={{ color: 'var(--text-hi)' }}>
+        {rankLabel(turnUpCard)}
+        {suitSymbol(suitOf(turnUpCard))}
+      </b>{' '}
+      → {turnUpHolder.name}
+    </span>
+  );
 
   const copyLink = async () => {
     try {
@@ -98,6 +128,11 @@ export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudP
           <span className="max-w-[8rem] truncate text-[11px]" style={{ color: 'var(--text-mid)' }}>
             pris par {taker.name}
           </span>
+        </span>
+      )}
+      {!ultraCompact && turnUpNote && (
+        <span className="flex self-stretch items-center border-l pl-2.5" style={{ borderColor: 'var(--border-strong)' }}>
+          {turnUpNote}
         </span>
       )}
     </div>
@@ -185,6 +220,7 @@ export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudP
           · {taker.name}
         </span>
       </span>
+      {turnUpNote && <span className="flex min-w-0 items-center gap-1.5"> · {turnUpNote}</span>}
     </span>
   );
 

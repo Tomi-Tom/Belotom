@@ -2,9 +2,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import type { Seat } from '@belotom/engine';
+import { BID_BUBBLE_MS, type Seat } from '@belotom/engine';
 
-import { BUBBLE_MS, SPRING, Z } from '../anim/tokens.js';
+import { SPRING, Z } from '../anim/tokens.js';
 import { suitColor, suitSymbol } from '../lib/cards.js';
 import { useStore, type Announcement } from '../lib/store.js';
 
@@ -13,7 +13,7 @@ import { useStore, type Announcement } from '../lib/store.js';
  * donne ».
  *
  * Une bulle naît près de l'avatar, du côté du tapis, et s'efface après
- * `BUBBLE_MS`. Elle vit dans un portail au calque des bulles : au-dessus du
+ * `BID_BUBBLE_MS`. Elle vit dans un portail au calque des bulles : au-dessus du
  * panneau d'enchères qui, sur téléphone, recouvre les sièges.
  */
 export function SeatBubbles() {
@@ -74,7 +74,7 @@ function Bubble({ bubble }: { bubble: Announcement }) {
   // Une minuterie par bulle, armée à sa naissance et jamais réarmée par un
   // autre rendu (le défaut B6 de l'audit des règles, ici évité d'emblée).
   useEffect(() => {
-    const timer = setTimeout(() => dismiss(bubble.id), BUBBLE_MS);
+    const timer = setTimeout(() => dismiss(bubble.id), BID_BUBBLE_MS);
     return () => clearTimeout(timer);
   }, [bubble.id, dismiss]);
   const [place, setPlace] = useState<ReturnType<typeof bubblePlacement> | null>(null);

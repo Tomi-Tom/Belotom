@@ -1,9 +1,9 @@
 import { useReducedMotion } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 
-import type { Seat } from '@belotom/engine';
+import { TRICK_PHASES, type Seat } from '@belotom/engine';
 
-import { CRY, TRICK_BEATS, Z } from '../anim/tokens.js';
+import { CRY, Z } from '../anim/tokens.js';
 import { placeBox, type BeloteBeat, type Box, type Point, type Sticker } from '../lib/cries.js';
 import { useStore } from '../lib/store.js';
 import { Card } from './Card.js';
@@ -320,7 +320,7 @@ const STICKER_TIMING: Record<Sticker['kind'], { start: number; life: number }> =
   coupe: { start: CRY.delay, life: CRY.coupe },
   surcoupe: { start: CRY.delay, life: CRY.coupe },
   // Le dernier pli se pose, puis se lit : l'étiquette arrive avec la lecture.
-  'dix-de-der': { start: TRICK_BEATS.land, life: CRY.dixDeDer },
+  'dix-de-der': { start: TRICK_PHASES.land, life: CRY.dixDeDer },
   capot: { start: CRY.capotDelay, life: CRY.capot },
 };
 

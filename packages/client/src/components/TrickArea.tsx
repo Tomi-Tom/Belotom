@@ -145,6 +145,9 @@ export function TrickArea({
         )}
       </AnimatePresence>
 
+      {/* Le dix de der ne se dit plus ici : c'est l'étiquette « Dix de der »
+          posée près du gagnant (`TableCries`), pendant la même lecture. */}
+
       {/* Pas d'`AnimatePresence` ici : quand le pli est ramassé, les cartes
           doivent quitter le tapis dans le rendu même où elles apparaissent
           dans l'encart « dernier pli », pour que leur départ y soit trouvé et
