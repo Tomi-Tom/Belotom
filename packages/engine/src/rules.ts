@@ -21,7 +21,17 @@ export function partnerOf(seat: Seat): Seat {
   return ((seat + 2) % 4) as Seat;
 }
 
-/** Le jeu tourne dans le sens anti-horaire : le siège n + 1 est le voisin de droite. */
+/**
+ * Siège suivant dans l'ordre de jeu : la parole, le service et le jeu
+ * enchaînent 0 → 1 → 2 → 3.
+ *
+ * Le moteur ignore l'écran. C'est le client (`lib/layout.ts`) qui place les
+ * sièges : le siège n + 1 y apparaît **à gauche** du siège n, la table tourne
+ * donc dans le sens des aiguilles d'une montre (décision D1 de
+ * `docs/RULES.md`). La règle FFB et l'usage des clubs sont anti-horaires (le
+ * voisin de droite joue après soi) : le choix entre les deux est ouvert, et ne
+ * toucherait que l'affichage.
+ */
 export function nextSeat(seat: Seat): Seat {
   return ((seat + 1) % 4) as Seat;
 }

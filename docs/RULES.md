@@ -100,6 +100,11 @@ const teamOf     = (s: Seat) => (s % 2) as 0 | 1;
 > **Note de modélisation.** Comme le sens de jeu est anti-horaire, `nextSeat` correspond au **voisin de droite**.
 > Le rendu graphique doit disposer les sièges de sorte que `P0 → P1 → P2 → P3` tourne bien dans le sens
 > anti-horaire à l'écran, sinon la table paraîtra jouer « à l'envers » aux joueurs français.
+>
+> **Implémentation actuelle (D1).** Le client place `P1` à la **gauche** de `P0` : la table tourne dans le
+> sens horaire à l'écran. Partout où ce document dit « à droite du donneur », lire « le suivant du
+> donneur dans l'ordre de jeu » (`nextSeat`), qui apparaît à sa gauche. Le retour à l'anti-horaire est une
+> question ouverte ; il ne toucherait que le placement à l'écran (`packages/client/src/lib/layout.ts`).
 
 ---
 
