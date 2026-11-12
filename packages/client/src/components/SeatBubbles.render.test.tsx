@@ -1,9 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { RoomView } from '@belotom/engine';
+import { BID_BUBBLE_MS, type RoomView } from '@belotom/engine';
 
-import { BUBBLE_MS } from '../anim/tokens.js';
 import { describe as decrire, useStore } from '../lib/store.js';
 import { bubblePlacement, SeatBubbles } from './SeatBubbles.js';
 
@@ -41,7 +40,7 @@ describe('enchères dites à voix haute', () => {
     });
     render(<SeatBubbles />);
     expect(screen.getByText('Passe')).toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(BUBBLE_MS + 10));
+    act(() => vi.advanceTimersByTime(BID_BUBBLE_MS + 10));
     expect(useStore.getState().announcements).toEqual([]);
   });
 
