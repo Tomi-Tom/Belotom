@@ -187,7 +187,9 @@ export function SeatPanel({
             Prendre cette place
           </button>
         ) : (
-          <span className="text-[11px] font-semibold" style={{ color: 'var(--text-lo)' }}>
+          // `--text-lo` sur le feutre clair faisait 1,9:1 : illisible. Même
+          // palette, un cran plus clair.
+          <span className="text-[11px] font-semibold" style={{ color: 'var(--text-mid)' }}>
             robot
           </span>
         ))}

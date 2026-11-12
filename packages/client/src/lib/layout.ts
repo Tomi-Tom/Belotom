@@ -201,7 +201,9 @@ export function pick(width: number, height: number): Metrics {
     fanSpread: fitSpread(width, hand, step),
     trick,
     back: Math.round(trick * 0.62),
-    mini: Math.round(trick * 0.54),
+    // L'index d'une carte fait 0,235 de sa largeur : sous 47 px, il passait
+    // sous les 11 px et cœur et carreau se confondaient.
+    mini: Math.max(47, Math.round(trick * 0.54)),
     compact: true,
     ultraCompact: width < 360,
     short: height < 560,

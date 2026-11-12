@@ -106,7 +106,7 @@ export function BiddingPanel({
       // dans la hauteur restante — paysage de téléphone, gros texte système —
       // elle défile dans son propre cadre plutôt que de laisser « Passer »
       // hors de l'écran, invisible et introuvable.
-      className={`glass flex max-h-full items-center overflow-y-auto rounded-3xl ${
+      className={`glass flex max-h-full max-w-full items-center overflow-y-auto rounded-3xl ${
         compact ? 'flex-col gap-2.5 px-4 py-3.5' : 'gap-6 px-7 py-5'
       }`}
       style={{ boxShadow: '0 0 0 1px var(--gold), 0 30px 70px -24px rgb(0 0 0 / 0.75)' }}
