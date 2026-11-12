@@ -7,7 +7,8 @@ describe('<Home>', () => {
   it('propose 501 points par défaut, pas 1000', () => {
     render(<Home initialCode="" />);
     const selected = screen.getByRole('button', { name: '501' });
-    expect(selected).toHaveStyle({ background: 'var(--gold)' });
+    expect(selected).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '1000' })).toHaveAttribute('aria-pressed', 'false');
   });
   /*
    * `<Field>` rend un `<label>`. C'est juste au-dessus d'un champ unique, et

@@ -51,88 +51,94 @@ export function Home({ initialCode }: { initialCode: string }) {
   };
 
   return (
-    <div className="felt relative grid min-h-full place-items-center overflow-hidden p-5">
+    <div className="felt relative min-h-full overflow-auto">
       {/* L'autre moitié du geste : le hub écrase le tube en un point, la table
           le rouvre. Même durée, même courbe — c'est le paquet qui les tient. */}
       <Rideau sens="ouverture" />
       {depart && <Rideau sens="fermeture" />}
+      {/*
+        Le dos de boîte du Bistrot : la plaque émaillée du café, et le menu du
+        soir écrit à la craie sur l'ardoise — c'est là qu'on s'inscrit. Le
+        paquet attend sur le tapis, à droite.
+      */}
       <motion.main
         initial={{ y: 18, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 220, damping: 24 }}
-        className="glass relative w-[min(26rem,100%)] rounded-3xl p-7"
+        className="accueil"
         style={{ zIndex: Z.hud }}
       >
-        <LienArcade
-          id="TBP-001"
-          className="absolute right-5 top-5"
-          surDepart={() => setDepart(true)}
-        />
-
-        <h1 className="text-4xl font-bold tracking-tight">
-          Belo<span style={{ color: 'var(--gold)' }}>tom</span>
-        </h1>
-        {/* Le pitch retenu pour l'identité de la table (« la dernière table,
-            après la fermeture »). Il remplace une phrase générique qui aurait
-            pu décrire n'importe quelle belote. Le catalogue du paquet
-            (`fiche('TBP-001').blurb`) porte encore l'ancien texte du hub :
-            c'est à Tom de le corriger à la source, le jour où il publie. */}
-        <p className="mt-1 text-sm" style={{ color: 'var(--text-mid)' }}>
-          Le café a fermé. Une table reste, sous la suspension : quatre habitués
-          finissent leur partie.
-        </p>
-
-        <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
-          <Field label="Votre pseudo">
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              maxLength={16}
-              autoFocus
-              placeholder="Jean-Mi"
-              /* `text-base` et pas `text-sm` : sous seize pixels, Safari iOS
-                 zoome sur le champ à la mise au point et n'en revient pas. */
-              className="w-full rounded-xl px-3 py-2.5 text-base outline-none"
-              style={{ background: 'var(--color-surface-2)' }}
-            />
-          </Field>
-
-          <div className="flex gap-1 rounded-xl p-1" style={{ background: 'var(--color-surface-1)' }}>
-            <Tab active={mode === 'create'} onClick={() => setMode('create')}>
-              Créer une table
-            </Tab>
-            <Tab active={mode === 'join'} onClick={() => setMode('join')}>
-              Rejoindre
-            </Tab>
+        <div>
+          <div className="plaque-emaillee">
+            <h1 className="plaque-emaillee__titre">Belotom</h1>
+            <span className="plaque-emaillee__sous-titre">La belote à quatre, sur la table du fond.</span>
           </div>
 
-          {mode === 'join' ? (
-            <Field label="Code de la table">
+          <form onSubmit={submit} className="menu-ardoise craie flex flex-col gap-3">
+            <div>
+              <p className="menu-ardoise__jour">Ce soir, belote</p>
+              {/* Le pitch du jeu, comme la fiche du hub. */}
+              <p className="menu-ardoise__plat">Quatre habitués finissent leur partie.</p>
+            </div>
+            <Field label="Votre pseudo">
               <input
-                value={code}
-                onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 4))}
-                placeholder="ABCD"
-                className="tnum w-full rounded-xl px-3 py-2.5 text-center text-2xl font-bold tracking-[0.35em] outline-none"
-                style={{ background: 'var(--color-surface-2)' }}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={16}
+                autoFocus
+                placeholder="Jeannot"
+                autoComplete="nickname"
+                className="w-full outline-none"
               />
             </Field>
-          ) : (
-            <OptionsEditor options={options} onChange={setOptions} />
-          )}
 
-          <button
-            type="submit"
-            disabled={!canSubmit}
-            className="rounded-2xl px-4 py-3 text-sm font-bold text-black transition hover:brightness-110 disabled:opacity-45"
-            style={{ background: 'var(--gold)' }}
-          >
-            {mode === 'create' ? 'Créer la table' : 'Rejoindre la table'}
-          </button>
-        </form>
+            <div className="onglets-craie flex">
+              <Tab active={mode === 'create'} onClick={() => setMode('create')}>
+                Ouvrir une table
+              </Tab>
+              <Tab active={mode === 'join'} onClick={() => setMode('join')}>
+                Rejoindre une table
+              </Tab>
+            </div>
 
-        {/* Le nom de l'auteur se lit à l'entrée, avant la partie : au milieu
-            d'une donne, personne ne le cherche. */}
-        <Signature className="mt-6 text-center" />
+            {mode === 'join' ? (
+              <Field label="Code de la table">
+                <input
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 4))}
+                  placeholder="ABCD"
+                  className="tnum w-full text-center tracking-[0.35em] outline-none"
+                />
+              </Field>
+            ) : (
+              <OptionsEditor options={options} onChange={setOptions} />
+            )}
+
+            <button type="submit" disabled={!canSubmit} className="bouton-ocre">
+              {mode === 'create' ? 'Créer la table' : 'Rejoindre la table'}
+            </button>
+          </form>
+
+          <div className="accueil__lien flex items-center gap-4">
+            <LienArcade id="TBP-001" surDepart={() => setDepart(true)} />
+            {/* Le nom de l'auteur se lit à l'entrée, avant la partie : au
+                milieu d'une donne, personne ne le cherche. */}
+            <Signature />
+          </div>
+        </div>
+
+        <div className="accueil__paquet" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <img
+              key={i}
+              src="/cards/bistrot/back.svg"
+              alt=""
+              style={{ transform: `translate(${i * 1.2}px, ${-i * 1.6}px) rotate(${-4 + i * 0.8}deg)` }}
+            />
+          ))}
+          <img src="/cards/bistrot/KH.svg" alt="" style={{ transform: 'translate(120px, -30px) rotate(14deg)' }} />
+          <img src="/cards/bistrot/QH.svg" alt="" style={{ transform: 'translate(150px, 20px) rotate(24deg)' }} />
+        </div>
       </motion.main>
     </div>
   );
@@ -159,7 +165,8 @@ export function OptionsEditor({
               onClick={() => onChange({ ...options, targetScore: score })}
               /* Quatre choix serrés sur une ligne : la hauteur est le seul
                  degré de liberté qui reste pour atteindre le plancher du pouce. */
-              className="tnum min-h-11 rounded-xl py-2 text-sm font-bold transition disabled:opacity-50"
+              aria-pressed={options.targetScore === score}
+              className="choix-craie tnum min-h-11 rounded-xl py-2 text-sm font-bold transition disabled:opacity-50"
               style={
                 options.targetScore === score
                   ? { background: 'var(--gold)', color: '#000' }
@@ -173,7 +180,7 @@ export function OptionsEditor({
       </Groupe>
 
       <label
-        className="flex cursor-pointer items-start gap-3 rounded-xl p-3"
+        className="option-craie flex cursor-pointer items-start gap-3 rounded-xl p-3"
         style={{ background: 'var(--color-surface-2)', opacity: disabled ? 0.6 : 1 }}
       >
         <input
@@ -249,6 +256,7 @@ function Tab({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className="min-h-11 flex-1 rounded-lg py-2 text-xs font-bold transition"
       style={active ? { background: 'var(--color-surface-3)' } : { color: 'var(--text-lo)' }}
     >
