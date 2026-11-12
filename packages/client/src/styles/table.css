@@ -63,7 +63,7 @@
     .rotate-note {
       position: fixed;
       inset: 0;
-      z-index: 300;
+      z-index: var(--z-rotate);
       display: grid;
       place-items: center;
       padding: 1.5rem;
@@ -225,7 +225,9 @@
     content: '';
     position: absolute;
     inset: 0;
-    z-index: 1;
+    /* Imprimé sur le feutre, juste au-dessus de lui : tout ce qui est posé
+       sur la table passe devant. */
+    z-index: calc(var(--z-table) + 1);
     pointer-events: none;
     box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gold) 55%, transparent);
     animation: felt-turn-breathe 2.4s ease-in-out infinite;
@@ -402,13 +404,13 @@
     position: fixed;
     inset: 0;
     /*
-     * Au-dessus de tout, y compris de la modale d'enchères (z-90) et des
+     * Au-dessus de tout, y compris du panneau d'enchères et des
      * annonces. C'est une consultation, pas une étape du jeu : on l'ouvre
      * précisément quand une décision est posée devant soi et qu'on ne sait plus
      * ce que vaut un neuf d'atout. Une aide qui passe sous la question à
      * laquelle elle répond ne sert à rien.
      */
-    z-index: 200;
+    z-index: var(--z-help);
     display: grid;
     place-items: center;
     padding: 1rem;

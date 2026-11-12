@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { DECK, type SyncPayload } from '@belotom/engine';
 
+import { Z } from './anim/tokens.js';
 import { Announcements, Notices, Spotlights } from './components/Overlays.js';
 import { joinRoom } from './lib/actions.js';
 import { preloadDeck } from './lib/cards.js';
@@ -167,8 +168,8 @@ export function App() {
       {!connected && (
         <div
           role="status"
-          className="safe-top absolute inset-x-0 top-0 z-110 pb-1.5 text-center text-xs font-semibold"
-          style={{ background: 'var(--color-error)', color: '#fff' }}
+          className="safe-top absolute inset-x-0 top-0 pb-1.5 text-center text-xs font-semibold"
+          style={{ background: 'var(--color-error)', color: '#fff', zIndex: Z.system }}
         >
           Connexion perdue — tentative de reconnexion…
         </div>

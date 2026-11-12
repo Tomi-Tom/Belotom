@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 
 import { suitOf, type PlayedCard, type Seat, type Suit } from '@belotom/engine';
 
-import { SPRING } from '../anim/tokens.js';
+import { SPRING, Z, zTrickCard } from '../anim/tokens.js';
 import { ramasse } from '../audio/bruitages.js';
 import { suitLabel, suitSymbol } from '../lib/cards.js';
 import { clampBoxSize, positionOf, type Position } from '../lib/layout.js';
@@ -79,7 +79,7 @@ export function TrickArea({
       {/* Le centre du tapis reste vide entre deux cartes : on y pose l'enseigne
           d'atout en filigrane. Elle occupe l'espace et rappelle en permanence
           la couleur du contrat, sans rien ajouter à lire. */}
-      <div className="pointer-events-none absolute inset-0 grid place-items-center" style={{ zIndex: 0 }}>
+      <div className="pointer-events-none absolute inset-0 grid place-items-center" style={{ zIndex: Z.table }}>
         <div
           className="rounded-full"
           style={{
@@ -109,7 +109,7 @@ export function TrickArea({
 
       <AnimatePresence>
         {winner !== null && (
-          <Centered key="gain" z={60}>
+          <Centered key="gain" z={zTrickCard(4)}>
             {/* Les points quittent le tapis dans la direction du gagnant :
                 on voit où va le pli avant même qu'il ne soit ramassé. */}
             <motion.span
@@ -140,7 +140,7 @@ export function TrickArea({
         const offset = offsetFor(position);
         const isWinner = winner !== null && played.seat === winner;
         return (
-          <Centered key={played.card} z={40 + index}>
+          <Centered key={played.card} z={zTrickCard(index)}>
             <motion.div
               layoutId={`${dealKey}:${played.card}`}
               // Une carte adverse n'a pas d'origine partagée : on la fait
