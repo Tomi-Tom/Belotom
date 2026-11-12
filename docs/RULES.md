@@ -14,7 +14,7 @@
 
 | Notation | Signification |
 |---|---|
-| `P0, P1, P2, P3` | Les 4 sièges, **dans l'ordre de jeu** (anti-horaire). `P1` est le voisin **de droite** de `P0`. |
+| `P0, P1, P2, P3` | Les 4 sièges, **dans l'ordre de jeu** (sens horaire, D1). `P1` est le voisin **de gauche** de `P0`. |
 | Équipes | `{P0, P2}` contre `{P1, P3}` (les partenaires se font face). |
 | Donneur | Par convention dans les exemples : `P3`. Donc le **premier à parler et le premier à entamer est `P0`**. |
 | Couleurs | `♠` pique, `♥` cœur, `♦` carreau, `♣` trèfle |
@@ -28,18 +28,18 @@
 
 | # | Sujet | **Règle retenue** | Justification courte |
 |---|---|---|---|
-| D1 | Sens du jeu | **Horaire** à l'écran (voir la note ci-dessous ; la spec d'origine retenait l'anti-horaire) | Règlement FFB §3.4 / §5.1 ; Pagat « the direction of deal, bidding and play is anti-clockwise ». Le sens horaire est une variante répandue mais non officielle. |
+| D1 | Sens du jeu | **Horaire** : c'est le joueur de **gauche** qui joue après soi. **Choix assumé**, contraire à la règle FFB (voir la note ci-dessous) | Règlement FFB §3.4 / §5.1 et Pagat (« the direction of deal, bidding and play is anti-clockwise ») : le sens officiel est **anti-horaire**. Le sens horaire est une variante répandue mais non officielle, retenue ici par choix. |
 | D2 | Mélange | **Obligatoire** avant chaque donne (RNG cryptographique côté serveur) | FFB §3.2 : le mélange est OBLIGATOIRE (lutte anti-triche). La tradition « on ne bat pas les cartes » est explicitement abandonnée. |
 | D3 | Coupe | Effectuée par le joueur **à gauche du donneur**, min. 3 cartes de chaque côté | FFB §3.3. En ligne : purement cosmétique, à simuler ou omettre. |
-| D4 | Rotation du donneur | Le donneur suivant est le joueur **à la droite** du donneur actuel | FFB §4.2 / regles-du-jeu.net. Cohérent avec le sens anti-horaire. |
+| D4 | Rotation du donneur | Le donneur suivant est le joueur **à la gauche** du donneur actuel (le suivant dans l'ordre de jeu) | FFB §4.2 / regles-du-jeu.net (à droite chez eux, sens anti-horaire) ; transposé au sens horaire (D1). |
 | D5 | Séquence de distribution | 5 cartes chacun en **3+2 ou 2+3** (paramètre figé à **3 puis 2**), puis retourne posée face visible sur le talon | FFB §3.4 (les deux ordres sont légaux ; on en fige un pour le déterminisme). |
-| D6 | Complément après la prise | Le **preneur reçoit la retourne + 2 cartes**, les **3 autres joueurs 3 cartes**, distribution en commençant par le joueur à droite du donneur | FFB §3.5. Chacun a alors 8 cartes et le talon est **entièrement épuisé** (4 × 8 = 32). |
-| D7 | Qui parle en premier | Le joueur **à droite du donneur** (`P0`) | FFB §4.1 |
-| D8 | Qui entame le 1er pli | Le joueur **à droite du donneur** (`P0`), **quel que soit le preneur** | FFB §5.1. Piège d'implémentation classique : ce n'est **pas** le preneur. |
+| D6 | Complément après la prise | Le **preneur reçoit la retourne + 2 cartes**, les **3 autres joueurs 3 cartes**, distribution en commençant par le joueur à gauche du donneur | FFB §3.5. Chacun a alors 8 cartes et le talon est **entièrement épuisé** (4 × 8 = 32). |
+| D7 | Qui parle en premier | Le joueur **à gauche du donneur** (`P0`), le suivant dans l'ordre de jeu | FFB §4.1 (à droite, sens anti-horaire), transposé (D1) |
+| D8 | Qui entame le 1er pli | Le joueur **à gauche du donneur** (`P0`), **quel que soit le preneur** | FFB §5.1. Piège d'implémentation classique : ce n'est **pas** le preneur. |
 | D9 | 1er tour d'enchères | Prise possible **uniquement à la couleur de la retourne** ; pas de surenchère, la première prise clôt les enchères | FFB §4.1 |
 | D10 | 2e tour d'enchères | Prise à **n'importe quelle couleur SAUF celle de la retourne** | FFB §4.2 ; belote.cafe ; bordeauxgames. Variante minoritaire : autoriser la retourne au 2e tour → **rejetée**. |
 | D11 | La retourne au 2e tour | Le preneur **ramasse toujours la retourne**, y compris au 2e tour, **même si elle n'est pas de la couleur d'atout** | FFB §3.5 ; Pagat : « the taker is given the turn-up card (whether it is a trump or not) ». |
-| D12 | Tout le monde passe 2 fois | **Donne annulée**, aucun point marqué, redistribution par le joueur **à droite du donneur** | FFB §4.2 |
+| D12 | Tout le monde passe 2 fois | **Donne annulée**, aucun point marqué, redistribution par le joueur **à gauche du donneur** | FFB §4.2 |
 | D13 | Ordre/valeurs atout | `V(20) > 9(14) > A(11) > 10(10) > R(4) > D(3) > 8(0) > 7(0)` = 62 pts | FFB §6 — **confirmé** |
 | D14 | Ordre/valeurs hors atout | `A(11) > 10(10) > R(4) > D(3) > V(2) > 9(0) > 8(0) > 7(0)` = 30 pts | FFB §6 — **confirmé** |
 | D15 | Total des points | 62 + 3×30 = **152** en cartes, **+10 de der = 162** ; **252** en cas de capot (10 de der → 100) | FFB §9 — **confirmé** |
@@ -73,11 +73,14 @@
 
 ---
 
-> **Écart assumé (D1).** Le commanditaire a demandé un tour de table dans le sens
-> des aiguilles d'une montre. C'est une convention d'affichage et non une règle :
-> le moteur enchaîne les sièges `0 → 1 → 2 → 3` dans tous les cas, et seul le
-> placement des joueurs à l'écran décide du sens perçu. Toutes les autres règles
-> de ce document sont inchangées.
+> **Écart assumé (D1).** Belotom tourne dans le **sens des aiguilles d'une montre** :
+> après vous, c'est le joueur de **gauche** qui parle, distribue et joue. C'est un
+> **choix assumé** de Tom (confirmé le 12 nov. 2026), **contraire à la règle FFB**
+> et à l'usage des clubs, qui sont anti-horaires (le voisin de droite joue après
+> soi). Le moteur enchaîne les sièges `0 → 1 → 2 → 3` ; le client place le siège
+> suivant à gauche (`packages/client/src/lib/layout.ts`). Les références FFB citées
+> dans ce document disent « à droite » : chez Belotom, lire « à gauche ». Toutes
+> les autres règles sont inchangées.
 
 ## 2. Matériel, sièges et vocabulaire
 
@@ -91,34 +94,30 @@
 type Suit = '♠' | '♥' | '♦' | '♣';
 type Rank = '7' | '8' | '9' | '10' | 'V' | 'D' | 'R' | 'A';
 type Card = { suit: Suit; rank: Rank };
-type Seat = 0 | 1 | 2 | 3;           // ordre de jeu anti-horaire
+type Seat = 0 | 1 | 2 | 3;           // ordre de jeu, sens horaire (D1)
 const partnerOf  = (s: Seat) => ((s + 2) % 4) as Seat;
-const nextSeat   = (s: Seat) => ((s + 1) % 4) as Seat;  // le voisin de DROITE
+const nextSeat   = (s: Seat) => ((s + 1) % 4) as Seat;  // le voisin de GAUCHE
 const teamOf     = (s: Seat) => (s % 2) as 0 | 1;
 ```
 
-> **Note de modélisation.** Comme le sens de jeu est anti-horaire, `nextSeat` correspond au **voisin de droite**.
-> Le rendu graphique doit disposer les sièges de sorte que `P0 → P1 → P2 → P3` tourne bien dans le sens
-> anti-horaire à l'écran, sinon la table paraîtra jouer « à l'envers » aux joueurs français.
->
-> **Implémentation actuelle (D1).** Le client place `P1` à la **gauche** de `P0` : la table tourne dans le
-> sens horaire à l'écran. Partout où ce document dit « à droite du donneur », lire « le suivant du
-> donneur dans l'ordre de jeu » (`nextSeat`), qui apparaît à sa gauche. Le retour à l'anti-horaire est une
-> question ouverte ; il ne toucherait que le placement à l'écran (`packages/client/src/lib/layout.ts`).
+> **Note de modélisation.** Le sens de jeu étant horaire (D1), `nextSeat` correspond au **voisin de gauche**.
+> Le rendu graphique dispose les sièges de sorte que `P0 → P1 → P2 → P3` tourne dans le sens des aiguilles
+> d'une montre (`packages/client/src/lib/layout.ts`). Les joueurs habitués au sens officiel anti-horaire
+> verront la table tourner « à l'envers » : c'est le prix, accepté, de ce choix.
 
 ---
 
 ## 3. Distribution
 
 ### 3.1 Désignation du premier donneur
-Tirage au sort. (En ligne : `random`.) Ensuite, à chaque donne, le donneur devient **le joueur à sa droite** (D4).
+Tirage au sort. (En ligne : `random`.) Ensuite, à chaque donne, le donneur devient **le joueur à sa gauche** (D4).
 
 ### 3.2 Mélange et coupe
 1. Mélange **obligatoire** (D2).
 2. Coupe par le joueur **à gauche du donneur**, chaque paquet ≥ 3 cartes (D3). Purement décoratif en ligne.
 
 ### 3.3 Première partie de la distribution
-Le donneur distribue **5 cartes à chacun**, **anti-horaire en commençant par son voisin de droite**, en deux paquets :
+Le donneur distribue **5 cartes à chacun**, **dans le sens horaire en commençant par son voisin de gauche**, en deux paquets :
 **3 puis 2** (variante légale : 2 puis 3 — figée à *3 puis 2* pour le déterminisme).
 
 Puis il pose le talon (12 cartes) face cachée et **retourne la carte du dessus** : c'est **la retourne**.
@@ -130,7 +129,7 @@ Puis il pose le talon (12 cartes) face cachée et **retourne la carte du dessus*
 ### 3.4 Deuxième partie de la distribution (après la prise)
 Dès qu'un joueur prend (1er **ou** 2e tour) :
 1. Le donneur donne **la retourne au preneur** (D11).
-2. Puis, **anti-horaire en commençant par le joueur à droite du donneur** (`P0`, pas le preneur) :
+2. Puis, **dans le sens horaire en commençant par le joueur à gauche du donneur** (`P0`, pas le preneur) :
    - **3 cartes** à chaque joueur non-preneur,
    - **2 cartes** au preneur.
 
@@ -167,7 +166,7 @@ Le preneur **ramasse quand même la retourne** (D11), même hors atout : elle fa
 
 ### 4.3 Tout le monde passe deux fois
 La donne est **annulée** (« donne blanche ») : aucun point n'est marqué, aucune donne n'est décomptée
-(si la partie est limitée en nombre de donnes). Le **joueur à droite du donneur devient le nouveau donneur**
+(si la partie est limitée en nombre de donnes). Le **joueur à gauche du donneur devient le nouveau donneur**
 et redistribue (D12).
 
 ### 4.4 Le contrat
@@ -248,9 +247,9 @@ const SEQ_ORDER: Rank[] = ['7','8','9','10','V','D','R','A'];     // ordre des A
 ## 6. Le jeu de la carte — obligations (le cœur du sujet)
 
 ### 6.1 Déroulement
-- `P0` (joueur à droite du donneur) **entame le 1er pli** — **jamais le preneur** (D8).
+- `P0` (joueur à gauche du donneur) **entame le 1er pli** — **jamais le preneur** (D8).
 - La couleur de la carte d'entame est la **couleur demandée**.
-- Les 3 autres jouent chacun leur tour, **anti-horaire**.
+- Les 3 autres jouent chacun leur tour, **dans le sens horaire** (D1).
 - Le pli est remporté par **le plus fort atout joué**, à défaut par **la plus forte carte de la couleur demandée**.
   Une carte d'une autre couleur (défausse) **ne peut jamais remporter un pli**.
 - Le gagnant du pli **entame le suivant**.
@@ -589,7 +588,7 @@ L'atout est alors **imposé** : c'est la couleur du Valet retourné.
 | Point | Règle |
 |---|---|
 | Déclencheur | `retourne.rank === 'V'` **et** `options.forcedJack === true` |
-| Qui est forcé | **Le premier joueur à parler**, c'est-à-dire le **joueur à droite du donneur** (`P0`) — **pas** le donneur |
+| Qui est forcé | **Le premier joueur à parler**, c'est-à-dire le **joueur à gauche du donneur** (`P0`) — **pas** le donneur |
 | Quand | Au **premier tour** uniquement |
 | Couleur d'atout | **Imposée** = couleur de la retourne. `P0` **ne choisit pas** la couleur |
 | Action utilisateur | **Aucune** : le serveur applique la prise. L'UI affiche « Valet forcé — Nord prend à ♥ ». Ne **jamais** afficher un bouton « passer » qui serait refusé |
@@ -993,7 +992,7 @@ function isGameOver(
 | **T54** | Retourne `♦R`. `P0` prend au 1er tour. | `T = ♦`. Mains : `P0` = 5 + `♦R` + 2 = **8** ; `P1/P2/P3` = 5 + 3 = **8**. Talon vide. |
 | **T55** | Retourne `♦R`. Tous passent au 1er tour ; `P2` prend `♥` au 2e tour. | `T = ♥`. **`P2` reçoit quand même le `♦R`** (D11) et n'en a plus que 2 autres à recevoir. |
 | **T56** | Retourne `♦R`. 2e tour : `P1` tente de prendre à `♦`. | **Coup illégal** — la couleur de la retourne est interdite au 2e tour (D10). |
-| **T57** | Retourne `♦R`. Les 4 joueurs passent deux fois. Donneur = `P3`. | Donne **annulée**, 0 point marqué, nouveau donneur = **`P0`** (voisin de droite de `P3`) (D12). |
+| **T57** | Retourne `♦R`. Les 4 joueurs passent deux fois. Donneur = `P3`. | Donne **annulée**, 0 point marqué, nouveau donneur = **`P0`** (voisin de gauche de `P3`) (D12). |
 | **T58** | Donneur = `P3`, preneur = `P2`. | **`P0` entame le 1er pli** (D8), pas `P2`. |
 | **T59** | `forcedJack = true`, retourne = `♣V`, donneur = `P3`. | `P0` **prend d'office** à `♣`. Aucune parole n'est demandée aux 4 joueurs. Pas de 2e tour. `P0` reçoit `♣V` + 2 cartes. |
 | **T60** | `forcedJack = false`, retourne = `♣V`. | Enchères **normales** : `P0` peut passer. |
@@ -1042,9 +1041,9 @@ Les tests de conformité de ces options (T14, T32…) sont présents mais **igno
 3. **`trickWinner` doit accepter les plis partiels** (1 à 3 cartes) : c'est la brique de `partnerIsMaster`.
 4. **Le seuil de réussite est `P > D`**, jamais `P >= 82`.
 5. **Trois ordres de rangs** coexistent (`TRUMP_ORDER`, `PLAIN_ORDER`, `SEQ_ORDER`) : les typer distinctement.
-6. **L'entameur du 1er pli est le joueur à droite du donneur**, pas le preneur.
+6. **L'entameur du 1er pli est le joueur à gauche du donneur** (le suivant dans l'ordre de jeu), pas le preneur.
 7. **La retourne va toujours au preneur**, même au 2e tour, même hors atout.
-8. **Le sens anti-horaire** doit être cohérent entre logique, animation et positions à l'écran.
+8. **Le sens horaire** (D1) doit être cohérent entre logique, animation et positions à l'écran.
 9. **Valider tous les coups côté serveur** avec `legalMoves` : ne jamais faire confiance au client.
 10. **Persister `RuleOptions` avec la partie** pour garantir la reproductibilité des replays.
 
@@ -1087,7 +1086,7 @@ Les tests de conformité de ces options (T14, T32…) sont présents mais **igno
 ### Divergences constatées entre sources (toutes tranchées ci-dessus)
 | Sujet | FFB (retenu) | Sources divergentes |
 |---|---|---|
-| Sens du jeu | Anti-horaire | helaine.org, jeu-belote.fr : horaire |
+| Sens du jeu | Anti-horaire (**non retenu** : Belotom tourne dans le sens horaire, D1) | helaine.org, jeu-belote.fr : horaire |
 | Sous-coupe | Obligatoire | shua.fr, Wikipédia FR, jeu-belote.fr : libre |
 | Monter sur le partenaire à l'atout | Obligatoire | résumé FFB §VI-5, belotejeu.fr : non obligatoire |
 | Égalité de totaux | Litige | Pagat : certains donnent la donne au preneur, d'autres la chutent |
