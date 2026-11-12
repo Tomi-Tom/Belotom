@@ -160,16 +160,46 @@ export function Hud({ room, game, compact, ultraCompact, onLeave, onAway }: HudP
     </div>
   );
 
+  /*
+   * L'atout, en ligne et jamais tronqué. Sur téléphone, la première rangée
+   * appartient aux commandes (quatre cibles de 44 px) : coincé entre elles,
+   * le contrat tombait à « C… / pr… ». Il descend sur la rangée de
+   * l'avancement, où il a toute la largeur : tuile, couleur, preneur.
+   */
+  const contractLine = taker && game.deal.trump && (
+    <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+      <span
+        className="grid size-6 place-items-center rounded-md bg-white text-base leading-none"
+        style={{ color: suitColor(game.deal.trump, theme) }}
+        aria-hidden
+      >
+        {suitSymbol(game.deal.trump)}
+      </span>
+      <span className="sr-only">
+        Atout {suitLabel(game.deal.trump)}, pris par {taker.name}
+      </span>
+      <span className="text-[12px] font-bold" aria-hidden>
+        <span style={{ color: 'var(--gold)' }}>Atout</span> {suitLabel(game.deal.trump)}
+        <span className="font-semibold" style={{ color: 'var(--text-mid)' }}>
+          {' '}
+          · {taker.name}
+        </span>
+      </span>
+    </span>
+  );
+
   // En petit écran, tout tenir sur une ligne écrase les libellés : on empile.
   if (compact) {
     return (
       <header className="safe-top safe-x flex flex-col gap-1.5 pb-0.5">
         <div className="flex items-center justify-between gap-2">
           {tableButton}
-          {contract}
           {buttons}
         </div>
-        {progress}
+        <div className="flex items-center justify-between gap-3">
+          {contractLine}
+          <div className="min-w-0 truncate">{progress}</div>
+        </div>
       </header>
     );
   }

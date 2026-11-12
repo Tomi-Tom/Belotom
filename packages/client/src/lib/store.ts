@@ -24,13 +24,28 @@ import {
 } from '@belotom/engine';
 
 import type { DealRecord } from '../store/history.js';
-import { HOLD } from '../anim/tokens.js';
+import { HOLD, TRICK_BEATS, type TrickPhase } from '../anim/tokens.js';
 import { loadDeckTheme, saveDeckTheme, type DeckTheme } from './identity.js';
 
 export interface Notice {
   id: number;
   message: string;
   tone: 'info' | 'error';
+}
+
+export interface ShownScores {
+  /** Points de la donne en cours, par équipe. */
+  deal: readonly [number, number];
+  /** Score de la partie, par équipe. */
+  game: readonly [number, number];
+}
+
+function scoresOf(game: GameView | null): ShownScores | null {
+  if (!game) return null;
+  return {
+    deal: [game.deal.points[0], game.deal.points[1]],
+    game: [game.scores[0], game.scores[1]],
+  };
 }
 
 export interface Announcement {
@@ -41,10 +56,11 @@ export interface Announcement {
   tone: 'gold' | 'neutral';
   /**
    * `spotlight` occupe le centre de l'écran et suspend l'attention ; `toast`
-   * glisse en marge. Une couleur d'atout annoncée mérite le premier, une
-   * donne blanche le second.
+   * glisse en marge ; `bubble` sort de la bouche d'un joueur, à son siège
+   * (« Passe », « Je prends »). Une couleur d'atout annoncée mérite le
+   * premier, une donne blanche le second, une enchère le troisième.
    */
-  kind: 'toast' | 'spotlight';
+  kind: 'toast' | 'spotlight' | 'bubble';
   /** Enseigne à afficher en grand, pour une annonce de contrat. */
   suit?: Suit;
 }
@@ -56,6 +72,21 @@ interface StoreState {
   playerId: string | null;
   /** Pli complet maintenu au centre le temps qu'on le lise. */
   heldTrick: CompletedTrick | null;
+  /**
+   * Où en est le pli maintenu : la quatrième carte se pose (`land`), on lit
+   * qui l'emporte (`read`), il est regroupé vers le gagnant (`gather`).
+   * `null` hors pli complet.
+   */
+  trickPhase: TrickPhase | null;
+  /**
+   * Les scores tels qu'on les montre. Ils suivent l'état, sauf quand un pli
+   * se termine : le serveur a déjà compté ses points, mais on ne les inscrit
+   * qu'au moment où le pli part vers son gagnant — pas pendant que la
+   * quatrième carte est encore en l'air.
+   */
+  scores: ShownScores | null;
+  /** Vrai le temps que la donne soit servie : les enchères attendent. */
+  dealing: boolean;
   /** Pli affiché dans l'encart « dernier pli », en retard d'un cran sur l'état. */
   displayedLastTrick: CompletedTrick | null;
   /** Incrémenté à chaque nouvelle donne pour rejouer l'animation de distribution. */
@@ -85,6 +116,7 @@ interface StoreState {
   /** Applique une étape déjà sortie de la file. */
   applyStep: (payload: SyncPayload) => void;
   releaseTrick: () => void;
+  setTrickPhase: (phase: TrickPhase) => void;
 }
 
 /** Au-delà, les messages se recouvrent au lieu de s'informer. */
@@ -99,6 +131,9 @@ export const useStore = create<StoreState>((set) => ({
   game: null,
   playerId: null,
   heldTrick: null,
+  trickPhase: null,
+  scores: null,
+  dealing: false,
   displayedLastTrick: null,
   dealKey: 0,
   dealHistory: [],
@@ -134,6 +169,9 @@ export const useStore = create<StoreState>((set) => ({
       game: null,
       playerId: null,
       heldTrick: null,
+      trickPhase: null,
+      scores: null,
+      dealing: false,
       displayedLastTrick: null,
       announcements: [],
       dealHistory: [],
@@ -151,10 +189,17 @@ export const useStore = create<StoreState>((set) => ({
             record(event.result, state.dealHistory.length + index + 1, payload.room),
           ),
       ];
+      // Les bulles ont leur propre file : un « Passe » ne doit pas pousser
+      // dehors la pastille d'un contrat encore à l'écran.
+      const described = describe(payload.events, payload.room);
       const announcements = [
-        ...state.announcements,
-        ...describe(payload.events, payload.room),
-      ].slice(-3);
+        ...state.announcements.filter((a) => a.kind !== 'bubble'),
+        ...described.filter((a) => a.kind !== 'bubble'),
+      ]
+        .slice(-3)
+        .concat(
+          [...state.announcements, ...described].filter((a) => a.kind === 'bubble').slice(-4),
+        );
 
       return {
         room: payload.room,
@@ -163,6 +208,9 @@ export const useStore = create<StoreState>((set) => ({
         dealHistory,
         dealKey: newDeal ? state.dealKey + 1 : state.dealKey,
         heldTrick: trickEnd ? trickEnd.trick : newDeal ? null : state.heldTrick,
+        trickPhase: trickEnd ? 'land' : newDeal ? null : state.trickPhase,
+        scores: trickEnd ? (state.scores ?? scoresOf(state.game)) : scoresOf(payload.game ?? null),
+        dealing: newDeal ? true : state.dealing,
         // Tant qu'un pli est maintenu au centre, l'encart garde le précédent :
         // les cartes voyagent visuellement de l'un vers l'autre.
         displayedLastTrick: newDeal
@@ -173,9 +221,22 @@ export const useStore = create<StoreState>((set) => ({
       };
     }),
 
+  setTrickPhase: (trickPhase) =>
+    set((state) =>
+      !state.heldTrick
+        ? state
+        : // Les points s'inscrivent quand le pli part vers son gagnant.
+          trickPhase === 'gather'
+          ? { trickPhase, scores: scoresOf(state.game) }
+          : { trickPhase },
+    ),
+
   releaseTrick: () =>
     set((state) => ({
       heldTrick: null,
+      trickPhase: null,
+      dealing: false,
+      scores: scoresOf(state.game),
       displayedLastTrick: state.heldTrick ?? state.game?.deal.lastTrick ?? state.displayedLastTrick,
     })),
 }));
@@ -235,7 +296,7 @@ function record(result: DealResult, dealNumber: number, room: RoomView): DealRec
   };
 }
 
-function describe(events: readonly GameEvent[], room: RoomView): Announcement[] {
+export function describe(events: readonly GameEvent[], room: RoomView): Announcement[] {
   const out: Announcement[] = [];
   for (const event of events) {
     switch (event.type) {
@@ -245,10 +306,28 @@ function describe(events: readonly GameEvent[], room: RoomView): Announcement[] 
       case 'deal-start':
         out.push({
           id: nextId(),
-          text: `${nameOf(room, event.dealer)} distribue`,
+          text: 'Je donne',
+          detail: `${nameOf(room, event.dealer)} distribue`,
           seat: event.dealer,
           tone: 'neutral',
-          kind: 'toast',
+          kind: 'bubble',
+        });
+        break;
+      // Chaque enchère se dit à voix haute, à sa place : qui a passé est une
+      // information de jeu (le partenaire a passé : il est faible), et sans
+      // elle on ne voyait qu'un jeton de tour qui se déplace, sans savoir si
+      // le voisin avait parlé ou si le réseau avait décroché. Le valet forcé
+      // n'est pas une parole : la pastille du contrat le dit.
+      case 'bid':
+        if (event.forced) break;
+        out.push({
+          id: nextId(),
+          text: event.taken ? 'Je prends' : 'Passe',
+          detail: `${nameOf(room, event.seat)} ${event.taken ? 'prend' : 'passe'}`,
+          seat: event.seat,
+          ...(event.taken && event.suit ? { suit: event.suit } : {}),
+          tone: event.taken ? 'gold' : 'neutral',
+          kind: 'bubble',
         });
         break;
       case 'contract':
@@ -320,7 +399,14 @@ function describe(events: readonly GameEvent[], room: RoomView): Announcement[] 
 export function createSyncQueue() {
   const pending: SyncPayload[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
+  /** Les temps intermédiaires d'un pli complet : lecture, puis regroupement. */
+  let beats: ReturnType<typeof setTimeout>[] = [];
   let busy = false;
+
+  const clearBeats = (): void => {
+    for (const beat of beats) clearTimeout(beat);
+    beats = [];
+  };
 
   const step = (): void => {
     const payload = pending.shift();
@@ -333,6 +419,19 @@ export function createSyncQueue() {
     useStore.getState().applyStep(payload);
     const hold = holdFor(payload.events);
     useStore.getState().setSyncing(hold > 0 || pending.length > 0);
+    clearBeats();
+    if (payload.events.some((event) => event.type === 'trick-end')) {
+      // Le coup qui ferme le pli et la fin du pli arrivent ensemble : on les
+      // rejoue l'un après l'autre. La carte se pose, le pli se lit, puis il
+      // est regroupé — la libération ferme la marche, à `hold`.
+      beats = [
+        setTimeout(() => useStore.getState().setTrickPhase('read'), TRICK_BEATS.land),
+        setTimeout(
+          () => useStore.getState().setTrickPhase('gather'),
+          TRICK_BEATS.land + TRICK_BEATS.read,
+        ),
+      ];
+    }
     timer = setTimeout(() => {
       useStore.getState().releaseTrick();
       step();
@@ -348,6 +447,7 @@ export function createSyncQueue() {
     clear(): void {
       pending.length = 0;
       busy = false;
+      clearBeats();
       if (timer) clearTimeout(timer);
       timer = null;
       useStore.getState().setSyncing(false);

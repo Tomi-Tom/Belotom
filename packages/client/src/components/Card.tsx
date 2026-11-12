@@ -6,6 +6,8 @@ import { cardArticle, cardImage, cardName, rankLabel, suitColor, suitSymbol } fr
 import { useStore } from '../lib/store.js';
 
 interface CardProps extends Omit<HTMLMotionProps<'div'>, 'children' | 'onSelect'> {
+  /** L'élément peint, pour mesurer la carte quand elle part ou arrive en vol. */
+  ref?: React.Ref<HTMLDivElement>;
   card: CardId;
   width: number;
   /** Marque la carte comme atout : liseré doré. */
@@ -115,6 +117,7 @@ export function Card({
       }
     >
       <img className="card__art" src={cardImage(card, theme)} alt="" draggable={false} />
+      {interactive && <span className="card__glow" aria-hidden />}
       <span className="card__index">{index}</span>
       <span className="card__index card__index--br" aria-hidden>
         {index}
@@ -133,6 +136,7 @@ export function Card({
 }
 
 interface CardBackProps extends HTMLMotionProps<'div'> {
+  ref?: React.Ref<HTMLDivElement>;
   width: number;
 }
 

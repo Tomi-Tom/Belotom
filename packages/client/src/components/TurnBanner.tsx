@@ -17,6 +17,8 @@ interface TurnBannerProps {
   /** Échéance du tour courant, pour la barre de temps. */
   deadline: number | null;
   turnDurationMs: number;
+  /** Fenêtre basse : le bandeau se fait mince. */
+  slim?: boolean;
 }
 
 /**
@@ -34,12 +36,16 @@ export function TurnBanner({
   bidding,
   deadline,
   turnDurationMs,
+  slim = false,
 }: TurnBannerProps) {
   const mine = turn === mySeat;
   const player = players.find((candidate) => candidate.seat === turn);
 
   return (
-    <div className="flex h-14 flex-col items-center justify-center gap-1.5" aria-live="polite">
+    <div
+      className={`flex flex-col items-center justify-center ${slim ? 'h-9 gap-0.5' : 'h-14 gap-1.5'}`}
+      aria-live="polite"
+    >
       <AnimatePresence mode="wait">
         {active && (
           <motion.div
@@ -47,7 +53,9 @@ export function TurnBanner({
             initial={{ y: 6, opacity: 0, scale: 0.96 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: -4, opacity: 0 }}
-            transition={SPRING.badge}
+            // Il revient à chaque tour : un rebond à chaque fois finit par se
+            // banaliser. Il arrive posé.
+            transition={SPRING.spotlight}
             className={mine ? 'turn-banner--mine rounded-full px-5 py-1.5' : undefined}
             style={mine ? { background: 'var(--gold)' } : undefined}
           >

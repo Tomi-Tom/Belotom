@@ -1,9 +1,12 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { DECK, type SyncPayload } from '@belotom/engine';
 
+import { Z } from './anim/tokens.js';
+import { FlightLayer } from './components/FlightLayer.js';
 import { Announcements, Notices, Spotlights } from './components/Overlays.js';
+import { SeatBubbles } from './components/SeatBubbles.js';
 import { joinRoom } from './lib/actions.js';
 import { preloadDeck } from './lib/cards.js';
 import { loadName, loadToken } from './lib/identity.js';
@@ -12,6 +15,9 @@ import { createSyncQueue, useStore } from './lib/store.js';
 import { Home } from './screens/Home.js';
 import { Lobby } from './screens/Lobby.js';
 import { Table } from './screens/Table.js';
+
+const RIDEAU_FERME = 'circle(0% at 40px 40px)';
+const RIDEAU_OUVERT = 'circle(150% at 40px 40px)';
 
 /** Code de table lu dans l'URL (`#/t/ABCD`), pour les liens d'invitation. */
 function readCode(): string {
@@ -32,6 +38,10 @@ export function App() {
      réglage système désigne. Sans cette garde, il resterait le seul geste de
      la table à ne pas l'écouter. */
   const reduit = useReducedMotion() ?? false;
+  const rideau = useRef<HTMLDivElement>(null);
+  const ecran = !room ? 'home' : room.status === 'lobby' ? 'lobby' : 'table';
+  /** L'écran dont le rideau est grand ouvert. */
+  const [ouvert, setOuvert] = useState<string | null>(null);
 
   useEffect(() => {
     const onHash = () => setCode(readCode());
@@ -150,25 +160,48 @@ export function App() {
       */}
       <AnimatePresence mode="wait">
         <motion.div
-          key={!room ? 'home' : room.status === 'lobby' ? 'lobby' : 'table'}
+          key={ecran}
+          ref={rideau}
           data-screen-transition
-          initial={reduit ? false : { clipPath: 'circle(0% at 40px 40px)' }}
-          animate={{ clipPath: 'circle(150% at 40px 40px)' }}
-          exit={reduit ? {} : { clipPath: 'circle(0% at 40px 40px)' }}
+          initial={reduit ? false : { clipPath: RIDEAU_FERME }}
+          animate={{ clipPath: RIDEAU_OUVERT }}
+          exit={reduit ? {} : { clipPath: [RIDEAU_OUVERT, RIDEAU_FERME] }}
           transition={reduit ? { duration: 0 } : { duration: 0.32, ease: [0.65, 0, 0.35, 1] }}
+          // Le rideau ouvert, on le retire. Un `clip-path`, même grand ouvert,
+          // fait de l'écran entier un contexte d'empilement : toute la table,
+          // fenêtres de fin de donne comprises, était aplatie sous les
+          // annonces (« Capot ! » par-dessus le tableau des scores), et le
+          // navigateur continuait de découper chaque image.
+          onAnimationComplete={(definition) => {
+            if (definition && typeof definition === 'object' && 'clipPath' in definition) {
+              const el = rideau.current;
+              if (el && (definition as { clipPath: unknown }).clipPath === RIDEAU_OUVERT) {
+                // Après le dernier rendu de l'animation, qui réécrit la valeur
+                // finale juste après ce rappel.
+                requestAnimationFrame(() => {
+                  el.style.clipPath = 'none';
+                });
+                setOuvert(ecran);
+              }
+            }
+          }}
           className="absolute inset-0"
         >
           {screen}
         </motion.div>
       </AnimatePresence>
+      {/* Les cartes en vol attendent que le rideau soit ouvert : sinon la
+          première distribution volait au-dessus d'un écran encore noir. */}
+      <FlightLayer masque={!reduit && ouvert !== ecran} />
+      <SeatBubbles />
       <Spotlights />
       <Announcements />
       <Notices />
       {!connected && (
         <div
           role="status"
-          className="safe-top absolute inset-x-0 top-0 z-110 pb-1.5 text-center text-xs font-semibold"
-          style={{ background: 'var(--color-error)', color: '#fff' }}
+          className="safe-top absolute inset-x-0 top-0 pb-1.5 text-center text-xs font-semibold"
+          style={{ background: 'var(--color-error)', color: '#fff', zIndex: Z.system }}
         >
           Connexion perdue — tentative de reconnexion…
         </div>

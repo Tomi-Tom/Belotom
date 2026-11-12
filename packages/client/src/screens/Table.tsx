@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { nextSeat, suitOf, type RoomView, type Seat, type Suit } from '@belotom/engine';
+import { nextSeat, suitOf, type Card as CardId, type DealView, type RoomView, type Seat, type Suit } from '@belotom/engine';
 
+import { anchorBySelector, anchorOf, takeOrigin, useFlights, type Anchor } from '../anim/flight.js';
+import { DEAL, SPRING, Z } from '../anim/tokens.js';
 import { BiddingPanel } from '../components/BiddingPanel.js';
 import { Hand } from '../components/Hand.js';
 import { Hud } from '../components/Hud.js';
-import { LastTrick } from '../components/LastTrick.js';
+import { LastTrick, LastTrickDrop } from '../components/LastTrick.js';
 import { DealSummary, GameOver, PausedOverlay } from '../components/Overlays.js';
 import { Scoreboard } from '../components/Scoreboard.js';
 import { SeatPanel } from '../components/SeatPanel.js';
@@ -30,6 +32,7 @@ import { useStore } from '../lib/store.js';
 export function Table({ room }: { room: RoomView }) {
   const game = useStore((state) => state.game);
   const heldTrick = useStore((state) => state.heldTrick);
+  const trickPhase = useStore((state) => state.trickPhase);
   const displayedLastTrick = useStore((state) => state.displayedLastTrick);
   const dealKey = useStore((state) => state.dealKey);
   const playerId = useStore((state) => state.playerId);
@@ -52,6 +55,7 @@ export function Table({ room }: { room: RoomView }) {
    * rouvre.
    */
   const [asideOpen, setAsideOpen] = useState(!metrics.short);
+  const [received, setReceived] = useState(0);
 
   useEffect(() => {
     setAsideOpen(!metrics.short);
@@ -84,21 +88,54 @@ export function Table({ room }: { room: RoomView }) {
     : deal.round === 1 && deal.turnedCard
       ? suitOf(deal.turnedCard)
       : hoveredSuit;
-  const dealOver = deal.phase === 'over' && game.status === 'playing' && !room.pausedBy;
+  const dealing = useStore((state) => state.dealing);
+  // Le résumé attend que le dernier pli soit ramassé : le dix de der se voit
+  // partir avant que la fenêtre ne s'ouvre.
+  const dealOver =
+    deal.phase === 'over' && game.status === 'playing' && !room.pausedBy && !syncing && !heldTrick;
+  // Les enchères attendent que la donne soit servie : on ne demande pas
+  // « Prendre à trèfle ? » avant que les cartes ne soient arrivées.
+  const biddingOpen = deal.phase === 'bidding' && !dealing;
 
   const seatOf = (position: 'left' | 'top' | 'right'): Seat => seatAt(position, mySeat);
   // Le service commence au voisin du donneur et fait le tour dans l'ordre des
   // sièges : c'est ce rang qui cadence l'arrivée des cartes.
   const dealOrder = (seat: Seat): number => (seat - nextSeat(deal.dealer) + 4) % 4;
 
+  /**
+   * Le paquet : posé sur le tapis devant le donneur, un peu vers le centre.
+   * C'est de là que partent toutes les cartes servies — on voit qui donne, et
+   * dans quel ordre la table est servie.
+   */
+  const dealFrom = (): Anchor | null => {
+    const seat = document.querySelector(`[data-seat-anchor="${deal.dealer}"]`);
+    const center = document.querySelector('[data-table-center]');
+    if (!seat || !center) return null;
+    const from = anchorOf(seat);
+    const to = anchorOf(center);
+    const t = 0.42;
+    return {
+      cx: from.cx + (to.cx - from.cx) * t,
+      cy: from.cy + (to.cy - from.cy) * t,
+      width: metrics.back,
+      rotate: -6,
+    };
+  };
+
   const seatPanel = (seat: Seat) => (
     <SeatPanel
+      // En haut toujours, et partout dans une fenêtre basse : une rangée de
+      // dos posée à côté du joueur plutôt que sous lui.
+      row={positionOf(seat, mySeat) === 'top' || metrics.short}
+      tight={metrics.short}
       seat={seat}
       mySeat={mySeat}
       position={positionOf(seat, mySeat)}
       player={room.players.find((player) => player.seat === seat)}
       cardCount={deal.handCounts[seat]}
-      isTurn={deal.turn === seat && deal.phase !== 'over'}
+      // Le tour suivant ne s'allume qu'une fois l'étape en cours jouée : pas
+      // pendant qu'on lit le pli qui vient de se terminer.
+      isTurn={deal.turn === seat && deal.phase !== 'over' && !syncing}
       isTaker={deal.taker === seat}
       trump={deal.trump}
       backWidth={metrics.back}
@@ -109,6 +146,7 @@ export function Table({ room }: { room: RoomView }) {
       isDealer={deal.dealer === seat}
       firstSpeaker={deal.phase === 'bidding' && seat === nextSeat(deal.dealer)}
       beloteHere={deal.beloteSeat === seat}
+      dealFrom={dealFrom}
       // Un spectateur choisit sa place parmi les robots, en connaissance de
       // cause : il a le tapis et les scores sous les yeux.
       onTakeSeat={
@@ -124,12 +162,31 @@ export function Table({ room }: { room: RoomView }) {
       game={game}
       players={room.players}
       cardWidth={metrics.trick * 0.9}
-      compact={metrics.compact}
+      // Sur une tablette, la case du pli est plus étroite que le panneau
+      // étalé : il débordait sur les sièges voisins. Il s'empile alors.
+      compact={metrics.compact || (trickCellSize.width > 0 && trickCellSize.width < 560)}
       coarse={metrics.coarse}
       onBid={(action, suit) => void bid(action, suit)}
       onPreviewSuit={setHoveredSuit}
       busy={deal.turn !== mySeat || syncing}
     />
+  );
+
+  /*
+   * L'antisèche des trois premières donnes : l'ordre des cartes, à l'atout et
+   * à la couleur. Elle était posée en bas du tapis, à 30 % d'opacité — un
+   * contraste de 1,2:1, et en travers du bandeau du tour et de l'avatar. Elle
+   * rejoint la marque, au calque du HUD, lisible en entier.
+   */
+  // Sur téléphone, elle reste derrière le bouton d'aide : chaque ligne prise
+  // en haut l'est sur le tapis.
+  const cheatSheet = game.dealNumber <= 3 && !metrics.compact && !metrics.short && (
+    <div
+      className="glass mt-3 rounded-2xl px-3 py-2"
+      style={{ color: 'var(--text-mid)' }}
+    >
+      <OrdreAtout className="tnum text-center" />
+    </div>
   );
 
   const lastTrickPanel = (
@@ -140,7 +197,7 @@ export function Table({ room }: { room: RoomView }) {
       players={room.players}
       width={metrics.mini}
       dealKey={dealKey}
-      compact={metrics.compact}
+      compact={metrics.compact || metrics.short}
     />
   );
 
@@ -150,6 +207,14 @@ export function Table({ room }: { room: RoomView }) {
         myTurn || myBid ? 'felt--my-turn' : ''
       }`}
     >
+      <Complement
+        deal={deal}
+        mySeat={mySeat}
+        dealKey={dealKey}
+        backWidth={metrics.back}
+        dealFrom={dealFrom}
+        dealOrder={dealOrder}
+      />
       <Hud
         room={room}
         game={game}
@@ -165,16 +230,28 @@ export function Table({ room }: { room: RoomView }) {
       {metrics.compact && (
         <div className="safe-x flex shrink-0 flex-col gap-1 pb-1">
           <div className="flex items-stretch gap-1.5">
-            <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
               <Scoreboard game={game} compact />
             </div>
-            <button
+            <motion.button
               type="button"
               onClick={() => setAsideOpen((open) => !open)}
               aria-expanded={asideOpen}
-              className="glass grid w-12 shrink-0 place-items-center gap-0.5 rounded-2xl text-center leading-none font-bold"
+              className="glass relative grid w-12 shrink-0 place-items-center gap-0.5 rounded-2xl text-center leading-none font-bold"
               style={{ color: asideOpen ? 'var(--gold)' : 'var(--text-mid)' }}
+              // Replié, le bouton reçoit le pli ramassé et l'accuse d'un rebond.
+              key={`pli-${received}`}
+              initial={received > 0 ? { scale: 1.18 } : false}
+              animate={{ scale: 1 }}
+              transition={SPRING.badge}
             >
+              {!asideOpen && (
+                <LastTrickDrop
+                  trick={displayedLastTrick}
+                  dealKey={dealKey}
+                  onLanded={() => setReceived((n) => n + 1)}
+                />
+              )}
               <span className="flex flex-col items-center gap-1">
                 <span className="text-[9px] tracking-[0.06em]">PLI</span>
                 <span className="text-[13px]" aria-hidden="true">
@@ -184,7 +261,7 @@ export function Table({ room }: { room: RoomView }) {
               <span className="sr-only">
                 {asideOpen ? 'Replier le dernier pli' : 'Voir le dernier pli'}
               </span>
-            </button>
+            </motion.button>
           </div>
           {asideOpen && lastTrickPanel}
         </div>
@@ -202,50 +279,67 @@ export function Table({ room }: { room: RoomView }) {
           }`,
         }}
       >
-        <div style={{ gridArea: '1 / 2 / 2 / 3' }}>{seatPanel(seatOf('top'))}</div>
+        <div className="relative" style={{ gridArea: '1 / 2 / 2 / 3', zIndex: Z.opponentHands }}>
+          {seatPanel(seatOf('top'))}
+        </div>
 
         {/* L'encart du dernier pli vit dans la colonne de gauche, au-dessus du
             siège : assez près du tapis pour comparer d'un coup d'oeil, sans
             jamais recouvrir personne. */}
         <div
           style={{ gridArea: '1 / 1 / 3 / 2' }}
-          className="flex h-full w-full flex-col justify-center gap-5"
+          className={`flex h-full w-full flex-col gap-5 ${metrics.short ? 'justify-between py-1' : 'justify-center'}`}
         >
-          {!metrics.compact && lastTrickPanel}
-          {seatPanel(seatOf('left'))}
+          {!metrics.compact && (
+            <div className="relative" style={{ zIndex: Z.hud }}>
+              {lastTrickPanel}
+            </div>
+          )}
+          <div className="relative" style={{ zIndex: Z.opponentHands }}>
+            {seatPanel(seatOf('left'))}
+          </div>
         </div>
 
         {/* Marque à droite, dernier pli à gauche : les deux surfaces qu'on
             consulte sans quitter la table des yeux. */}
         <div
           style={{ gridArea: '1 / 3 / 3 / 4' }}
-          className="flex h-full w-full flex-col justify-center gap-5"
+          className={`flex h-full w-full flex-col gap-5 ${metrics.short ? 'justify-between py-1' : 'justify-center'}`}
         >
-          {!metrics.compact && <Scoreboard game={game} compact={false} />}
-          {seatPanel(seatOf('right'))}
+          {!metrics.compact && (
+            <div className="relative" style={{ zIndex: Z.hud }}>
+              <Scoreboard game={game} compact={metrics.short} />
+              {cheatSheet}
+            </div>
+          )}
+          <div className="relative" style={{ zIndex: Z.opponentHands }}>
+            {seatPanel(seatOf('right'))}
+          </div>
         </div>
 
         <div
           ref={trickCellRef}
-          style={{ gridArea: '2 / 2 / 3 / 3' }}
-          className="relative grid place-items-center"
+          style={{ gridArea: '2 / 2 / 3 / 3', zIndex: Z.trick }}
+          // La case s'étire sur toute sa cellule de grille : c'est cette
+          // taille-là, et non celle de son contenu, que mesure le pli pour se
+          // borner. Centrée sur son contenu, elle se mesurait elle-même et le
+          // bornage ne réduisait jamais rien.
+          className="relative grid min-h-0 min-w-0 place-items-center self-stretch justify-self-stretch"
         >
           {/* L'antisèche descend dans le jeu les trois premières donnes : c'est
               là qu'on hésite, et ouvrir un panneau pour vérifier que le valet
               passe devant le neuf coupe la partie. Ensuite elle s'efface —
               l'aide complète reste derrière son bouton. */}
-          {game.dealNumber <= 3 && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-2 opacity-30">
-              <OrdreAtout className="tnum text-center" />
-            </div>
-          )}
           <TrickArea
             cards={trickCards}
             mySeat={mySeat}
             trump={deal.trump}
             width={metrics.trick}
             dealKey={dealKey}
-            winner={heldTrick ? heldTrick.winner : null}
+            // La quatrième carte se pose d'abord comme les autres : le
+            // gagnant n'est désigné qu'une fois le pli complet à l'arrêt.
+            winner={heldTrick && trickPhase !== 'land' ? heldTrick.winner : null}
+            phase={heldTrick ? trickPhase : null}
             winnerPoints={heldTrick?.points ?? 0}
             containerWidth={trickCellSize.width}
             containerHeight={trickCellSize.height}
@@ -256,10 +350,11 @@ export function Table({ room }: { room: RoomView }) {
               face ni la main, qu'il faut consulter en même temps. */}
           {!metrics.compact && (
             <AnimatePresence>
-              {deal.phase === 'bidding' && (
+              {biddingOpen && (
                 <motion.div
                   key="bidding"
-                  className="absolute inset-0 z-90 grid place-items-center"
+                  className="absolute inset-0 grid place-items-center"
+                  style={{ zIndex: Z.hud }}
                 >
                   {biddingPanel}
                 </motion.div>
@@ -282,10 +377,11 @@ export function Table({ room }: { room: RoomView }) {
         */}
         {metrics.compact && (
           <AnimatePresence>
-            {deal.phase === 'bidding' && (
+            {biddingOpen && (
               <motion.div
                 key="bidding-compact"
-                className="absolute inset-0 z-90 grid place-items-center px-1"
+                className="absolute inset-0 grid place-items-center px-1"
+                style={{ zIndex: Z.hud }}
               >
                 {biddingPanel}
               </motion.div>
@@ -294,17 +390,32 @@ export function Table({ room }: { room: RoomView }) {
         )}
       </main>
 
-      <footer className="safe-bottom safe-x relative z-60 flex shrink-0 flex-col items-center">
+      <footer
+        className="safe-bottom safe-x relative flex shrink-0 flex-col items-center"
+        style={{ zIndex: Z.myHand }}
+      >
         <TurnBanner
           turn={deal.turn}
           mySeat={mySeat}
           players={room.players}
-          active={deal.phase !== 'over' && !room.pausedBy && game.status === 'playing'}
+          active={deal.phase !== 'over' && !room.pausedBy && game.status === 'playing' && !syncing}
           bidding={deal.phase === 'bidding'}
           deadline={room.turnDeadline}
           turnDurationMs={room.turnDurationMs}
+          slim={metrics.short}
         />
-        {seatPanel(mySeat)}
+        {/* Sur ordinateur, mon siège se range à côté de la main plutôt qu'au-
+            dessus : soixante-dix pixels de hauteur rendus au tapis. */}
+        {metrics.compact ? (
+          seatPanel(mySeat)
+        ) : (
+          <div
+            className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))]"
+            style={{ left: `calc(50% + ${(7 * metrics.step + metrics.hand) / 2 + 48}px)` }}
+          >
+            {seatPanel(mySeat)}
+          </div>
+        )}
         {watching ? (
           <p className="spectator-note">
             <IconOeil className="inline size-4 align-text-bottom" />{' '}
@@ -325,11 +436,13 @@ export function Table({ room }: { room: RoomView }) {
           coarse={metrics.coarse}
           dealKey={dealKey}
           dealOrder={dealOrder(mySeat)}
+          peek={metrics.short}
           myTurn={myTurn}
           /* `beloteProgress` passe à 1 puis 2 quand le porteur annonce : c'est
              le même point d'accroche que le spotlight « Belote ! ». La main ne
              se penche que si c'est la sienne. */
           beloteAnnounced={deal.beloteSeat === mySeat && deal.beloteProgress > 0}
+          dealFrom={dealFrom}
           onPlay={(card) => void playCard(card)}
           onRefuse={(card) => {
             if (deal.phase !== 'playing') return;
@@ -375,7 +488,9 @@ export function Table({ room }: { room: RoomView }) {
             onReady={() => void readyForNextDeal()}
           />
         )}
-        {game.status === 'finished' && (
+        {/* Comme le résumé de donne : le verdict attend que le dernier pli
+            soit ramassé. Il restait figé au centre, sous le score final. */}
+        {game.status === 'finished' && !syncing && !heldTrick && (
           <GameOver
             key="over"
             game={game}
@@ -388,4 +503,63 @@ export function Table({ room }: { room: RoomView }) {
       </AnimatePresence>
     </div>
   );
+}
+
+/*
+ * Le complément, après la prise. Les mains adverses ne montrent que cinq dos :
+ * leurs trois cartes de plus partent du paquet et s'y fondent. La retourne,
+ * elle, quitte le panneau d'enchères pour le jeu du preneur — de face, et se
+ * retourne en arrivant chez un adversaire. (Chez soi, c'est la main qui la
+ * fait venir : voir `Hand`.)
+ */
+function Complement({
+  deal,
+  mySeat,
+  dealKey,
+  backWidth,
+  dealFrom,
+  dealOrder,
+}: {
+  deal: DealView;
+  mySeat: Seat;
+  dealKey: number;
+  backWidth: number;
+  dealFrom: () => Anchor | null;
+  dealOrder: (seat: Seat) => number;
+}) {
+  const turnUp = useRef<{ key: number; card: CardId } | null>(null);
+  if (deal.turnedCard) turnUp.current = { key: dealKey, card: deal.turnedCard };
+  const completed = useRef<number | null>(null);
+  useEffect(() => {
+    if (deal.phase !== 'playing' || deal.taker === null || completed.current === dealKey) return;
+    completed.current = dealKey;
+    // Une reprise en cours de donne n'a rien à servir.
+    if (deal.trick.length > 0 || deal.lastTrick !== null) return;
+    const deck = dealFrom();
+    if (!deck) return;
+    const { launch } = useFlights.getState();
+    for (const seat of [0, 1, 2, 3] as Seat[]) {
+      if (seat === mySeat) continue;
+      const target = anchorBySelector(`[data-seat-hand="${seat}"]`, backWidth);
+      if (!target) continue;
+      const count = seat === deal.taker ? 2 : 3;
+      for (let i = 0; i < count; i++) {
+        launch({
+          face: null,
+          from: deck,
+          to: target,
+          delay: DEAL.packet + dealOrder(seat) * DEAL.seat * 0.5 + i * DEAL.card * 2,
+          transition: SPRING.deal,
+        });
+      }
+      const up = turnUp.current;
+      if (seat === deal.taker && up && up.key === dealKey) {
+        const from = takeOrigin(`${dealKey}:${up.card}`);
+        if (from) launch({ face: up.card, hide: true, from, to: target, transition: SPRING.flight });
+      }
+    }
+    // Une fois par donne, au passage en jeu : le reste est lu à cet instant.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deal.phase, deal.taker, dealKey]);
+  return null;
 }

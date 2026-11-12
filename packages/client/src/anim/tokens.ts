@@ -16,13 +16,24 @@ import type { Transition } from 'motion/react';
 
 export const SPRING = {
   /**
-   * Entrée d'une carte en main, et retour à sa place dans l'éventail.
-   * Volontairement raide : une carte qu'on distribue claque sur le tapis, elle
-   * ne s'y pose pas en flottant.
+   * Une carte de ma main qui bouge sous mon doigt : survol, levée, retour à sa
+   * place dans l'éventail. C'est moi qui le déclenche : réponse immédiate
+   * (≈ 0,25 s) et sans rebond — amortissement presque critique. L'ancien
+   * réglage (620/30) dépassait de 10 % et faisait trembler l'éventail.
    */
-  card: { type: 'spring', stiffness: 620, damping: 30 },
-  /** Vol d'une carte vers le centre de la table. */
+  card: { type: 'spring', stiffness: 560, damping: 44 },
+  /** Vol d'une carte adverse vers le centre de la table : posé, lisible. */
   flight: { type: 'spring', stiffness: 280, damping: 26 },
+  /**
+   * Ma carte, du doigt au tapis : c'est moi qui la lance, elle part tout de
+   * suite et arrive sans rebond (≈ 0,25 s, amortissement presque critique).
+   */
+  play: { type: 'spring', stiffness: 520, damping: 42 },
+  /**
+   * Une carte servie, du paquet à une main : lancée d'un geste sec, elle
+   * file droit et se pose avec un soupçon de dépassement (≈ 0,3 s).
+   */
+  deal: { type: 'spring', stiffness: 360, damping: 30 },
   /** Ramassage du pli vers l'encart du dernier pli. */
   collect: { type: 'spring', stiffness: 260, damping: 30 },
   /** Apparition d'un badge (preneur, belote). */
@@ -75,6 +86,24 @@ export function dealDelay(seatOrder: number, index: number): number {
 export const DEAL_DURATION_MS = (dealDelay(3, 4) + 0.35) * 1000;
 
 /**
+ * Les trois temps d'un pli complet, en millisecondes.
+ *
+ * Le coup qui termine un pli et la fin du pli arrivent du serveur dans le
+ * même message. Sans ce découpage, la quatrième carte partait vers le gagnant
+ * au moment même où elle arrivait : on ne voyait jamais le pli posé.
+ */
+export const TRICK_BEATS = {
+  /** La quatrième carte vole et se pose, comme les trois autres. */
+  land: 300,
+  /** Le pli reste immobile ; la carte maîtresse est mise en valeur. */
+  read: 650,
+  /** Les cartes se regroupent vers le gagnant, les points partent vers lui. */
+  gather: 750,
+} as const;
+
+export type TrickPhase = 'land' | 'read' | 'gather';
+
+/**
  * Temps pendant lequel chaque étape reste lisible avant que la suivante ne
  * s'applique. Ces valeurs bornent les animations ci-dessus.
  */
@@ -85,11 +114,87 @@ export const HOLD = {
   contract: 1600,
   /** Le complément de distribution après la prise. */
   handsCompleted: 600,
-  /** Regarder qui remporte le pli avant qu'il ne soit ramassé. */
-  trick: 1700,
+  /**
+   * Un pli complet, en trois temps (voir `TRICK_BEATS`) : la quatrième carte
+   * se pose, le pli reste immobile le temps qu'on lise qui l'emporte, puis il
+   * est regroupé vers le gagnant.
+   */
+  trick: TRICK_BEATS.land + TRICK_BEATS.read + TRICK_BEATS.gather,
   /** Belote et rebelote méritent leur seconde. */
   belote: 1100,
 } as const;
+
+/**
+ * L'axe z, en une seule table.
+ *
+ * Chaque chose posée sur la table a une hauteur, et cette hauteur se lit
+ * ici, nulle part ailleurs : un `z-index` écrit « au jugé » dans un composant
+ * finit toujours par passer sous un autre écrit au jugé ailleurs. L'ordre est
+ * celui d'une vraie table, du feutre vers l'oeil :
+ *
+ *   tapis < tas de plis < cartes du pli (par ordre de pose) < mains adverses
+ *   < ma main < carte survolée < carte tenue < objets du HUD < cartes en vol
+ *   < bulles d'annonce < fenêtres < messages système < aide.
+ *
+ * La couche de vol vient juste au-dessus du HUD : une carte qui voyage est
+ * tenue en l'air, au-dessus de tout ce qui est posé, et elle doit pouvoir
+ * atterrir *dans* un objet du HUD (l'encart du dernier pli) sans passer sous
+ * son fond. Elle reste sous les bulles et les fenêtres, qui parlent au joueur.
+ *
+ * Les valeurs vivent aussi en CSS, sous la forme `--z-<nom>` (voir
+ * `applyZTokens`) : la feuille de style lit la même table que le code.
+ */
+export const Z = {
+  /** Le feutre et ce qui y est imprimé : filigrane d'atout, liseré du tour. */
+  table: 0,
+  /** Les plis déjà ramassés, en tas devant leur équipe. */
+  trickPile: 10,
+  /** Première carte du pli ; les suivantes s'empilent par ordre de pose. */
+  trick: 20,
+  /** Les dos des adversaires, et leurs sièges. */
+  opponentHands: 30,
+  /** Ma main, mon siège et le bandeau du tour. */
+  myHand: 40,
+  /** La carte qu'on survole, au-dessus de ses voisines. */
+  hovered: 50,
+  /** La carte levée au doigt, en attente de son second appui. */
+  held: 60,
+  /** Score, atout, dernier pli, panneau d'enchères : les objets qu'on consulte. */
+  hud: 70,
+  /** Toute carte en trajet : jouée, ramassée, distribuée. */
+  flight: 75,
+  /** Ce qu'un joueur dit : « Passe », « Je prends », « Belote ! », la prise. */
+  bubbles: 80,
+  /** Fin de donne, fin de partie, pause : ce qui interrompt la table. */
+  modals: 100,
+  /** Messages système et état de la connexion. */
+  system: 110,
+  /** L'aide, qu'on ouvre précisément devant une question posée. */
+  help: 120,
+  /** « Tournez le téléphone » : tant qu'il est là, rien d'autre ne compte. */
+  rotate: 130,
+} as const;
+
+export type ZLayer = keyof typeof Z;
+
+/** Hauteur de la n-ième carte posée dans le pli : la dernière est au-dessus. */
+export const zTrickCard = (order: number): number => Z.trick + order;
+
+/** Hauteur d'une carte de ma main selon son rang dans l'éventail. */
+export const zHandCard = (index: number): number => Z.myHand + 1 + index;
+
+/** Le nom CSS d'un calque : `--z-myHand` pour `Z.myHand`. */
+export const zVar = (layer: ZLayer): string => `--z-${layer}`;
+
+/**
+ * Publie la table en variables CSS sur l'élément racine, pour que la feuille
+ * de style n'ait jamais à recopier un nombre.
+ */
+export function applyZTokens(root: HTMLElement = document.documentElement): void {
+  for (const [layer, value] of Object.entries(Z)) {
+    root.style.setProperty(zVar(layer as ZLayer), String(value));
+  }
+}
 
 /** Durée du tressautement d'une carte refusée, en millisecondes. */
 export const REFUSAL_SHAKE_MS = 420;
@@ -99,3 +204,5 @@ export const ANNOUNCEMENT_MS = 2200;
 export const NOTICE_MS = 3600;
 /** Un panneau qui occupe le centre de l'écran s'efface un peu avant sa pause. */
 export const SPOTLIGHT_MS = 1400;
+/** Une bulle d'enchère : le temps de lire « Passe », pas plus. */
+export const BUBBLE_MS = 900;

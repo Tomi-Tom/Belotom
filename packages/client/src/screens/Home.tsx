@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import { TARGET_SCORE_CHOICES, type GameOptions } from '@belotom/engine';
 import { LienArcade, Rideau } from '@tombp/arcade';
 
+import { Z } from '../anim/tokens.js';
 import { Signature } from '../components/Signature.js';
 import { createRoom, joinRoom } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
@@ -59,7 +60,8 @@ export function Home({ initialCode }: { initialCode: string }) {
         initial={{ y: 18, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 220, damping: 24 }}
-        className="glass relative z-10 w-[min(26rem,100%)] rounded-3xl p-7"
+        className="glass relative w-[min(26rem,100%)] rounded-3xl p-7"
+        style={{ zIndex: Z.hud }}
       >
         <LienArcade
           id="TBP-001"

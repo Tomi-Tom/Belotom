@@ -11,6 +11,7 @@ import {
   startGame,
   updateOptions,
 } from '../lib/actions.js';
+import { Z } from '../anim/tokens.js';
 import { IconEchange, IconOeil } from '../components/Icons.js';
 import { useStore } from '../lib/store.js';
 import { OptionsEditor } from './Home.js';
@@ -51,7 +52,8 @@ export function Lobby({ room }: { room: RoomView }) {
       <motion.main
         initial={{ y: 16, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        className="relative z-10 mx-auto flex w-[min(46rem,100%)] flex-col gap-5"
+        className="relative mx-auto flex w-[min(46rem,100%)] flex-col gap-5"
+        style={{ zIndex: Z.hud }}
       >
         {/* Le code de la table a déménagé au centre du plateau, là où il est
             posé dans la vraie vie : au milieu, entre les quatre places. Le

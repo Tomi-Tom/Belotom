@@ -87,6 +87,9 @@
     border-end-end-radius: 0;
     background: linear-gradient(90deg, var(--gold), #e6c65a);
     pointer-events: none;
+    /* Ordre interne à la carte (bandeau devant l'illustration) : il ne sort
+       pas de la carte, qui a son propre contexte, et n'a rien à faire dans la
+       table des calques. */
     z-index: 2;
   }
 
@@ -101,35 +104,48 @@
       0 0 0 3px var(--playable),
       0 0 20px -2px var(--playable-glow),
       var(--shadow-card-lift);
-    animation: card-playable-pulse 2.2s ease-in-out infinite;
+  }
+
+  /*
+   * Le halo respire : sur un tapis vert, un liseré fixe se fond dans le décor.
+   * Le halo large est peint une fois dans `.card__glow`, et c'est son opacité
+   * qui respire — une ombre animée se repeignait à chaque image, sur huit
+   * cartes à la fois.
+   */
+  .card__glow {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow: 0 0 34px 4px var(--playable-glow);
+  }
+
+  .card--playable .card__glow {
+    animation: card-glow-breathe 2.2s ease-in-out infinite;
   }
 
   /* Quand tout est jouable — à l'entame — le halo ne distingue plus rien : on
      garde le liseré, qui dit « à vous », mais on coupe le battement de huit
      cartes à la fois. */
-  .hand--all-playable .card--playable {
+  .hand--all-playable .card--playable .card__glow,
+  .hand--idle .card__glow {
     animation: none;
+    opacity: 0;
   }
 
-  /* Le halo respire : sur un tapis vert, un liseré fixe se fond dans le décor. */
-  @keyframes card-playable-pulse {
+  @keyframes card-glow-breathe {
     0%,
     100% {
-      box-shadow:
-        0 0 0 3px var(--playable),
-        0 0 20px -2px var(--playable-glow),
-        var(--shadow-card-lift);
+      opacity: 0;
     }
     50% {
-      box-shadow:
-        0 0 0 3px var(--playable),
-        0 0 34px 4px var(--playable-glow),
-        var(--shadow-card-lift);
+      opacity: 1;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .card--playable {
+    .card--playable .card__glow {
       animation: none;
     }
   }
@@ -142,32 +158,9 @@
    * de la carte. Le liseré d'or la distingue du vert « jouable » de ses
    * voisines — vert veut dire « tu peux », or veut dire « c'est celle-là ».
    */
-  /*
-   * L'impact de la distribution. Le ressort fait arriver la carte ; l'ombre
-   * courte qui se resserre lui donne son poids — sans elle, une carte qui
-   * s'arrête net a l'air d'avoir été téléportée, pas posée.
-   */
-  .card--deal {
-    animation: card-claque 0.18s ease-out;
-  }
-
-  @keyframes card-claque {
-    0% {
-      box-shadow: var(--shadow-card-lift);
-    }
-    60% {
-      box-shadow: 0 0 0 rgb(4 5 3 / 0), var(--shadow-card);
-    }
-    100% {
-      box-shadow: var(--shadow-card);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .card--deal {
-      animation: none;
-    }
-  }
+  /* L'impact de la distribution (une ombre animée) a disparu : une carte
+     servie arrive désormais en vol, ombre levée, et la retrouve posée à
+     l'atterrissage — sans rien repeindre en route. */
 
   /*
    * Belote et rebelote : le roi et la dame d'atout se penchent l'un vers
@@ -245,17 +238,6 @@
   }
 
   /* Dos de carte : entièrement en CSS, lisible jusqu'à 30 px de large. */
-  /* Le dos servi claque comme la carte de face : même geste, même poids. */
-  .card-back--deal {
-    animation: card-claque 0.18s ease-out;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .card-back--deal {
-      animation: none;
-    }
-  }
-
   .card-back {
     position: relative;
     width: var(--card-w);
@@ -300,5 +282,38 @@
     border: 1px dashed rgb(255 255 255 / 0.14);
     width: var(--card-w);
     height: calc(var(--card-w) * 1.4199);
+  }
+}
+
+/*
+ * Une carte en vol est tenue en l'air : son ombre est celle d'une carte levée,
+ * posée une fois pour toutes (rien d'animé à repeindre en route). Elle se
+ * resserre à l'atterrissage, quand la vraie carte reprend sa place.
+ */
+@layer components {
+  .card-flight .card,
+  .card-flight .card-back {
+    box-shadow: var(--shadow-card-lift);
+  }
+
+  .card-flight--waiting .card,
+  .card-flight--waiting .card-back {
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Une couche à elle, rastérisée une fois : le vol ne la fait que glisser,
+     tourner et grandir, sans repeindre ses dégradés à chaque image. */
+  .card-flight {
+    will-change: transform;
+  }
+
+  .card-flight__face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+  }
+
+  .card-flight__face--back {
+    transform: rotateY(180deg);
   }
 }

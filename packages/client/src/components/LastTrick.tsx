@@ -1,14 +1,16 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   suitOf,
   teamOf,
+  type Card as CardId,
   type CompletedTrick,
   type PlayerInfo,
   type Seat,
   type Suit,
 } from '@belotom/engine';
 
+import { useFlightLanding } from '../anim/flight.js';
 import { SPRING } from '../anim/tokens.js';
 import { positionOf, type Position } from '../lib/layout.js';
 import { Card } from './Card.js';
@@ -28,12 +30,17 @@ interface LastTrickProps {
  *
  * C'est une surface persistante, pas une notification : on doit pouvoir y
  * revenir à tout moment pendant le pli suivant. Les cartes qui viennent d'être
- * ramassées y atterrissent via l'animation partagée du centre de table.
+ * ramassées y arrivent en vol depuis le tapis (`anim/flight.ts`).
  *
  * Elles y reprennent leurs positions de jeu — celle du voisin de gauche à
- * gauche, celle d'en face en haut — comme sur le tapis en miniature. Lire « qui
- * a joué quoi » redevient alors un simple coup d'oeil, là où une rangée de
- * quatre cartes obligeait à déchiffrer un repère par carte.
+ * gauche, celle d'en face en haut — comme sur le tapis en miniature.
+ *
+ * Deux règles de tenue :
+ * - **la place est réservée** dès le début de la donne : l'encart a la taille
+ *   d'un pli, même vide. Il grandissait au premier pli et poussait la table ;
+ * - **l'ancien pli reste** sous le nouveau tant que celui-ci est en vol.
+ *   L'encart se vidait au départ du ramassage et l'on voyait « Ramassé par… »
+ *   au-dessus d'un cadre vide.
  */
 export function LastTrick({
   trick,
@@ -44,16 +51,49 @@ export function LastTrick({
   dealKey,
   compact,
 }: LastTrickProps) {
+  // Le pli lisible (posé) et celui qui arrive (en vol).
+  const [settled, setSettled] = useState<CompletedTrick | null>(trick);
+  const landed = useRef(0);
+
+  useEffect(() => {
+    if (trick === null) {
+      setSettled(null);
+      return;
+    }
+    if (trick !== settled) {
+      landed.current = 0;
+      // Filet : si les cartes n'avaient pas de vol (reprise de partie), le
+      // pli s'installe quand même.
+      const timer = setTimeout(() => setSettled(trick), 900);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [trick, settled]);
+
+  const incoming = trick !== null && trick !== settled ? trick : null;
+  const shown = settled;
+
   const winnerName =
-    trick === null ? null : (players.find((player) => player.seat === trick.winner)?.name ?? '—');
-  const ally = trick !== null && teamOf(trick.winner) === teamOf(mySeat);
+    shown === null ? null : (players.find((player) => player.seat === shown.winner)?.name ?? '—');
+  const ally = shown !== null && teamOf(shown.winner) === teamOf(mySeat);
 
   // L'écartement est calibré sur l'index du coin haut-gauche : c'est lui qui
   // identifie la carte, il ne doit jamais passer sous une voisine.
   const reach = { x: width * 0.92, y: width * 0.86 };
-  const box = { width: width + reach.x * 2, height: width * 1.42 + reach.y * 2 };
+  /*
+   * Sur téléphone, l'encart est un bandeau : la croix y prenait trois hauteurs
+   * de carte, ou des cartes de 35 px aux index illisibles. Les quatre cartes
+   * s'y alignent dans l'ordre du tour de table — gauche, en face, droite,
+   * soi — à la taille où leurs index se lisent.
+   */
+  const ROW: Record<Position, number> = { left: -1.5, top: -0.5, right: 0.5, bottom: 1.5 };
+  const rowStep = width * 0.66;
+  const box = compact
+    ? { width: width + rowStep * 3, height: width * 1.42 }
+    : { width: width + reach.x * 2, height: width * 1.42 + reach.y * 2 };
 
   const offsetFor = (position: Position): { x: number; y: number } => {
+    if (compact) return { x: ROW[position] * rowStep, y: 0 };
     switch (position) {
       case 'bottom':
         return { x: 0, y: reach.y };
@@ -65,6 +105,53 @@ export function LastTrick({
         return { x: reach.x, y: 0 };
     }
   };
+
+  const cards = (pli: CompletedTrick, live: boolean) =>
+    // La carte gagnante est écrite en dernier : l'ordre du DOM la pose
+    // au-dessus des trois autres, sans z-index à elle.
+    // En bandeau, c'est l'ordre de gauche à droite qui compte : chaque carte
+    // recouvre la droite de sa voisine, jamais son index.
+    [...pli.cards]
+      .sort((a, b) =>
+        compact
+          ? ROW[positionOf(a.seat, mySeat)] - ROW[positionOf(b.seat, mySeat)]
+          : Number(a.seat === pli.winner) - Number(b.seat === pli.winner),
+      )
+      .map((played) => {
+        const won = played.seat === pli.winner;
+        const offset = offsetFor(positionOf(played.seat, mySeat));
+        const name = players.find((player) => player.seat === played.seat)?.name ?? '';
+        return (
+          <div key={played.card} className="absolute inset-0 grid place-items-center">
+            <LastTrickCard
+              flightKey={live ? `${dealKey}:${played.card}` : `posé:${played.card}`}
+              card={played.card}
+              width={width}
+              trump={trump !== null && suitOf(played.card) === trump}
+              animate={{ x: offset.x, y: offset.y }}
+              onLand={
+                live
+                  ? () => {
+                      landed.current += 1;
+                      if (landed.current >= pli.cards.length) setSettled(pli);
+                    }
+                  : undefined
+              }
+              style={
+                won
+                  ? { boxShadow: '0 0 0 2px var(--gold), var(--shadow-card-lift)' }
+                  : { opacity: 0.92 }
+              }
+            />
+            {!live && (
+              <span className="sr-only">
+                {name} : {played.card}
+                {won ? ' (ramasse le pli)' : ''}
+              </span>
+            )}
+          </div>
+        );
+      });
 
   return (
     <section
@@ -79,75 +166,106 @@ export function LastTrick({
         <h2 className="text-[11px] font-bold tracking-[0.09em]" style={{ color: 'var(--text-lo)' }}>
           DERNIER PLI
         </h2>
-        {trick && (
+        {shown && (
           <span className="tnum text-[11px] font-bold" style={{ color: 'var(--gold)' }}>
-            +{trick.points}
+            +{shown.points}
           </span>
+        )}
+        {compact && shown && (
+          <p className="text-[11px]" style={{ color: 'var(--text-mid)' }}>
+            Ramassé par{' '}
+            <strong style={{ color: ally ? 'var(--color-us)' : 'var(--color-them)' }}>
+              {winnerName}
+            </strong>
+          </p>
         )}
       </header>
 
-      {/* Surtout pas de `mode="wait"` : il retarderait le montage des cartes
-          jusqu'à la fin de la sortie des précédentes, et l'animation partagée
-          depuis le centre de la table n'aurait plus de cible. */}
-      <AnimatePresence>
-        {trick === null ? (
-          <motion.p
-            key="empty"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="py-2 text-xs"
+      {/* La boîte a toujours la taille d'un pli : rien ne bouge autour
+          quand le premier arrive. */}
+      <div className="relative mx-auto" style={box} data-last-trick-box>
+        {shown === null && incoming === null && (
+          <p
+            className="absolute inset-0 grid place-items-center px-2 text-center text-xs"
             style={{ color: 'var(--text-lo)' }}
           >
             Aucun pli joué pour l’instant.
-          </motion.p>
-        ) : (
-          <motion.div key={trick.index} className="relative mx-auto" style={box}>
-            {trick.cards.map((played, index) => {
-              const won = played.seat === trick.winner;
-              const offset = offsetFor(positionOf(played.seat, mySeat));
-              const name = players.find((player) => player.seat === played.seat)?.name ?? '';
-              return (
-                <div
-                  key={played.card}
-                  className="absolute inset-0 grid place-items-center"
-                  style={{ zIndex: won ? 10 : index }}
-                >
-                  <Card
-                    layoutId={`${dealKey}:${played.card}`}
-                    card={played.card}
-                    width={width}
-                    trump={trump !== null && suitOf(played.card) === trump}
-                    transition={SPRING.collect}
-                    animate={{ x: offset.x, y: offset.y }}
-                    style={
-                      won
-                        ? { boxShadow: '0 0 0 2px var(--gold), var(--shadow-card-lift)' }
-                        : { opacity: 0.92 }
-                    }
-                  />
-                  <span className="sr-only">
-                    {name} : {played.card}
-                    {won ? ' (ramasse le pli)' : ''}
-                  </span>
-                </div>
-              );
-            })}
-          </motion.div>
+          </p>
         )}
-      </AnimatePresence>
+        {shown && cards(shown, false)}
+        {incoming && cards(incoming, true)}
+      </div>
 
-      {trick && (
-        <p
-          className={compact ? 'text-[11px]' : 'mt-1 text-center text-[11px]'}
-          style={{ color: 'var(--text-mid)' }}
-        >
-          Ramassé par{' '}
-          <strong style={{ color: ally ? 'var(--color-us)' : 'var(--color-them)' }}>
-            {winnerName}
-          </strong>
+      {!compact && (
+        <p className="mt-1 h-4 text-center text-[11px]" style={{ color: 'var(--text-mid)' }}>
+          {shown && (
+            <>
+              Ramassé par{' '}
+              <strong style={{ color: ally ? 'var(--color-us)' : 'var(--color-them)' }}>
+                {winnerName}
+              </strong>
+            </>
+          )}
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * L'encart replié (paysage de téléphone) : les cartes ramassées volent
+ * jusqu'au bouton « PLI » et s'y rangent, invisibles. Sans cible, elles
+ * s'évaporaient sur place.
+ */
+export function LastTrickDrop({
+  trick,
+  dealKey,
+  onLanded,
+}: {
+  trick: CompletedTrick | null;
+  dealKey: number;
+  onLanded: () => void;
+}) {
+  if (!trick) return null;
+  return (
+    <span className="pointer-events-none absolute inset-0 grid place-items-center opacity-0" aria-hidden>
+      {trick.cards.map((played, index) => (
+        <span key={played.card} className="absolute">
+          <LastTrickCard
+            flightKey={`${dealKey}:${played.card}`}
+            card={played.card}
+            width={18}
+            trump={false}
+            animate={{ x: 0, y: 0 }}
+            onLand={index === trick.cards.length - 1 ? onLanded : undefined}
+            style={{}}
+          />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function LastTrickCard({
+  flightKey,
+  card,
+  width,
+  trump,
+  animate,
+  style,
+  onLand,
+}: {
+  flightKey: string;
+  card: CardId;
+  width: number;
+  trump: boolean;
+  animate: { x: number; y: number };
+  style: React.CSSProperties;
+  onLand?: (() => void) | undefined;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useFlightLanding(ref, flightKey, { face: card, trump, transition: SPRING.collect, onLand });
+  return (
+    <Card ref={ref} card={card} width={width} trump={trump} initial={false} animate={animate} style={style} />
   );
 }

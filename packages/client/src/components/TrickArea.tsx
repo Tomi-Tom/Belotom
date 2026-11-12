@@ -1,12 +1,14 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { useEffect } from 'react';
+import { AnimatePresence, motion, type TargetAndTransition, type Transition } from 'motion/react';
+import { useEffect, useRef } from 'react';
 
-import { suitOf, type PlayedCard, type Seat, type Suit } from '@belotom/engine';
+import { suitOf, type Card as CardId, type PlayedCard, type Seat, type Suit } from '@belotom/engine';
 
-import { SPRING } from '../anim/tokens.js';
+import { anchorBySelector, useFlightLanding, useFlightSource, type Anchor } from '../anim/flight.js';
+
+import { SPRING, Z, zTrickCard, type TrickPhase } from '../anim/tokens.js';
 import { ramasse } from '../audio/bruitages.js';
 import { suitLabel, suitSymbol } from '../lib/cards.js';
-import { clampBoxSize, positionOf, type Position } from '../lib/layout.js';
+import { positionOf, trickGeometry, type Position } from '../lib/layout.js';
 import { Card } from './Card.js';
 
 /** Léger désaxement par siège : on suggère l'orientation sans rendre illisible. */
@@ -18,8 +20,13 @@ interface TrickAreaProps {
   trump: Suit | null;
   width: number;
   dealKey: number;
-  /** Renseigné pendant la pause de lecture : met en avant la carte maîtresse. */
+  /**
+   * Le gagnant du pli, une fois la quatrième carte posée : sa carte est mise
+   * en valeur pendant la lecture (`read`), puis le pli se regroupe vers lui
+   * (`gather`).
+   */
   winner: Seat | null;
+  phase: TrickPhase | null;
   /** Points du pli qu'on vient de remporter, à envoyer vers son gagnant. */
   winnerPoints: number;
   /** Taille réelle de la cellule qui contient le tapis, mesurée par le parent. */
@@ -34,27 +41,30 @@ export function TrickArea({
   width,
   dealKey,
   winner,
+  phase,
   winnerPoints,
   containerWidth,
   containerHeight,
 }: TrickAreaProps) {
-  const boxSize = clampBoxSize(width * 3.2, containerWidth, containerHeight);
-  // Le galbe cède avant le contenu : si la boîte se réduit, les cartes qui
-  // s'y trouvent se réduisent avec elle plutôt que de continuer à déborder.
-  const effectiveWidth = boxSize / 3.2;
-  const reach = { x: effectiveWidth * 1.02, y: effectiveWidth * 0.94 };
+  // Le galbe cède avant le contenu : si la case se réduit, les cartes qui s'y
+  // trouvent se réduisent avec elle plutôt que de déborder sur les sièges.
+  const { box: boxSize, card: effectiveWidth, reach } = trickGeometry(
+    width,
+    containerWidth,
+    containerHeight,
+  );
 
   /*
-   * Le pli se ramasse à la main : au moment où le gagnant est désigné, les
-   * quatre cartes glissent vers lui en se resserrant en éventail, avec le
-   * bruit du carton sur le feutre. Elles ne se contentaient jusqu'ici que de
-   * rester en place puis de disparaître — un pli qui s'évapore n'a jamais été
-   * ramassé par personne.
+   * Le pli se ramasse à la main : une fois lu, les quatre cartes glissent
+   * vers le gagnant en se resserrant en paquet, avec le bruit du carton sur
+   * le feutre. Elles restent sur le tapis, du côté du gagnant — c'est de là
+   * qu'elles s'envolent ensuite vers l'encart du dernier pli.
    */
+  const gathering = phase === 'gather' && winner !== null;
+  const reading = winner !== null && !gathering;
   useEffect(() => {
-    if (winner === null) return;
-    ramasse();
-  }, [winner]);
+    if (gathering) ramasse();
+  }, [gathering]);
 
   const offsetFor = (position: Position): { x: number; y: number } => {
     switch (position) {
@@ -74,17 +84,19 @@ export function TrickArea({
       className="relative"
       style={{ width: boxSize, height: boxSize }}
       aria-label="Pli en cours"
-      data-collecting={winner !== null ? 'true' : undefined}
+      data-table-center
+      data-collecting={gathering ? 'true' : undefined}
+      data-trick-phase={phase ?? undefined}
     >
       {/* Le centre du tapis reste vide entre deux cartes : on y pose l'enseigne
           d'atout en filigrane. Elle occupe l'espace et rappelle en permanence
           la couleur du contrat, sans rien ajouter à lire. */}
-      <div className="pointer-events-none absolute inset-0 grid place-items-center" style={{ zIndex: 0 }}>
+      <div className="pointer-events-none absolute inset-0 grid place-items-center" style={{ zIndex: Z.table }}>
         <div
           className="rounded-full"
           style={{
-            width: effectiveWidth * 3.05,
-            height: effectiveWidth * 3.05,
+            width: boxSize,
+            height: boxSize,
             boxShadow: 'inset 0 0 0 1px rgb(255 255 255 / 0.05)',
             background: 'radial-gradient(circle, rgb(255 255 255 / 0.035) 0%, transparent 70%)',
           }}
@@ -108,22 +120,24 @@ export function TrickArea({
       </div>
 
       <AnimatePresence>
-        {winner !== null && (
-          <Centered key="gain" z={60}>
+        {gathering && (
+          <Centered key="gain" z={zTrickCard(5)}>
             {/* Les points quittent le tapis dans la direction du gagnant :
                 on voit où va le pli avant même qu'il ne soit ramassé. */}
             <motion.span
               className="tnum rounded-full px-3 py-1 text-base font-bold"
               style={{ background: 'var(--gold)', color: '#000' }}
-              initial={{ opacity: 0, scale: 0.6, x: 0, y: 0 }}
+              // Un événement : il rebondit une fois, puis file vers le
+              // gagnant en même temps que le pli.
+              initial={{ opacity: 0, scale: 0.5, x: 0, y: 0 }}
               animate={{
-                opacity: [0, 1, 1, 0],
-                scale: [0.6, 1.15, 1, 0.9],
-                x: offsetFor(positionOf(winner, mySeat)).x * 2.4,
-                y: offsetFor(positionOf(winner, mySeat)).y * 2.4,
+                opacity: 1,
+                scale: 1,
+                x: offsetFor(positionOf(winner, mySeat)).x * 0.9,
+                y: offsetFor(positionOf(winner, mySeat)).y * 0.9,
               }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 1.15, times: [0, 0.18, 0.6, 1], ease: 'easeOut' }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
+              transition={SPRING.badge}
             >
               +{winnerPoints}
             </motion.span>
@@ -132,61 +146,53 @@ export function TrickArea({
       </AnimatePresence>
 
       {/* Pas d'`AnimatePresence` ici : quand le pli est ramassé, les cartes
-          doivent disparaître dans la même frame que leur réapparition dans
-          l'encart « dernier pli », pour que l'animation partagée les y emmène
-          au lieu de les faire simplement disparaître. */}
+          doivent quitter le tapis dans le rendu même où elles apparaissent
+          dans l'encart « dernier pli », pour que leur départ y soit trouvé et
+          qu'elles y volent (voir `anim/flight.ts`). */}
       {cards.map((played, index) => {
         const position = positionOf(played.seat, mySeat);
         const offset = offsetFor(position);
         const isWinner = winner !== null && played.seat === winner;
+        const mine = played.seat === mySeat;
+        const toward = winner === null ? offset : offsetFor(positionOf(winner, mySeat));
         return (
-          <Centered key={played.card} z={40 + index}>
-            <motion.div
-              layoutId={`${dealKey}:${played.card}`}
-              // Une carte adverse n'a pas d'origine partagée : on la fait
-              // partir de derrière son propriétaire, hors de la zone du pli.
-              // Pour la carte du joueur local, `layoutId` prend le relais
-              // depuis sa main.
-              initial={{
-                x: offset.x * 4.6,
-                y: offset.y * 4.6,
-                rotate: TILT[position] * 3,
-                opacity: 0,
-                scale: 0.6,
-              }}
+          // Pendant la lecture, la carte maîtresse passe devant les autres :
+          // c'est elle qu'on doit voir entière.
+          <Centered key={played.card} z={isWinner && reading ? zTrickCard(4) : zTrickCard(index)}>
+            <TrickCard
+              flightKey={`${dealKey}:${played.card}`}
+              card={played.card}
+              width={effectiveWidth}
+              trump={trump !== null && suitOf(played.card) === trump}
+              // Ma carte part de ma main (son départ a été noté quand elle
+              // l'a quittée) ; celle d'un adversaire part de son jeu, de dos,
+              // et se retourne en route.
+              fallback={mine ? undefined : () => anchorBySelector(`[data-seat-hand="${played.seat}"]`)}
+              flip={!mine}
+              transition={mine ? SPRING.play : SPRING.flight}
               animate={
-                winner === null
+                gathering
                   ? {
+                      // Regroupées en paquet du côté du gagnant, sans quitter
+                      // le tapis : la main qui ramasse, pas quatre cartes qui
+                      // s'effacent chacune de son côté.
+                      x: toward.x * 0.55 + (index - 1.5) * 3,
+                      y: toward.y * 0.55 + (index - 1.5) * 2,
+                      rotate: TILT[positionOf(winner, mySeat)] + (index - 1.5) * 4,
+                      scale: 0.96,
+                    }
+                  : {
                       x: offset.x,
                       y: offset.y,
                       rotate: TILT[position],
-                      opacity: 1,
-                      scale: 1,
-                    }
-                  : {
-                      // Vers le gagnant, en éventail resserré : c'est le geste
-                      // de la main qui rassemble, pas quatre cartes qui
-                      // s'effacent chacune de son côté.
-                      x: offsetFor(positionOf(winner, mySeat)).x * 1.4 + index * 6,
-                      y: offsetFor(positionOf(winner, mySeat)).y * 1.4,
-                      rotate: TILT[position] * 4 + index * 8,
-                      opacity: 1,
-                      scale: isWinner ? 1.08 : 1,
+                      // La carte maîtresse se soulève d'un cran, le temps de
+                      // la lecture.
+                      scale: isWinner ? 1.07 : 1,
                     }
               }
-              transition={SPRING.flight}
-            >
-              <Card
-                card={played.card}
-                width={effectiveWidth}
-                trump={trump !== null && suitOf(played.card) === trump}
-                style={
-                  isWinner
-                    ? { boxShadow: '0 0 0 2px var(--gold), var(--shadow-card-lift)' }
-                    : undefined
-                }
-              />
-            </motion.div>
+              cardTransition={gathering ? SPRING.collect : SPRING.flight}
+              highlight={isWinner}
+            />
           </Centered>
         );
       })}
@@ -200,5 +206,50 @@ function Centered({ children, z }: { children: React.ReactNode; z: number }) {
     <div className="pointer-events-none absolute inset-0 grid place-items-center" style={{ zIndex: z }}>
       {children}
     </div>
+  );
+}
+
+interface TrickCardProps {
+  flightKey: string;
+  card: CardId;
+  width: number;
+  trump: boolean;
+  fallback: (() => Anchor | null) | undefined;
+  flip: boolean;
+  transition: Transition;
+  animate: TargetAndTransition;
+  cardTransition: Transition;
+  highlight: boolean;
+}
+
+/**
+ * Une carte du pli. Elle naît à sa place sur le tapis, cachée, pendant que sa
+ * copie vole jusqu'à elle dans la couche de vol ; et quand le pli est ramassé,
+ * sa place est notée pour que l'encart du dernier pli la fasse voler à son tour.
+ */
+function TrickCard({
+  flightKey,
+  card,
+  width,
+  trump,
+  fallback,
+  flip,
+  transition,
+  animate,
+  cardTransition,
+  highlight,
+}: TrickCardProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  useFlightSource(ref, flightKey);
+  useFlightLanding(ref, flightKey, { face: card, trump, fallback, flip, transition });
+  return (
+    <motion.div ref={ref} data-trick-card={card} initial={false} animate={animate} transition={cardTransition}>
+      <Card
+        card={card}
+        width={width}
+        trump={trump}
+        style={highlight ? { boxShadow: '0 0 0 2px var(--gold), var(--shadow-card-lift)' } : undefined}
+      />
+    </motion.div>
   );
 }
