@@ -39,4 +39,12 @@ describe('<Lobby>', () => {
     // document, atteignable au clavier et au lecteur d'écran.
     expect(screen.getByRole('button', { name: /lancer|attente/i })).toBeInTheDocument();
   });
+
+  it('laisse une chaise libre par place vide, avec son carton', () => {
+    useStore.getState().setPlayerId('p0');
+    const room = { ...FIXTURE_ROOM, status: 'lobby' as const };
+    const seuls = { ...room, players: room.players.filter((player) => player.seat !== 3) };
+    render(<Lobby room={seuls} />);
+    expect(screen.getAllByRole('button', { name: /s’asseoir ici/i })).toHaveLength(4 - seuls.players.filter((p) => p.seat !== null).length);
+  });
 });

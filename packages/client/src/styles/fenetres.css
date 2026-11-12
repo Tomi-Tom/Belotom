@@ -1,0 +1,1186 @@
+/**
+ * « Le Bistrot » — le salon et les fenêtres.
+ *
+ * Chaque fenêtre devient un objet du café, posé sur la table : la carte du
+ * jour pour les enchères, la note de comptoir pour la fin de donne,
+ * l'addition pour la fin de partie, l'ardoise pour la pause, la carte du menu
+ * pour l'aide. Pas de voile flou : la salle baisse d'un cran autour de
+ * l'objet, comme quand on se penche sur la table.
+ *
+ * Comme `bistrot.css`, cette feuille ne change que la matière et le placement
+ * des objets : l'ordre z reste celui de `anim/tokens.ts`.
+ */
+
+/* ── Les cartons (boutons secondaires) ───────────────────────────────────── */
+
+.carton-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.05rem 0.45rem;
+  border: 0;
+  border-radius: 2px;
+  background: #efe3c8;
+  color: #231c17;
+  font: 600 16px/1.1 var(--font-sans);
+  transform: rotate(-1deg);
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.45),
+    0 6px 10px rgb(0 0 0 / 0.3);
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    filter 140ms ease;
+}
+
+.carton-bouton:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: rotate(-0.5deg) translateY(-1px);
+}
+
+.carton-bouton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.carton-bouton--petit {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.75rem 0.3rem;
+  font-size: 14px;
+  transform: rotate(1.5deg);
+}
+
+.carton-bouton:focus-visible,
+.bouton-ocre:focus-visible,
+.sous-bock-choix:focus-visible,
+.salon__copier:focus-visible,
+.chaise__retirer:focus-visible {
+  outline: 3px solid #d9a441;
+  outline-offset: 3px;
+}
+
+/* ── Le salon : la table vue de dessus ───────────────────────────────────── */
+
+.salon {
+  display: flex;
+  flex-direction: column;
+}
+
+.salon__sortie {
+  position: absolute;
+  right: 20px;
+  top: 16px;
+}
+
+.salon__cadre {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 21rem) minmax(0, 58rem);
+  justify-content: center;
+  align-items: center;
+  column-gap: clamp(1.5rem, 3vw, 3.5rem);
+  flex: 1;
+  padding: 1.5rem 2vw;
+}
+
+/* Le salon suit la taille de la scène, comme les objets de la table. */
+@media (min-width: 901px) {
+  .salon__cadre > * {
+    zoom: var(--k, 1);
+  }
+}
+
+.salon__ardoise {
+  margin-top: 0;
+  max-width: none;
+  padding: 1.1rem 1.4rem 1.2rem;
+}
+
+.salon__inscrits {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.salon__inscrits li {
+  display: block;
+  padding: 0.2rem 0;
+  font: 700 21px/1.25 var(--font-chalk);
+  color: #f3ecdc;
+  border-bottom: 1px dashed rgb(237 230 214 / 0.22);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.salon__inscrits li[data-libre] {
+  font-weight: 400;
+}
+
+.salon__pastille {
+  display: inline-block;
+  margin-right: 0.55rem;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-us);
+  transform: translateY(-1px);
+}
+
+.salon__pastille[data-equipe='eux'] {
+  background: var(--color-them);
+}
+
+.salon__note {
+  font-weight: 400;
+  color: rgb(237 230 214 / 0.74);
+}
+
+.salon__compte {
+  margin-top: 0.45rem;
+  font-size: 17px;
+  color: rgb(237 230 214 / 0.8);
+}
+
+.salon__reglages {
+  margin-top: 0.9rem;
+  padding-top: 0.7rem;
+  border-top: 2px solid rgb(237 230 214 / 0.4);
+}
+
+.salon__scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+/* La table : le tapis au milieu, une chaise de chaque côté. */
+.salon__table {
+  --chaise-l: 11rem;
+  --chaise-h: 8.6rem;
+  position: relative;
+  width: min(100%, 52rem);
+  height: 34rem;
+}
+
+.salon__tapis {
+  position: absolute;
+  inset: calc(var(--chaise-h) - 1.2rem) calc(var(--chaise-l) - 0.6rem);
+  display: grid;
+  place-items: center;
+}
+
+.salon__carton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.6rem 1.4rem 0.2rem;
+  text-align: center;
+}
+
+.salon__code {
+  font-size: 30px;
+  letter-spacing: 0.22em;
+  margin-right: -0.22em;
+}
+
+.salon__copier {
+  border: 0;
+  background: none;
+  color: #6e2328;
+  font: italic 600 14px/1 var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.salon__paquet {
+  position: absolute;
+  right: 9%;
+  bottom: 12%;
+  width: 64px;
+  height: 91px;
+  pointer-events: none;
+}
+
+.salon__paquet img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 6% / 4.3%;
+  box-shadow:
+    0 1px 1.5px rgb(0 0 0 / 0.55),
+    0 6px 12px rgb(0 0 0 / 0.4);
+}
+
+/* Une chaise, vue de dessus : l'assise de chêne, le dossier du côté du mur. */
+.chaise {
+  position: absolute;
+  width: var(--chaise-l);
+  height: var(--chaise-h);
+}
+
+.chaise--haut {
+  top: 0;
+  left: calc(50% - var(--chaise-l) / 2);
+}
+
+.chaise--bas {
+  bottom: 0;
+  left: calc(50% - var(--chaise-l) / 2);
+}
+
+.chaise--gauche {
+  left: 0;
+  top: calc(50% - var(--chaise-h) / 2);
+}
+
+.chaise--droite {
+  right: 0;
+  top: calc(50% - var(--chaise-h) / 2);
+}
+
+.chaise__bois {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.chaise__assise {
+  position: absolute;
+  inset: 0.9rem 0.5rem 0.4rem;
+  border-radius: 22px 22px 16px 16px;
+  background:
+    radial-gradient(120% 90% at 50% 40%, rgb(255 220 170 / 0.12), transparent 60%),
+    repeating-linear-gradient(91deg, #6b4628 0 3px, #5d3c21 3px 8px, #77522f 8px 11px, #62401f 11px 15px);
+  box-shadow:
+    inset 0 0 0 2px rgb(30 16 8 / 0.45),
+    inset 0 -6px 10px rgb(20 10 4 / 0.35),
+    0 2px 3px rgb(0 0 0 / 0.5),
+    0 14px 22px rgb(0 0 0 / 0.4);
+}
+
+.chaise__dossier {
+  position: absolute;
+  height: 1rem;
+  left: 0;
+  right: 0;
+  top: 0;
+  border-radius: 8px;
+  background: repeating-linear-gradient(90deg, #4f321b 0 4px, #5d3c21 4px 9px, #462c17 9px 12px);
+  box-shadow:
+    0 2px 2px rgb(0 0 0 / 0.55),
+    0 8px 12px rgb(0 0 0 / 0.35);
+}
+
+/* Le dossier est toujours du côté opposé à la table. */
+.chaise--bas .chaise__dossier {
+  top: auto;
+  bottom: 0;
+}
+
+.chaise--bas .chaise__assise {
+  inset: 0.4rem 0.5rem 0.9rem;
+}
+
+.chaise--gauche .chaise__dossier,
+.chaise--droite .chaise__dossier {
+  width: 1rem;
+  height: auto;
+  top: 0.4rem;
+  bottom: 0.4rem;
+}
+
+.chaise--gauche .chaise__dossier {
+  left: 0;
+  right: auto;
+}
+
+.chaise--droite .chaise__dossier {
+  right: 0;
+  left: auto;
+}
+
+.chaise--gauche .chaise__assise {
+  inset: 0.4rem 0.4rem 0.4rem 0.8rem;
+}
+
+.chaise--droite .chaise__assise {
+  inset: 0.4rem 0.8rem 0.4rem 0.4rem;
+}
+
+/* Libre : la chaise attend dans la pénombre. */
+.chaise[data-libre] .chaise__bois {
+  filter: brightness(0.72) saturate(0.85);
+}
+
+.chaise__joueur,
+.chaise__libre {
+  position: absolute;
+  inset: 0.9rem 0.6rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.chaise__plaque {
+  width: 2.9rem;
+  height: 2.9rem;
+  font-size: 21px;
+}
+
+.chaise__nom {
+  max-width: 9rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 600 15px/1.15 var(--font-sans);
+}
+
+.chaise__notes {
+  display: flex;
+  gap: 0.35rem;
+  font: italic 500 13px/1 var(--font-sans);
+  color: #f6e4bd;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+}
+
+.chaise__alerte {
+  color: #ffb4a8;
+}
+
+.chaise[data-moi] .chaise__nom {
+  box-shadow:
+    0 0 0 2px #d9a441,
+    0 4px 8px rgb(0 0 0 / 0.3);
+}
+
+/* Retirer un robot : une petite pastille, une cible de 44 px. */
+.chaise__retirer {
+  position: absolute;
+  top: -0.6rem;
+  right: -0.4rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #efe3c8 0 0.8rem, transparent 0.85rem);
+  color: #6e2328;
+  font: 700 18px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.chaise__retirer:hover {
+  filter: brightness(1.08);
+}
+
+.salon__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  width: min(26rem, 100%);
+}
+
+.salon__lancer {
+  margin-top: 0;
+  font-size: 24px;
+}
+
+.salon__attente,
+.salon__spectateurs {
+  color: #efe3c8;
+  font: italic 500 17px/1.35 var(--font-sans);
+  text-align: center;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.85);
+  max-width: 34rem;
+}
+
+.salon__spectateurs {
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .salon__sortie {
+    position: static;
+    display: flex;
+    justify-content: flex-end;
+    padding: 0.75rem 1rem 0;
+  }
+
+  .salon__cadre {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.25rem;
+    padding: 0.5rem 0.75rem 2rem;
+  }
+
+  .salon__ardoise {
+    order: 2;
+  }
+
+  .salon__table {
+    --chaise-l: 6rem;
+    --chaise-h: 6.4rem;
+    width: calc(100% - 1.5rem);
+    height: 24rem;
+  }
+
+  .salon__tapis {
+    inset: calc(var(--chaise-h) - 0.8rem) calc(var(--chaise-l) - 1.4rem);
+  }
+
+  .salon__carton {
+    padding: 0.4rem 0.6rem 0;
+  }
+
+  .salon__copier {
+    font-size: 12px;
+    padding-inline: 0.25rem;
+  }
+
+  .chaise--haut,
+  .chaise--bas {
+    --chaise-l: 7.4rem;
+  }
+
+  .salon__paquet {
+    display: none;
+  }
+
+  .salon__code {
+    font-size: 19px;
+    letter-spacing: 0.14em;
+    margin-right: -0.14em;
+  }
+
+  .chaise__plaque {
+    width: 2.3rem;
+    height: 2.3rem;
+    font-size: 17px;
+  }
+
+  .chaise__nom {
+    max-width: 5.2rem;
+    font-size: 12px;
+  }
+
+  .chaise__joueur,
+  .chaise__libre {
+    inset: 0.6rem 0.3rem 0.4rem;
+  }
+
+  .chaise__notes {
+    font-size: 11px;
+  }
+
+  .chaise__libre .carton-bouton {
+    font-size: 13px;
+    padding-inline: 0.5rem;
+  }
+}
+
+/* ── Le papier crème des objets ──────────────────────────────────────────── */
+
+/* La carte du jour, la note, l'addition, la carte de l'aide : un carton
+   crème imprimé d'un double filet bordeaux, posé de biais. */
+.papier-creme {
+  position: relative;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .2 0 0 0 .5 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='.55'/%3E%3C/svg%3E"),
+    #efe3c8;
+  color: #231c17;
+  box-shadow:
+    inset 0 0 0 6px #efe3c8,
+    inset 0 0 0 7.5px #6e2328,
+    inset 0 0 0 10px #efe3c8,
+    inset 0 0 0 11px rgb(110 35 40 / 0.55),
+    0 2px 2px rgb(0 0 0 / 0.55),
+    0 22px 40px rgb(0 0 0 / 0.5);
+}
+
+/* ── Les enchères : la carte du jour ─────────────────────────────────────── */
+
+.carte-du-jour {
+  padding: 1.35rem 1.9rem 1.4rem;
+  border-radius: 6px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .2 0 0 0 .5 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='.55'/%3E%3C/svg%3E"),
+    #efe3c8;
+  color: #231c17;
+  box-shadow:
+    inset 0 0 0 6px #efe3c8,
+    inset 0 0 0 7.5px #6e2328,
+    inset 0 0 0 10px #efe3c8,
+    inset 0 0 0 11px rgb(110 35 40 / 0.55),
+    0 2px 2px rgb(0 0 0 / 0.55),
+    0 22px 40px rgb(0 0 0 / 0.5);
+}
+
+.carte-du-jour--compacte {
+  padding: 1rem 1.1rem 1.1rem;
+}
+
+.carte-du-jour__titre {
+  font: 18px/1 var(--font-serif);
+  color: #6e2328;
+  letter-spacing: 0.02em;
+}
+
+.carte-du-jour__question {
+  font: 500 21px/1.2 var(--font-sans);
+  color: #3b2a20;
+}
+
+.carte-du-jour__question strong {
+  color: #231c17;
+  font-weight: 700;
+}
+
+.carte-du-jour__attente {
+  font: 20px/1.2 var(--font-chalk);
+  color: #4a4440;
+}
+
+.carte-du-jour__attente strong {
+  color: #231c17;
+}
+
+.carte-du-jour__aide {
+  margin-top: -0.4rem;
+  font: italic 500 13px/1.3 var(--font-sans);
+  color: #5a4b3e;
+  text-align: center;
+}
+
+/* Passer : écrit à l'encre, sans fond — on ne prend rien. */
+.bouton-encre {
+  min-height: 2.75rem;
+  padding: 0.55rem 1.5rem 0.45rem;
+  border: 2px solid #231c17;
+  border-radius: 3px;
+  background: transparent;
+  color: #231c17;
+  font: 600 17px/1 var(--font-sans);
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    transform 140ms ease;
+}
+
+.bouton-encre:hover:not(:disabled) {
+  background: rgb(35 28 23 / 0.08);
+  transform: translateY(-1px);
+}
+
+.bouton-encre:focus-visible {
+  outline: 3px solid #6e2328;
+  outline-offset: 3px;
+}
+
+.bouton-encre:disabled {
+  opacity: 0.5;
+}
+
+.bouton-prendre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: auto;
+  margin-top: 0;
+  padding: 0.6rem 1.1rem 0.5rem 1.4rem;
+  font-size: 21px;
+}
+
+.bouton-prendre__enseigne {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #f6eedb;
+  font: 400 1.5rem/1 var(--font-sans);
+  box-shadow: inset 0 0 0 1.5px rgb(35 28 23 / 0.35);
+}
+
+/* Le second tour : trois sous-bocks à retourner. */
+.carte-du-jour .sous-bock-choix {
+  width: 6.4rem;
+  height: 6.4rem;
+  gap: 0;
+  padding: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 2.72rem, #b3302a 2.72rem 2.8rem, transparent 2.8rem 2.92rem, #b3302a 2.92rem 3rem, transparent 3rem),
+    #f6eedb;
+  box-shadow:
+    inset 0 0 0 1.5px #cdbb95,
+    0 1px 1px rgb(0 0 0 / 0.4),
+    0 7px 12px rgb(0 0 0 / 0.28);
+  transform-style: preserve-3d;
+  transition: box-shadow 160ms ease;
+}
+
+.carte-du-jour .sous-bock-choix:hover:not(:disabled),
+.carte-du-jour .sous-bock-choix:focus-visible {
+  transform: none;
+  box-shadow:
+    inset 0 0 0 1.5px #cdbb95,
+    0 0 0 3px #d9a441,
+    0 4px 4px rgb(0 0 0 / 0.3),
+    0 16px 22px rgb(0 0 0 / 0.32);
+}
+
+.carte-du-jour .suit-pick--armed {
+  transform: none;
+  background:
+    radial-gradient(circle, transparent 0 2.72rem, #6e2328 2.72rem 2.8rem, transparent 2.8rem),
+    #f3cf7a;
+  box-shadow:
+    0 0 0 3px #6e2328,
+    0 16px 22px rgb(0 0 0 / 0.32);
+}
+
+.carte-du-jour .suit-pick-glyph {
+  font-size: 3.1rem;
+  line-height: 0.9;
+  margin-top: 0.2rem;
+}
+
+.carte-du-jour .suit-pick-name {
+  color: #3b2a20;
+  font: 700 11px/1 var(--font-sans);
+  letter-spacing: 0.08em;
+}
+
+.carte-du-jour .suit-pick--armed .suit-pick-name {
+  color: #231c17;
+}
+
+@media (max-width: 640px) {
+  .carte-du-jour .sous-bock-choix {
+    width: 5.3rem;
+    height: 5.3rem;
+    background:
+      radial-gradient(circle, transparent 0 2.25rem, #b3302a 2.25rem 2.32rem, transparent 2.32rem 2.42rem, #b3302a 2.42rem 2.48rem, transparent 2.48rem),
+      #f6eedb;
+  }
+
+  .carte-du-jour .suit-pick-glyph {
+    font-size: 2.2rem;
+  }
+}
+
+/* ── La salle baisse (à la place du voile) ───────────────────────────────── */
+
+.salle-baisse {
+  background: radial-gradient(
+    ellipse 70% 75% at 50% 48%,
+    rgb(18 10 6 / 0.38),
+    rgb(10 6 4 / 0.8)
+  );
+}
+
+.salle-baisse[data-capot='true'] {
+  background: radial-gradient(
+    ellipse 55% 60% at 50% 48%,
+    rgb(14 8 4 / 0.55),
+    rgb(6 3 2 / 0.92)
+  );
+}
+
+/* ── Fin de donne : la note de comptoir ──────────────────────────────────── */
+
+.note-comptoir {
+  position: relative;
+  padding: 22px 22px 16px;
+  transform: none;
+  font: 500 15px/1.3 var(--font-sans);
+  color: #231c17;
+}
+
+.note-comptoir__entete {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed #8a7f6c;
+  font: italic 500 13px/1 var(--font-sans);
+  color: #5a4b3e;
+}
+
+.note-comptoir__titre {
+  margin-top: 0.7rem;
+  font: 30px/1.05 var(--font-serif);
+  color: #6e2328;
+  letter-spacing: 0.01em;
+}
+
+.note-comptoir__sous-titre {
+  margin-top: 0.3rem;
+  font: italic 500 15px/1.3 var(--font-sans);
+  color: #3b2a20;
+}
+
+.note-comptoir__lignes {
+  width: 100%;
+  margin-top: 0.9rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.note-comptoir__lignes th,
+.note-comptoir__lignes td {
+  padding: 4px 0;
+  font-weight: 500;
+  text-align: right;
+}
+
+.note-comptoir__lignes th[scope='row'] {
+  text-align: left;
+  color: #4a3d31;
+}
+
+.note-comptoir__lignes thead th {
+  font: 700 13px/1 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #231c17;
+}
+
+.note-comptoir__lignes thead th[data-equipe='nous'] {
+  color: #7a5310;
+}
+
+.note-comptoir__lignes thead th[data-equipe='eux'] {
+  color: #8f2b22;
+}
+
+.note-comptoir__contrat {
+  font: italic 500 12px/1 var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.note-comptoir__lignes tbody tr + tr > * {
+  border-top: 1px dotted #a8987e;
+}
+
+.note-comptoir__marque > * {
+  font-size: 26px;
+  font-weight: 700 !important;
+  padding-top: 8px !important;
+}
+
+.note-comptoir__marque th {
+  font-size: 15px;
+}
+
+.note-comptoir__total > * {
+  border-top: 2px solid #231c17 !important;
+  font-weight: 700 !important;
+}
+
+.note-comptoir__mention {
+  margin-top: 0.7rem;
+  font: italic 500 14px/1.3 var(--font-sans);
+  color: #6e2328;
+}
+
+.note-comptoir__capot {
+  position: relative;
+  width: 64px;
+  height: 46px;
+  margin: 0.8rem auto 0;
+}
+
+.note-comptoir__capot span {
+  position: absolute;
+  inset: 4px 0 0;
+  border-radius: 4px;
+  background: #8e2a2f;
+  box-shadow:
+    inset 0 0 0 2px #efe3c8,
+    0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+/* « Dedans » : un coup de tampon rouge en travers de la note. */
+.note-comptoir__tampon {
+  position: absolute;
+  right: 18px;
+  top: 64px;
+  padding: 4px 12px 2px;
+  border: 3px solid #b3302a;
+  border-radius: 6px;
+  color: #b3302a;
+  font: 28px/1 var(--font-serif);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.note-comptoir__suite {
+  margin-top: 1rem;
+  font-size: 21px;
+}
+
+/* ── Fin de partie : l'addition ──────────────────────────────────────────── */
+
+.addition-soucoupe {
+  width: min(32rem, 94vw);
+  max-height: calc(100dvh - 2rem);
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(0 18px 24px rgb(0 0 0 / 0.42));
+}
+
+.addition-papier {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 22px 26px 14px;
+  transform: none;
+}
+
+.addition__entete {
+  padding-bottom: 6px;
+  border-bottom: 1px dashed #8a7f6c;
+  font: italic 500 13px/1 var(--font-sans);
+  color: #5a4b3e;
+  text-align: center;
+}
+
+/* Le gabarit commun, habillé par ses variables et ses classes. */
+.addition.arcade-fin {
+  --arcade-encre: #231c17;
+  --arcade-fond: transparent;
+  --arcade-trait: #231c17;
+  --arcade-accent: #6e2328;
+  --arcade-fond-sur-accent: #efe3c8;
+  min-height: 0;
+  padding: 0.8rem 0 0;
+  color: #231c17;
+}
+
+.addition .arcade-fin-verdict {
+  font: clamp(2rem, 4vw, 2.8rem) / 1 var(--font-serif);
+  letter-spacing: 0.04em;
+  color: #6e2328;
+}
+
+.addition .arcade-fin-chiffre {
+  margin-top: 0.2rem;
+  font: 700 clamp(2.6rem, 5vw, 3.6rem) / 1 var(--font-sans);
+  color: #231c17;
+}
+
+.addition .arcade-fin-lignes {
+  margin-top: 0.6rem;
+  font: italic 500 16px/1.45 var(--font-sans);
+  color: #3b2a20;
+  opacity: 1;
+}
+
+.addition .arcade-fin-libre {
+  margin-top: 0.9rem;
+}
+
+.addition .arcade-fin-actions {
+  margin-top: 1.1rem;
+}
+
+.addition .arcade-fin-action,
+.addition .arcade-fin-actions .arcade-lien {
+  min-height: 2.75rem;
+  border-width: 2px;
+  border-radius: 3px;
+  font: 700 13px/1 var(--font-sans);
+  letter-spacing: 0.14em;
+}
+
+.addition .arcade-fin-pied {
+  margin-top: 1.1rem;
+  opacity: 0.75;
+}
+
+.addition__feuille {
+  width: 100%;
+  border-collapse: collapse;
+  font: 500 15px/1.25 var(--font-sans);
+  text-align: right;
+}
+
+.addition__feuille th,
+.addition__feuille td {
+  padding: 4px 6px;
+  font-weight: 500;
+}
+
+.addition__feuille thead th {
+  font: 700 12px/1 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #231c17;
+  padding-bottom: 6px;
+}
+
+.addition__feuille th[scope='row'],
+.addition__feuille td:nth-child(2),
+.addition__feuille thead th:nth-child(-n + 2) {
+  text-align: left;
+}
+
+.addition__feuille tbody tr + tr > * {
+  border-top: 1px dotted #a8987e;
+}
+
+.addition__feuille tr[data-chute] td:nth-child(2) {
+  text-decoration: line-through;
+  text-decoration-color: #b3302a;
+}
+
+/* Le fait saillant : la ligne entourée au crayon. */
+.addition__feuille tr[data-saillant] > * {
+  background: rgb(217 164 65 / 0.28);
+  font-weight: 700;
+}
+
+.addition__fait {
+  font: italic 400 15px/1 var(--font-chalk);
+  color: #6e2328;
+}
+
+.addition__atout {
+  color: #5a4b3e;
+}
+
+.addition__feuille tfoot > tr > * {
+  border-top: 2px solid #231c17;
+  font-weight: 700;
+  font-size: 17px;
+  padding-top: 6px;
+}
+
+/* ── Pause : l'ardoise ───────────────────────────────────────────────────── */
+
+.ardoise-pause {
+  margin-top: 0;
+  padding: 1.3rem 1.6rem 1.4rem;
+}
+
+.ardoise-pause__titre {
+  margin-top: 0.4rem;
+  font: 700 28px/1.15 var(--font-chalk);
+  color: #f3ecdc;
+}
+
+.ardoise-pause__texte {
+  margin-top: 0.4rem;
+  font: 18px/1.3 var(--font-chalk);
+  color: rgb(237 230 214 / 0.86);
+}
+
+.ardoise-pause__petit {
+  font-size: 15px;
+  margin-top: 0;
+}
+
+.ardoise-pause__minutes {
+  margin-top: 0.6rem;
+  font: 700 54px/1 var(--font-chalk);
+  color: #f3cf7a;
+}
+
+.ardoise-pause .arcade-lien {
+  --arcade-encre: #efe3c8;
+  --arcade-trait: rgb(237 230 214 / 0.5);
+  --arcade-fond: transparent;
+  font-family: var(--font-chalk);
+}
+
+/* ── La donne blanche : la petite ardoise du comptoir ────────────────────── */
+
+.ardoise-redonne {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.7rem 1.6rem 0.8rem;
+  border: 9px solid #6b4628;
+  border-image: repeating-linear-gradient(91deg, #6b4628 0 3px, #5d3c21 3px 7px, #77522f 7px 9px) 9;
+  background: var(--color-slate);
+  color: #f3ecdc;
+  box-shadow:
+    0 2px 2px rgb(0 0 0 / 0.6),
+    0 18px 30px rgb(0 0 0 / 0.5);
+}
+
+.ardoise-redonne__titre {
+  font: 700 30px/1.1 var(--font-chalk);
+}
+
+.ardoise-redonne__suite {
+  font: 22px/1.1 var(--font-chalk);
+  color: rgb(237 230 214 / 0.85);
+}
+
+/* ── L'aide : la carte du café ───────────────────────────────────────────── */
+
+.help-veil {
+  backdrop-filter: none;
+  background: radial-gradient(ellipse 70% 75% at 50% 48%, rgb(18 10 6 / 0.4), rgb(10 6 4 / 0.82));
+}
+
+.carte-menu {
+  --text-hi: #231c17;
+  --text-mid: #3b2a20;
+  --text-lo: #5a4b3e;
+  --gold: #6e2328;
+  padding: 1.1rem 1.6rem 1.4rem;
+  border-radius: 6px;
+  color: #231c17;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .2 0 0 0 .5 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='.55'/%3E%3C/svg%3E"),
+    #efe3c8;
+  box-shadow:
+    inset 0 0 0 6px #efe3c8,
+    inset 0 0 0 7.5px #6e2328,
+    inset 0 0 0 10px #efe3c8,
+    inset 0 0 0 11px rgb(110 35 40 / 0.55),
+    0 2px 2px rgb(0 0 0 / 0.55),
+    0 26px 50px rgb(0 0 0 / 0.55);
+}
+
+.carte-menu__enseigne {
+  margin: 0.2rem 0 0.3rem;
+  text-align: center;
+  font: 30px/1 var(--font-serif);
+  color: #6e2328;
+}
+
+.carte-menu .help-tab {
+  color: #3b2a20;
+  font: 700 16px/1 var(--font-sans);
+}
+
+.carte-menu .help-tab--on {
+  background: transparent;
+  color: #6e2328;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.carte-menu .help-close {
+  color: #231c17;
+}
+
+.carte-menu .help-tab:focus-visible,
+.carte-menu .help-close:focus-visible,
+.carte-menu .help-deck-pick:focus-visible,
+.carte-menu .rendu-pick:focus-visible {
+  outline: 3px solid #6e2328;
+  outline-offset: 2px;
+}
+
+.carte-menu .help-deck-label,
+.carte-menu .help-ladder-title,
+.carte-menu .help-rules h4 {
+  color: #6e2328;
+}
+
+.carte-menu .help-deck-pick,
+.carte-menu .rendu-pick {
+  background: transparent;
+  border: 1.5px solid rgb(35 28 23 / 0.35);
+  color: #3b2a20;
+}
+
+.carte-menu .help-deck-pick--on,
+.carte-menu .rendu-pick[aria-pressed='true'] {
+  border: 2px solid #6e2328;
+  background: rgb(110 35 40 / 0.08);
+  color: #231c17;
+}
+
+/* Les deux échelles, comme les colonnes d'un menu : un trait pointillé
+   entre le plat et son prix. */
+.carte-menu .help-row:nth-child(odd) {
+  background: transparent;
+}
+
+.carte-menu .help-row {
+  border-radius: 0;
+  border-bottom: 1px dotted #a8987e;
+}
+
+.carte-menu .help-points {
+  color: #231c17;
+}
+
+.carte-menu .help-row--nil {
+  opacity: 1;
+  color: #6c5d4d;
+}
+
+.carte-menu .help-foot {
+  border-top-color: #231c17;
+  font-style: italic;
+}
+
+.carte-menu .help-rules p {
+  font-size: 15px;
+}
+
+/* ── Les tas de plis, devant chaque équipe ───────────────────────────────── */
+
+.tas {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.tas__pile {
+  position: relative;
+}
+
+.tas__pile:empty {
+  border: 1.5px dashed rgb(239 227 200 / 0.35);
+  border-radius: 6px;
+}
+
+.tas__pli.card-back {
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    0 1px 1.5px rgb(0 0 0 / 0.5),
+    0 5px 10px rgb(0 0 0 / 0.3);
+}
+
+.tas__libelle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: italic 500 14px/1 var(--font-sans);
+  color: #f0dcb4;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
+  white-space: nowrap;
+}
+
+.tas__libelle::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-us);
+}
+
+.tas--eux .tas__libelle::before {
+  background: var(--color-them);
+}
