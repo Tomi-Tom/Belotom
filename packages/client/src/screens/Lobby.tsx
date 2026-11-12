@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
+import { useEffect, useRef } from 'react';
 
-import { type PlayerInfo, type RoomView, type Seat } from '@belotom/engine';
+import { teamOf, type PlayerInfo, type RoomView, type Seat } from '@belotom/engine';
 
 import {
   addBot,
@@ -11,32 +12,71 @@ import {
   startGame,
   updateOptions,
 } from '../lib/actions.js';
-import { Z } from '../anim/tokens.js';
+import { SPRING, Z } from '../anim/tokens.js';
+import { publierScene } from '../decor/scene.js';
 import { IconEchange, IconOeil } from '../components/Icons.js';
 import { useStore } from '../lib/store.js';
 import { OptionsEditor } from './Home.js';
 
 /**
- * La couleur de chaque place, par siège.
+ * Où s'assoit chaque siège autour de la table vue de dessus.
  *
- * Les partenaires se font face (0/2 et 1/3) : sur la table vue de dessus, la
- * paire se lit d'un coup d'œil, gauche-droite contre haut-bas. C'est
- * l'information que deux colonnes intitulées « Équipe 1 » et « Équipe 2 »
- * donnaient en texte, et que la disposition donne maintenant en forme.
+ * Les partenaires se font face (0/2 et 1/3) : la paire se lit d'un coup
+ * d'œil, gauche-droite contre haut-bas. C'est l'information que deux colonnes
+ * intitulées « Équipe 1 » et « Équipe 2 » donnaient en texte, et que la
+ * disposition donne en forme.
  */
-const ACCENT: Record<Seat, string> = {
-  0: 'var(--color-us)',
-  1: 'var(--color-them)',
-  2: 'var(--color-us)',
-  3: 'var(--color-them)',
+const PLACE: Record<Seat, 'gauche' | 'haut' | 'droite' | 'bas'> = {
+  0: 'gauche',
+  1: 'haut',
+  2: 'droite',
+  3: 'bas',
 };
 
+/** Une chaise vide est reculée de la table, dans le sens de son dossier. */
+const RECUL: Record<(typeof PLACE)[Seat], { x: number; y: number; rotate: number }> = {
+  gauche: { x: -14, y: 8, rotate: -7 },
+  haut: { x: 10, y: -20, rotate: 5 },
+  droite: { x: 14, y: -6, rotate: 6 },
+  bas: { x: -8, y: 20, rotate: -4 },
+};
+
+/**
+ * Le salon : la table du Bistrot vue de dessus, avant la première donne.
+ *
+ * Quatre chaises autour du tapis. Une chaise libre est reculée, de travers,
+ * avec un carton « S'asseoir ici » posé dessus ; quand quelqu'un s'assoit, elle
+ * se rapproche de la table et sa plaque émaillée se pose. Au centre du tapis,
+ * le carton de la table porte le code à donner aux amis. À gauche, l'ardoise
+ * du soir : les inscrits à la craie, et les réglages de la partie.
+ */
 export function Lobby({ room }: { room: RoomView }) {
   const playerId = useStore((state) => state.playerId);
   const pushNotice = useStore((state) => state.pushNotice);
   const me = room.players.find((player) => player.id === playerId);
   const isHost = me?.isHost ?? false;
   const seated = room.players.filter((player) => player.seat !== null).length;
+
+  /* Le décor pose son tapis sous la table du salon, comme sous le pli en
+     partie : la scène est la même, on la voit seulement avant la donne. */
+  const tapis = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = tapis.current;
+    if (!element) return;
+    const publier = () => {
+      const b = element.getBoundingClientRect();
+      publierScene({ pli: { x: b.left, y: b.top, w: b.width, h: b.height }, actif: null });
+    };
+    publier();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(publier) : null;
+    observer?.observe(element);
+    window.addEventListener('resize', publier);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', publier);
+      publierScene({ pli: null });
+    };
+  }, []);
 
   const copyLink = async () => {
     try {
@@ -47,269 +87,242 @@ export function Lobby({ room }: { room: RoomView }) {
     }
   };
 
+  const bySeat = (seat: Seat) => room.players.find((player) => player.seat === seat);
+  /* Les couleurs d'équipe se lisent depuis sa place, comme à table : l'ocre
+     pour la sienne, la cerise pour l'autre. Sans place, l'équipe du siège 0
+     prend l'ocre. */
+  const monEquipe = me?.seat != null ? teamOf(me.seat) : 0;
+  const equipeDe = (seat: Seat): 'nous' | 'eux' => (teamOf(seat) === monEquipe ? 'nous' : 'eux');
+
   return (
-    <div className="felt relative min-h-full overflow-auto p-5">
-      <motion.main
-        initial={{ y: 16, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        className="relative mx-auto flex w-[min(46rem,100%)] flex-col gap-5"
-        style={{ zIndex: Z.hud }}
-      >
-        {/* Le code de la table a déménagé au centre du plateau, là où il est
-            posé dans la vraie vie : au milieu, entre les quatre places. Le
-            bandeau ne garde donc que la sortie. */}
-        <header className="flex items-center justify-end gap-3">
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => void leaveRoom()}
-              className="rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:brightness-125"
-              style={{ background: 'var(--color-surface-2)', color: 'var(--text-mid)' }}
-            >
-              Quitter
-            </button>
-          </div>
-        </header>
+    <div className="felt salon relative min-h-full overflow-auto">
+      <div className="salon__sortie" style={{ zIndex: Z.hud }}>
+        <button type="button" onClick={() => void leaveRoom()} className="carton-bouton">
+          Quitter
+        </button>
+      </div>
 
-        {/*
-          La table, vue de dessus. Deux colonnes intitulées « Équipe 1 » et
-          « Équipe 2 » étaient une feuille d'inscription ; une croix autour du
-          code est la table qu'on va rejoindre — et elle est mécaniquement plus
-          courte, donc le bouton de lancement remonte au-dessus de la ligne de
-          flottaison sur téléphone.
-        */}
-        <section
-          role="region"
-          aria-label="Disposition de la table"
-          className="glass relative mx-auto grid w-full max-w-[30rem] grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-3 rounded-3xl p-4"
+      <div className="salon__cadre" style={{ zIndex: Z.hud }}>
+        {/* L'ardoise du soir : qui est inscrit, et pour combien de points. */}
+        <motion.aside
+          className="menu-ardoise craie salon__ardoise"
+          initial={{ x: -40, rotate: -3, opacity: 0 }}
+          animate={{ x: 0, rotate: 0.8, opacity: 1 }}
+          transition={SPRING.spotlight}
+          aria-label="Ardoise des inscrits"
         >
-          <div className="col-start-2 row-start-1 w-full max-w-[15rem]">
-            <Place seat={1} room={room} playerId={playerId} isHost={isHost} />
-          </div>
-          <div className="col-start-1 row-start-2 w-full">
-            <Place seat={0} room={room} playerId={playerId} isHost={isHost} />
-          </div>
-          <div
-            className="col-start-2 row-start-2 flex flex-col items-center gap-1 rounded-2xl px-4 py-3"
-            style={{ background: 'var(--color-surface-2)' }}
-          >
-            <p className="text-[10px] font-bold tracking-[0.1em]" style={{ color: 'var(--text-lo)' }}>
-              TABLE
-            </p>
-            <p className="tnum text-2xl font-bold tracking-[0.2em]">{room.code}</p>
-            {/* Le plancher du pouce, comme les choix de score de l'accueil :
-                le texte reste un lien discret, la cible fait ses 44 px. */}
-            <button
-              type="button"
-              onClick={copyLink}
-              className="min-h-11 px-3 text-[11px] underline"
-            >
-              copier
-            </button>
-          </div>
-          <div className="col-start-3 row-start-2 w-full">
-            <Place seat={2} room={room} playerId={playerId} isHost={isHost} />
-          </div>
-          <div className="col-start-2 row-start-3 w-full max-w-[15rem]">
-            <Place seat={3} room={room} playerId={playerId} isHost={isHost} />
-          </div>
-        </section>
+          <p className="menu-ardoise__jour">Ce soir, à la table</p>
+          <ol className="salon__inscrits" aria-label={`${seated} joueurs sur 4`}>
+            {([0, 1, 2, 3] as Seat[]).map((seat) => {
+              const player = bySeat(seat);
+              return (
+                <li key={seat} data-libre={player ? undefined : 'true'}>
+                  <span className="salon__pastille" data-equipe={equipeDe(seat)} aria-hidden="true" />
+                  {player ? (
+                    <>
+                      {player.name}
+                      {player.id === playerId && <span className="salon__note"> (vous)</span>}
+                      {player.isBot && <span className="salon__note">, robot</span>}
+                      {player.isHost && <span className="salon__note">, l’hôte</span>}
+                    </>
+                  ) : (
+                    <span className="salon__note">place libre</span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          <p className="salon__compte">
+            {seated === 4 ? 'Complet : on peut jouer.' : `${seated} sur 4, on attend du monde.`}
+          </p>
 
-        <section className="glass rounded-3xl p-5">
-          <h2
-            className="mb-4 text-[11px] font-bold tracking-[0.1em]"
-            style={{ color: 'var(--text-lo)' }}
-          >
-            RÉGLAGES DE LA PARTIE
-          </h2>
-          <OptionsEditor
-            options={room.options}
-            onChange={(options) => void updateOptions(options)}
-            disabled={!isHost}
-          />
-          {!isHost && (
-            <p className="mt-3 text-xs" style={{ color: 'var(--text-lo)' }}>
-              Seul l’hôte peut modifier les réglages.
+          <div className="salon__reglages">
+            <OptionsEditor
+              options={room.options}
+              onChange={(options) => void updateOptions(options)}
+              disabled={!isHost}
+            />
+            {!isHost && <p className="salon__note mt-2">Seul l’hôte peut modifier les réglages.</p>}
+          </div>
+        </motion.aside>
+
+        <div className="salon__scene">
+          {/*
+            La table, vue de dessus. Deux colonnes intitulées « Équipe 1 » et
+            « Équipe 2 » étaient une feuille d'inscription ; quatre chaises
+            autour du tapis sont la table qu'on va rejoindre.
+          */}
+          <section role="region" aria-label="Disposition de la table" className="salon__table">
+            <div ref={tapis} className="salon__tapis">
+              <motion.div
+                className="carton-table salon__carton"
+                initial={{ y: -14, rotate: -8, opacity: 0 }}
+                animate={{ y: 0, rotate: -2, opacity: 1 }}
+                transition={{ ...SPRING.badge, delay: 0.15 }}
+              >
+                <span className="carton-table__titre">table</span>
+                <span className="carton-table__code salon__code tnum">{room.code}</span>
+                {/* Le plancher du pouce : le texte reste un lien discret, la
+                    cible fait ses 44 px. */}
+                <button type="button" onClick={copyLink} className="salon__copier min-h-11 px-3">
+                  copier le lien
+                </button>
+              </motion.div>
+              <div className="salon__paquet" aria-hidden="true">
+                {[0, 1, 2].map((i) => (
+                  <img
+                    key={i}
+                    src="/cards/bistrot/back.svg"
+                    alt=""
+                    style={{ transform: `translate(${i * 1.2}px, ${-i * 1.6}px) rotate(${8 + i * 0.8}deg)` }}
+                  />
+                ))}
+              </div>
+            </div>
+            {([0, 1, 2, 3] as Seat[]).map((seat) => (
+              <Chaise
+                key={seat}
+                seat={seat}
+                player={bySeat(seat)}
+                isMe={bySeat(seat)?.id === playerId}
+                isHost={isHost}
+                equipe={equipeDe(seat)}
+              />
+            ))}
+          </section>
+
+          <div className="salon__actions">
+            {isHost ? (
+              <button
+                type="button"
+                onClick={() => void startGame()}
+                disabled={seated !== 4}
+                className="bouton-ocre salon__lancer"
+              >
+                {seated === 4 ? 'Lancer la partie' : `En attente de joueurs (${seated}/4)`}
+              </button>
+            ) : (
+              <p className="salon__attente" role="status">
+                {seated === 4
+                  ? 'Tout le monde est là — l’hôte peut lancer la partie.'
+                  : `En attente de joueurs (${seated}/4)`}
+              </p>
+            )}
+            {/* Le dernier geste avant de commencer : on regarde qui joue avec
+                qui, et on rebat les places si la paire ne plaît à personne. */}
+            {isHost && seated >= 2 && (
+              <button type="button" onClick={() => void shuffleSeats()} className="carton-bouton">
+                <span className="inline-flex items-center gap-2">
+                  <IconEchange /> Mélanger les équipes
+                </span>
+              </button>
+            )}
+          </div>
+
+          {room.spectators.length > 0 && (
+            <p className="salon__spectateurs">
+              <IconOeil className="inline size-4 align-text-bottom" />{' '}
+              {room.spectators.map((watcher) => watcher.name).join(', ')}{' '}
+              {room.spectators.length > 1 ? 'regardent' : 'regarde'} — la table est complète, ils
+              prendront la place d’un robot s’il y en a un.
             </p>
           )}
-        </section>
-
-        {room.spectators.length > 0 && (
-          <p className="text-center text-xs" style={{ color: 'var(--text-lo)' }}>
-            <IconOeil className="inline size-4 align-text-bottom" />{' '}
-            {room.spectators.map((watcher) => watcher.name).join(', ')}{' '}
-            {room.spectators.length > 1 ? 'regardent' : 'regarde'} — la table est complète, ils
-            prendront la place d’un robot s’il y en a un.
-          </p>
-        )}
-
-        {/*
-          Mélanger les équipes est une décision d'hôte, comme les robots et les
-          réglages. Le bouton vit à côté du lancement parce que c'est le dernier
-          geste avant de commencer : on regarde qui joue avec qui, et on relance
-          les dés si la paire ne plaît à personne.
-        */}
-        {isHost && seated >= 2 && (
-          <button
-            type="button"
-            onClick={() => void shuffleSeats()}
-            className="rounded-2xl px-4 py-3 text-sm font-semibold transition hover:brightness-125"
-            style={{ background: 'var(--color-surface-3)' }}
-          >
-            <span className="inline-flex items-center gap-2">
-              <IconEchange /> Mélanger les équipes
-            </span>
-          </button>
-        )}
-
-        {isHost ? (
-          <button
-            type="button"
-            onClick={() => void startGame()}
-            disabled={seated !== 4}
-            className="rounded-2xl px-4 py-4 text-base font-bold text-black transition hover:brightness-110 disabled:opacity-45"
-            style={{ background: 'var(--gold)' }}
-          >
-            {seated === 4 ? 'Lancer la partie' : `En attente de joueurs (${seated}/4)`}
-          </button>
-        ) : (
-          <p className="text-center text-sm" style={{ color: 'var(--text-mid)' }}>
-            {seated === 4
-              ? 'Tout le monde est là — l’hôte peut lancer la partie.'
-              : `En attente de joueurs (${seated}/4)`}
-          </p>
-        )}
-      </motion.main>
+        </div>
+      </div>
     </div>
   );
 }
 
-/** Une place de la croix : le siège, sa couleur d'équipe, et qui l'occupe. */
-function Place({
+/**
+ * Une chaise autour de la table.
+ *
+ * Libre, elle est reculée et de travers, un carton posé dessus. Occupée, elle
+ * glisse contre la table et la plaque émaillée de son joueur s'y pose.
+ */
+function Chaise({
   seat,
-  room,
-  playerId,
-  isHost,
-}: {
-  seat: Seat;
-  room: RoomView;
-  playerId: string | null;
-  isHost: boolean;
-}) {
-  const player = room.players.find((candidate) => candidate.seat === seat);
-  return (
-    <SeatRow
-      seat={seat}
-      accent={ACCENT[seat]}
-      player={player}
-      isMe={player?.id === playerId}
-      isHost={isHost}
-    />
-  );
-}
-
-function SeatRow({
-  seat,
-  accent,
   player,
   isMe,
   isHost,
+  equipe,
 }: {
   seat: Seat;
-  accent: string;
   player: PlayerInfo | undefined;
   isMe: boolean;
   /** Composer la table — robots compris — revient à l'hôte. */
   isHost: boolean;
+  equipe: 'nous' | 'eux';
 }) {
-  if (!player) {
-    return (
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => void chooseSeat(seat)}
-          className="flex flex-1 items-center gap-3 rounded-2xl border border-dashed px-3 py-2.5 text-left text-sm transition hover:brightness-125"
-          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-lo)' }}
+  const place = PLACE[seat];
+  const recul = RECUL[place];
+  return (
+    <motion.div
+      className={`chaise chaise--${place}`}
+      data-libre={player ? undefined : 'true'}
+      data-moi={isMe ? 'true' : undefined}
+      initial={false}
+      animate={player ? { x: 0, y: 0, rotate: 0 } : recul}
+      transition={SPRING.flight}
+    >
+      <span className="chaise__bois" aria-hidden="true">
+        <span className="chaise__dossier" />
+        <span className="chaise__assise" />
+      </span>
+
+      {player ? (
+        <motion.div
+          key={player.id}
+          className="chaise__joueur"
+          initial={{ y: -18, scale: 1.12, opacity: 0 }}
+          animate={{ y: 0, scale: 1, opacity: 1 }}
+          transition={SPRING.badge}
         >
           <span
-            className="grid size-9 place-items-center rounded-full text-xs"
-            style={{ background: 'var(--color-surface-2)' }}
+            className="seat-plaque chaise__plaque grid place-items-center"
+            data-equipe={equipe}
+            aria-hidden="true"
           >
-            +
+            {player.name.slice(0, 1).toUpperCase()}
           </span>
-          S’asseoir ici
-        </button>
-        {isHost && (
-          <button
-            type="button"
-            onClick={() => void addBot(seat)}
-            className="rounded-2xl px-3 py-2.5 text-xs font-semibold transition hover:brightness-125"
-            style={{ background: 'var(--color-surface-2)', color: 'var(--text-mid)' }}
-            title="Compléter la table avec un robot"
-          >
-            + Robot
-          </button>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className="flex items-center gap-3 rounded-2xl px-3 py-2.5"
-      style={{ background: 'var(--color-surface-2)', boxShadow: isMe ? `inset 0 0 0 1px ${accent}` : undefined }}
-    >
-      <span
-        className="grid size-9 place-items-center rounded-full text-xs font-bold"
-        style={{ background: 'var(--color-surface-3)', color: accent }}
-      >
-        {player.name.slice(0, 2).toUpperCase()}
-      </span>
-      <span className="flex-1 truncate text-sm font-semibold">
-        {player.name}
-        {isMe && <span style={{ color: 'var(--text-lo)' }}> (vous)</span>}
-      </span>
-      {player.isBot && (
-        <>
-          <span className="text-[10px] font-bold" style={{ color: 'var(--text-lo)' }}>
-            ROBOT
+          <span className="seat-nom chaise__nom">
+            {player.name}
           </span>
-          {isHost && (
+          <span className="chaise__notes">
+            {isMe && <span>vous</span>}
+            {player.isBot && <span>robot</span>}
+            {player.isHost && <span>hôte</span>}
+            {player.standIn && <span className="chaise__alerte">remplacé</span>}
+            {!player.connected && <span className="chaise__alerte">absent</span>}
+          </span>
+          {player.isBot && isHost && (
             <button
               type="button"
               onClick={() => void removeBot(seat)}
-              /* La pastille reste petite — un robot ne se retire pas si souvent
-                 qu'il faille un gros bouton — mais la cible fait ses 44 px :
-                 le rembourrage négatif étend la zone touchable au-delà du
-                 disque, sans écarter la ligne du siège. */
-              className="-m-2.5 grid size-11 place-items-center rounded-full text-xs transition hover:brightness-150"
-              style={{
-                background:
-                  'radial-gradient(circle, var(--color-surface-3) 0 0.75rem, transparent 0.75rem)',
-                color: 'var(--text-mid)',
-              }}
+              className="chaise__retirer"
               title="Retirer ce robot"
             >
-              ×<span className="sr-only">Retirer le robot</span>
+              <span aria-hidden="true">×</span>
+              <span className="sr-only">Retirer le robot</span>
             </button>
           )}
-        </>
+        </motion.div>
+      ) : (
+        <div className="chaise__libre">
+          <button type="button" onClick={() => void chooseSeat(seat)} className="carton-bouton chaise__asseoir">
+            S’asseoir ici
+          </button>
+          {isHost && (
+            <button
+              type="button"
+              onClick={() => void addBot(seat)}
+              className="carton-bouton carton-bouton--petit"
+              title="Compléter la table avec un robot"
+            >
+              + Robot
+            </button>
+          )}
+        </div>
       )}
-      {player.isHost && (
-        <span className="text-[10px] font-bold" style={{ color: 'var(--gold)' }}>
-          HÔTE
-        </span>
-      )}
-      {player.standIn && (
-        <span className="text-[10px] font-bold" style={{ color: 'var(--color-error)' }}>
-          REMPLACÉ
-        </span>
-      )}
-      {!player.connected && (
-        <span className="text-[10px] font-bold" style={{ color: 'var(--color-error)' }}>
-          ABSENT
-        </span>
-      )}
-    </div>
+    </motion.div>
   );
 }
