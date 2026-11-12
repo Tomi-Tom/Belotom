@@ -87,7 +87,14 @@ export function Table({ room }: { room: RoomView }) {
     : deal.round === 1 && deal.turnedCard
       ? suitOf(deal.turnedCard)
       : hoveredSuit;
-  const dealOver = deal.phase === 'over' && game.status === 'playing' && !room.pausedBy;
+  const dealing = useStore((state) => state.dealing);
+  // Le résumé attend que le dernier pli soit ramassé : le dix de der se voit
+  // partir avant que la fenêtre ne s'ouvre.
+  const dealOver =
+    deal.phase === 'over' && game.status === 'playing' && !room.pausedBy && !syncing && !heldTrick;
+  // Les enchères attendent que la donne soit servie : on ne demande pas
+  // « Prendre à trèfle ? » avant que les cartes ne soient arrivées.
+  const biddingOpen = deal.phase === 'bidding' && !dealing;
 
   const seatOf = (position: 'left' | 'top' | 'right'): Seat => seatAt(position, mySeat);
   // Le service commence au voisin du donneur et fait le tour dans l'ordre des
@@ -122,7 +129,9 @@ export function Table({ room }: { room: RoomView }) {
       position={positionOf(seat, mySeat)}
       player={room.players.find((player) => player.seat === seat)}
       cardCount={deal.handCounts[seat]}
-      isTurn={deal.turn === seat && deal.phase !== 'over'}
+      // Le tour suivant ne s'allume qu'une fois l'étape en cours jouée : pas
+      // pendant qu'on lit le pli qui vient de se terminer.
+      isTurn={deal.turn === seat && deal.phase !== 'over' && !syncing}
       isTaker={deal.taker === seat}
       trump={deal.trump}
       backWidth={metrics.back}
@@ -302,7 +311,7 @@ export function Table({ room }: { room: RoomView }) {
               face ni la main, qu'il faut consulter en même temps. */}
           {!metrics.compact && (
             <AnimatePresence>
-              {deal.phase === 'bidding' && (
+              {biddingOpen && (
                 <motion.div
                   key="bidding"
                   className="absolute inset-0 grid place-items-center"
@@ -329,7 +338,7 @@ export function Table({ room }: { room: RoomView }) {
         */}
         {metrics.compact && (
           <AnimatePresence>
-            {deal.phase === 'bidding' && (
+            {biddingOpen && (
               <motion.div
                 key="bidding-compact"
                 className="absolute inset-0 grid place-items-center px-1"
@@ -350,7 +359,7 @@ export function Table({ room }: { room: RoomView }) {
           turn={deal.turn}
           mySeat={mySeat}
           players={room.players}
-          active={deal.phase !== 'over' && !room.pausedBy && game.status === 'playing'}
+          active={deal.phase !== 'over' && !room.pausedBy && game.status === 'playing' && !syncing}
           bidding={deal.phase === 'bidding'}
           deadline={room.turnDeadline}
           turnDurationMs={room.turnDurationMs}

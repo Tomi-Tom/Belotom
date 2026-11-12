@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { suitOf, SUITS, type GameView, type PlayerInfo, type Suit } from '@belotom/engine';
 
-import { DEAL_DURATION_MS, SPRING } from '../anim/tokens.js';
+import { SPRING } from '../anim/tokens.js';
 import { suitColor, suitLabel, suitSymbol } from '../lib/cards.js';
 import { useStore } from '../lib/store.js';
 import { Card, CardBack } from './Card.js';
@@ -131,11 +131,9 @@ export function BiddingPanel({
           <motion.div
             initial={{ rotateY: 180, opacity: 0 }}
             animate={{ rotateY: 0, opacity: 1 }}
-            transition={{
-              duration: 0.42,
-              delay: DEAL_DURATION_MS / 1000,
-              ease: [0.22, 1, 0.36, 1],
-            }}
+            // Le panneau n'ouvre qu'une fois la donne servie : la retourne se
+            // dévoile aussitôt, et la question ne vient qu'après elle.
+            transition={{ duration: 0.42, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
             style={{ transformStyle: 'preserve-3d' }}
           >
             <Card card={deal.turnedCard} width={cardWidth} />
@@ -143,7 +141,12 @@ export function BiddingPanel({
         )}
       </div>
 
-      <div className="flex flex-col items-center gap-3">
+      <motion.div
+        className="flex flex-col items-center gap-3"
+        initial={deal.turnedCard ? { opacity: 0, y: 6 } : false}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, delay: deal.turnedCard ? 0.5 : 0, ease: 'easeOut' }}
+      >
         <span className="text-[12px] font-bold tracking-[0.14em]" style={{ color: 'var(--gold)' }}>
           ENCHÈRES · {deal.round === 1 ? 'PREMIER TOUR' : 'SECOND TOUR'}
         </span>
@@ -249,7 +252,7 @@ export function BiddingPanel({
             </button>
           </>
         )}
-      </div>
+      </motion.div>
     </motion.div>
   );
 }

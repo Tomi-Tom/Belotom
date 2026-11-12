@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { teamOf, type GameView } from '@belotom/engine';
 
 import { SPRING } from '../anim/tokens.js';
+import { useStore } from '../lib/store.js';
 
 interface ScoreboardProps {
   game: GameView;
@@ -20,6 +21,11 @@ interface ScoreboardProps {
 export function Scoreboard({ game, compact }: ScoreboardProps) {
   const us = teamOf(game.seat);
   const them = (1 - us) as 0 | 1;
+  // Les scores montrés, pas ceux du serveur : ils attendent que le pli soit
+  // parti vers son gagnant pour bouger (voir `store.scores`).
+  const shown = useStore((state) => state.scores);
+  const partie = shown?.game ?? game.scores;
+  const donne = shown?.deal ?? game.deal.points;
 
   return (
     <section
@@ -49,13 +55,13 @@ export function Scoreboard({ game, compact }: ScoreboardProps) {
         <tbody>
           <Row
             label="Partie"
-            values={[game.scores[us], game.scores[them]]}
+            values={[partie[us], partie[them]]}
             size={compact ? 20 : 26}
             animated
           />
           <Row
             label="Donne"
-            values={[game.deal.points[us], game.deal.points[them]]}
+            values={[donne[us], donne[them]]}
             size={compact ? 14 : 17}
             muted
           />
