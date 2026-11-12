@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { nextSeat, suitOf, type RoomView, type Seat, type Suit } from '@belotom/engine';
 
+import { anchorOf, type Anchor } from '../anim/flight.js';
 import { Z } from '../anim/tokens.js';
 import { BiddingPanel } from '../components/BiddingPanel.js';
 import { Hand } from '../components/Hand.js';
@@ -92,6 +93,26 @@ export function Table({ room }: { room: RoomView }) {
   // sièges : c'est ce rang qui cadence l'arrivée des cartes.
   const dealOrder = (seat: Seat): number => (seat - nextSeat(deal.dealer) + 4) % 4;
 
+  /**
+   * Le paquet : posé sur le tapis devant le donneur, un peu vers le centre.
+   * C'est de là que partent toutes les cartes servies — on voit qui donne, et
+   * dans quel ordre la table est servie.
+   */
+  const dealFrom = (): Anchor | null => {
+    const seat = document.querySelector(`[data-seat-anchor="${deal.dealer}"]`);
+    const center = document.querySelector('[data-table-center]');
+    if (!seat || !center) return null;
+    const from = anchorOf(seat);
+    const to = anchorOf(center);
+    const t = 0.42;
+    return {
+      cx: from.cx + (to.cx - from.cx) * t,
+      cy: from.cy + (to.cy - from.cy) * t,
+      width: metrics.back,
+      rotate: -6,
+    };
+  };
+
   const seatPanel = (seat: Seat) => (
     <SeatPanel
       seat={seat}
@@ -110,6 +131,7 @@ export function Table({ room }: { room: RoomView }) {
       isDealer={deal.dealer === seat}
       firstSpeaker={deal.phase === 'bidding' && seat === nextSeat(deal.dealer)}
       beloteHere={deal.beloteSeat === seat}
+      dealFrom={dealFrom}
       // Un spectateur choisit sa place parmi les robots, en connaissance de
       // cause : il a le tapis et les scores sous les yeux.
       onTakeSeat={
@@ -350,6 +372,7 @@ export function Table({ room }: { room: RoomView }) {
              le même point d'accroche que le spotlight « Belote ! ». La main ne
              se penche que si c'est la sienne. */
           beloteAnnounced={deal.beloteSeat === mySeat && deal.beloteProgress > 0}
+          dealFrom={dealFrom}
           onPlay={(card) => void playCard(card)}
           onRefuse={(card) => {
             if (deal.phase !== 'playing') return;

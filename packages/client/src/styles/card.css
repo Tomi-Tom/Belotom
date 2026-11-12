@@ -305,3 +305,25 @@
     height: calc(var(--card-w) * 1.4199);
   }
 }
+
+/*
+ * Une carte en vol est tenue en l'air : son ombre est celle d'une carte levée,
+ * posée une fois pour toutes (rien d'animé à repeindre en route). Elle se
+ * resserre à l'atterrissage, quand la vraie carte reprend sa place.
+ */
+@layer components {
+  .card-flight .card,
+  .card-flight .card-back {
+    box-shadow: var(--shadow-card-lift);
+  }
+
+  .card-flight__face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+  }
+
+  .card-flight__face--back {
+    transform: rotateY(180deg);
+  }
+}

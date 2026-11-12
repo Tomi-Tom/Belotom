@@ -1,7 +1,9 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { useEffect } from 'react';
+import { AnimatePresence, motion, type TargetAndTransition, type Transition } from 'motion/react';
+import { useEffect, useRef } from 'react';
 
-import { suitOf, type PlayedCard, type Seat, type Suit } from '@belotom/engine';
+import { suitOf, type Card as CardId, type PlayedCard, type Seat, type Suit } from '@belotom/engine';
+
+import { anchorBySelector, useFlightLanding, useFlightSource, type Anchor } from '../anim/flight.js';
 
 import { SPRING, Z, zTrickCard } from '../anim/tokens.js';
 import { ramasse } from '../audio/bruitages.js';
@@ -74,6 +76,7 @@ export function TrickArea({
       className="relative"
       style={{ width: boxSize, height: boxSize }}
       aria-label="Pli en cours"
+      data-table-center
       data-collecting={winner !== null ? 'true' : undefined}
     >
       {/* Le centre du tapis reste vide entre deux cartes : on y pose l'enseigne
@@ -132,37 +135,30 @@ export function TrickArea({
       </AnimatePresence>
 
       {/* Pas d'`AnimatePresence` ici : quand le pli est ramassé, les cartes
-          doivent disparaître dans la même frame que leur réapparition dans
-          l'encart « dernier pli », pour que l'animation partagée les y emmène
-          au lieu de les faire simplement disparaître. */}
+          doivent quitter le tapis dans le rendu même où elles apparaissent
+          dans l'encart « dernier pli », pour que leur départ y soit trouvé et
+          qu'elles y volent (voir `anim/flight.ts`). */}
       {cards.map((played, index) => {
         const position = positionOf(played.seat, mySeat);
         const offset = offsetFor(position);
         const isWinner = winner !== null && played.seat === winner;
+        const mine = played.seat === mySeat;
         return (
           <Centered key={played.card} z={zTrickCard(index)}>
-            <motion.div
-              layoutId={`${dealKey}:${played.card}`}
-              // Une carte adverse n'a pas d'origine partagée : on la fait
-              // partir de derrière son propriétaire, hors de la zone du pli.
-              // Pour la carte du joueur local, `layoutId` prend le relais
-              // depuis sa main.
-              initial={{
-                x: offset.x * 4.6,
-                y: offset.y * 4.6,
-                rotate: TILT[position] * 3,
-                opacity: 0,
-                scale: 0.6,
-              }}
+            <TrickCard
+              flightKey={`${dealKey}:${played.card}`}
+              card={played.card}
+              width={effectiveWidth}
+              trump={trump !== null && suitOf(played.card) === trump}
+              // Ma carte part de ma main (son départ a été noté quand elle
+              // l'a quittée) ; celle d'un adversaire part de son jeu, de dos,
+              // et se retourne en route.
+              fallback={mine ? undefined : () => anchorBySelector(`[data-seat-hand="${played.seat}"]`)}
+              flip={!mine}
+              transition={mine ? SPRING.play : SPRING.flight}
               animate={
                 winner === null
-                  ? {
-                      x: offset.x,
-                      y: offset.y,
-                      rotate: TILT[position],
-                      opacity: 1,
-                      scale: 1,
-                    }
+                  ? { x: offset.x, y: offset.y, rotate: TILT[position], scale: 1 }
                   : {
                       // Vers le gagnant, en éventail resserré : c'est le geste
                       // de la main qui rassemble, pas quatre cartes qui
@@ -170,23 +166,11 @@ export function TrickArea({
                       x: offsetFor(positionOf(winner, mySeat)).x * 1.4 + index * 6,
                       y: offsetFor(positionOf(winner, mySeat)).y * 1.4,
                       rotate: TILT[position] * 4 + index * 8,
-                      opacity: 1,
                       scale: isWinner ? 1.08 : 1,
                     }
               }
-              transition={SPRING.flight}
-            >
-              <Card
-                card={played.card}
-                width={effectiveWidth}
-                trump={trump !== null && suitOf(played.card) === trump}
-                style={
-                  isWinner
-                    ? { boxShadow: '0 0 0 2px var(--gold), var(--shadow-card-lift)' }
-                    : undefined
-                }
-              />
-            </motion.div>
+              highlight={isWinner}
+            />
           </Centered>
         );
       })}
@@ -200,5 +184,48 @@ function Centered({ children, z }: { children: React.ReactNode; z: number }) {
     <div className="pointer-events-none absolute inset-0 grid place-items-center" style={{ zIndex: z }}>
       {children}
     </div>
+  );
+}
+
+interface TrickCardProps {
+  flightKey: string;
+  card: CardId;
+  width: number;
+  trump: boolean;
+  fallback: (() => Anchor | null) | undefined;
+  flip: boolean;
+  transition: Transition;
+  animate: TargetAndTransition;
+  highlight: boolean;
+}
+
+/**
+ * Une carte du pli. Elle naît à sa place sur le tapis, cachée, pendant que sa
+ * copie vole jusqu'à elle dans la couche de vol ; et quand le pli est ramassé,
+ * sa place est notée pour que l'encart du dernier pli la fasse voler à son tour.
+ */
+function TrickCard({
+  flightKey,
+  card,
+  width,
+  trump,
+  fallback,
+  flip,
+  transition,
+  animate,
+  highlight,
+}: TrickCardProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  useFlightSource(ref, flightKey);
+  useFlightLanding(ref, flightKey, { face: card, trump, fallback, flip, transition });
+  return (
+    <motion.div ref={ref} data-trick-card={card} initial={false} animate={animate} transition={SPRING.flight}>
+      <Card
+        card={card}
+        width={width}
+        trump={trump}
+        style={highlight ? { boxShadow: '0 0 0 2px var(--gold), var(--shadow-card-lift)' } : undefined}
+      />
+    </motion.div>
   );
 }
