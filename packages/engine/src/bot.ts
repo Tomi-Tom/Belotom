@@ -111,6 +111,19 @@ export function handStrength(hand: readonly Card[], trump: Suit): number {
 }
 
 /**
+ * Assez d'atouts pour porter un contrat ?
+ *
+ * Un seul atout qui n'est pas le valet ne tient pas la couleur : le premier
+ * atout adverse le capture, et les as d'à côté se font couper. Aucun joueur de
+ * café ne prend là-dessus, quelle que soit la force du reste de la main — le
+ * seuil numérique de `handStrength` ne suffisait pas à l'exclure.
+ */
+function holdsTrump(hand: readonly Card[], trump: Suit): boolean {
+  const trumps = hand.filter((card) => suitOf(card) === trump);
+  return trumps.length >= 2 || trumps.some((card) => rankOf(card) === 'J');
+}
+
+/**
  * Sièges dans l'ordre de parole, en partant du voisin du donneur.
  * Recalculé ici plutôt qu'importé du moteur : le robot n'a droit qu'à la vue.
  */
@@ -142,7 +155,8 @@ export function chooseBid(
 
   if (view.deal.round === 1) {
     // La retourne compte : elle rejoindra la main du preneur, comme atout.
-    return handStrength([...view.hand, turned], turnedSuit) >= threshold
+    const future = [...view.hand, turned];
+    return holdsTrump(future, turnedSuit) && handStrength(future, turnedSuit) >= threshold
       ? { action: 'take' }
       : { action: 'pass' };
   }
@@ -152,6 +166,7 @@ export function chooseBid(
   let best: { suit: Suit; strength: number } | null = null;
   for (const suit of SUITS) {
     if (suit === turnedSuit) continue;
+    if (!holdsTrump(view.hand, suit)) continue;
     const strength = handStrength([...view.hand, turned], suit);
     if (!best || strength > best.strength) best = { suit, strength };
   }
