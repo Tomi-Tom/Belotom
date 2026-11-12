@@ -20,14 +20,17 @@ export interface DealRecord {
 /** L'écart à partir duquel une donne « fait basculer » la partie. */
 const BASCULE = 150;
 
-/** Nomme le moment décisif d'une partie, pour la dernière ligne de l'écran de fin. */
-export function factSentence(records: readonly DealRecord[]): string {
+/**
+ * La donne qui fait le fait saillant : un capot d'abord, sinon la donne au plus
+ * grand écart s'il dépasse le seuil de bascule. `null` pour une partie égale.
+ */
+export function factRecord(
+  records: readonly DealRecord[],
+): { record: DealRecord; kind: 'capot' | 'bascule' } | null {
   const capot = records.find(
     (record) => record.result === 'capot-takers' || record.result === 'capot-defense',
   );
-  if (capot && capot.trump) {
-    return `la donne ${capot.dealNumber}, capot à ${SUIT_LABELS[capot.trump].toLowerCase()}`;
-  }
+  if (capot && capot.trump) return { record: capot, kind: 'capot' };
 
   const bascule = records.reduce<DealRecord | null>((meilleur, record) => {
     const ecart = Math.abs(record.scored[0] - record.scored[1]);
@@ -36,8 +39,17 @@ export function factSentence(records: readonly DealRecord[]): string {
       : meilleur;
   }, null);
   if (bascule && Math.abs(bascule.scored[0] - bascule.scored[1]) >= BASCULE) {
-    return `la donne ${bascule.dealNumber}, où tout a basculé`;
+    return { record: bascule, kind: 'bascule' };
   }
+  return null;
+}
 
+/** Nomme le moment décisif d'une partie, pour la dernière ligne de l'écran de fin. */
+export function factSentence(records: readonly DealRecord[]): string {
+  const fait = factRecord(records);
+  if (fait?.kind === 'capot' && fait.record.trump) {
+    return `la donne ${fait.record.dealNumber}, capot à ${SUIT_LABELS[fait.record.trump].toLowerCase()}`;
+  }
+  if (fait) return `la donne ${fait.record.dealNumber}, où tout a basculé`;
   return 'une partie sans éclat, et c’est bien aussi';
 }

@@ -13,6 +13,8 @@ interface TimerBarProps {
   /** Largeur CSS ; par défaut la barre occupe son conteneur. */
   width?: number | string;
   label: string;
+  /** Le fond de la piste : clair sur le bois, sombre sur un papier crème. */
+  track?: string;
 }
 
 /** En deçà, l'échéance devient pressante et la barre vire au rouge. */
@@ -35,6 +37,7 @@ export function TimerBar({
   height = 4,
   width = '100%',
   label,
+  track = 'rgb(255 255 255 / 0.12)',
 }: TimerBarProps) {
   // L'instant de référence se recale à chaque nouvelle échéance : figé au
   // montage, il aurait fait croire à des tours de plus en plus longs.
@@ -56,7 +59,7 @@ export function TimerBar({
   return (
     <div
       className="overflow-hidden rounded-full"
-      style={{ width, height, background: 'rgb(255 255 255 / 0.12)' }}
+      style={{ width, height, background: track }}
       role="timer"
       aria-label={label}
     >

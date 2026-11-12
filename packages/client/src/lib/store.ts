@@ -73,6 +73,11 @@ export interface Announcement {
    * (belote, donne blanche). Sinon, celle de son genre.
    */
   ms?: number;
+  /**
+   * L'objet du café qui porte l'annonce, quand ce n'est pas une pastille :
+   * la donne blanche s'écrit à la craie sur une petite ardoise.
+   */
+  objet?: 'redonne';
 }
 
 interface StoreState {
@@ -403,6 +408,7 @@ export function describe(events: readonly GameEvent[], room: RoomView): Announce
           text: 'Personne n’a pris — on redonne',
           tone: 'neutral',
           kind: 'toast',
+          objet: 'redonne',
           ms: DISPLAY_HOLD.noBid,
         });
         break;

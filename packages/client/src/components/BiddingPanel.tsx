@@ -96,29 +96,33 @@ export function BiddingPanel({
 
   return (
     <motion.div
-      initial={{ y: 20, opacity: 0, scale: 0.96 }}
-      animate={{ y: 0, opacity: 1, scale: 1 }}
-      exit={{ y: 12, opacity: 0, scale: 0.98 }}
+      // La carte du jour glisse sur le tapis devant le joueur, de biais, et se
+      // pose : la question arrive comme un objet qu'on vous tend.
+      initial={{ y: 34, rotate: -5, opacity: 0 }}
+      animate={{ y: 0, rotate: -0.8, opacity: 1 }}
+      exit={{ y: 18, rotate: 2, opacity: 0, transition: { duration: 0.18 } }}
       transition={SPRING.spotlight}
-      // Talon à gauche, décision à droite : côte à côte, le panneau reste bas
+      // Talon à gauche, décision à droite : côte à côte, la carte reste basse
       // et ne vient jamais recouvrir le joueur d'en face.
       // `max-h-full` plus le défilement interne : si la décision ne tient pas
       // dans la hauteur restante — paysage de téléphone, gros texte système —
       // elle défile dans son propre cadre plutôt que de laisser « Passer »
       // hors de l'écran, invisible et introuvable.
-      className={`glass flex max-h-full max-w-full items-center overflow-y-auto rounded-3xl ${
-        compact ? 'flex-col gap-2.5 px-4 py-3.5' : 'gap-6 px-7 py-5'
+      className={`carte-du-jour flex max-h-full max-w-full items-center overflow-y-auto ${
+        compact ? 'carte-du-jour--compacte flex-col gap-2.5' : 'gap-6'
       }`}
-      style={{ boxShadow: '0 0 0 1px var(--gold), 0 30px 70px -24px rgb(0 0 0 / 0.75)' }}
+      data-fenetre="encheres"
+      role="group"
+      aria-label={`Enchères, ${deal.round === 1 ? 'premier' : 'second'} tour`}
     >
       {/*
         Le talon et la carte proposée : ce sur quoi porte la décision.
 
         Au second tour, sur téléphone, ils disparaissent. La carte retournée a
         été refusée par les quatre joueurs : elle ne décide plus de rien, sa
-        couleur est simplement absente des trois tuiles. Elle coûtait quatre-
-        vingt-dix pixels de hauteur, et c'est exactement ce qui manquait pour
-        que « Passer » reste dans l'écran.
+        couleur est simplement absente des trois sous-bocks. Elle coûtait
+        quatre-vingt-dix pixels de hauteur, et c'est exactement ce qui
+        manquait pour que « Passer » reste dans l'écran.
       */}
       <div
         className={`shrink-0 items-center gap-3 ${
@@ -138,7 +142,7 @@ export function BiddingPanel({
             ref={turnUpRef}
             initial={{ rotateY: 180, opacity: 0 }}
             animate={{ rotateY: 0, opacity: 1 }}
-            // Le panneau n'ouvre qu'une fois la donne servie : la retourne se
+            // La carte n'arrive qu'une fois la donne servie : la retourne se
             // dévoile aussitôt, et la question ne vient qu'après elle.
             transition={{ duration: 0.42, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
             // Un vrai retournement : sans perspective, la carte ne faisait que
@@ -151,33 +155,32 @@ export function BiddingPanel({
       </div>
 
       <motion.div
-        className="flex flex-col items-center gap-3"
+        className="carte-du-jour__corps flex flex-col items-center gap-3"
         initial={deal.turnedCard ? { opacity: 0, y: 6 } : false}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.24, delay: deal.turnedCard ? 0.5 : 0, ease: 'easeOut' }}
       >
-        <span className="text-[12px] font-bold tracking-[0.14em]" style={{ color: 'var(--gold)' }}>
-          ENCHÈRES · {deal.round === 1 ? 'PREMIER TOUR' : 'SECOND TOUR'}
+        <span className="carte-du-jour__titre">
+          Enchères · {deal.round === 1 ? 'premier tour' : 'second tour'}
         </span>
 
         {!myTurn && (
-          <p className="text-base" style={{ color: 'var(--text-mid)' }}>
-            <strong style={{ color: 'var(--text-hi)' }}>{speaker}</strong> réfléchit…
+          <p className="carte-du-jour__attente">
+            <strong>{speaker}</strong> réfléchit…
           </p>
         )}
 
         {myTurn && deal.round === 1 && turnedSuit && (
           <>
-            <p className="text-lg" style={{ color: 'var(--text-mid)' }}>
-              Prendre à <strong style={{ color: 'var(--text-hi)' }}>{suitLabel(turnedSuit)}</strong> ?
+            <p className="carte-du-jour__question">
+              Prendre à <strong>{suitLabel(turnedSuit)}</strong> ?
             </p>
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => onBid('pass')}
-                className="rounded-2xl px-7 py-3 text-base font-semibold transition hover:brightness-125 disabled:opacity-50"
-                style={{ background: 'var(--color-surface-3)' }}
+                className="bouton-encre"
               >
                 Passer
               </button>
@@ -185,12 +188,11 @@ export function BiddingPanel({
                 type="button"
                 disabled={busy}
                 onClick={() => onBid('take')}
-                className="flex items-center gap-2 rounded-2xl px-8 py-3 text-base font-bold text-black transition hover:brightness-110 disabled:opacity-50"
-                style={{ background: 'var(--gold)' }}
+                className="bouton-ocre bouton-prendre"
               >
                 Prendre
                 <span
-                  className="grid size-8 place-items-center rounded-lg bg-white text-2xl leading-none"
+                  className="bouton-prendre__enseigne"
                   style={{ color: suitColor(turnedSuit, theme) }}
                 >
                   {suitSymbol(turnedSuit)}
@@ -202,11 +204,11 @@ export function BiddingPanel({
 
         {myTurn && deal.round === 2 && (
           <>
-            <p className="text-lg" style={{ color: 'var(--text-mid)' }}>
+            <p className="carte-du-jour__question">
               {coarse && armed !== null ? 'Confirmez votre atout' : 'Choisissez un atout'}
             </p>
             {coarse && (
-              <p className="-mt-2 text-[11px]" style={{ color: 'var(--text-lo)' }}>
+              <p className="carte-du-jour__aide">
                 {armed === null
                   ? 'Touchez une couleur : votre main se remet dans cet ordre.'
                   : 'Touchez à nouveau pour prendre, une autre couleur pour la voir.'}
@@ -214,16 +216,13 @@ export function BiddingPanel({
             )}
             {/*
               Le second tour est la décision la plus lourde de la donne : on
-              s'engage sur une couleur qu'on a choisie, sans filet. Les symboles
-              étaient de la taille d'une icône de barre d'outils, à côté d'un
-              bouton « Passer » qui pesait autant. Ils occupent maintenant la
-              place de ce qu'ils décident, et portent leur nom : à cet
-              instant-là, personne ne doit avoir à deviner ce que veut dire un
-              petit trèfle noir vu de loin.
+              s'engage sur une couleur qu'on a choisie, sans filet. Chaque
+              couleur est un sous-bock posé sur la carte, à son nom : on le
+              soulève pour voir, on le retourne pour prendre.
             */}
             <div className="flex flex-wrap items-stretch justify-center gap-2 sm:gap-3">
-              {SUITS.filter((suit) => suit !== turnedSuit).map((suit) => (
-                <button
+              {SUITS.filter((suit) => suit !== turnedSuit).map((suit, index) => (
+                <motion.button
                   key={suit}
                   type="button"
                   disabled={busy}
@@ -233,8 +232,18 @@ export function BiddingPanel({
                   onFocus={coarse ? undefined : () => onPreviewSuit?.(suit)}
                   onBlur={coarse ? undefined : () => onPreviewSuit?.(null)}
                   title={`Prendre à ${suitLabel(suit)}`}
-                  className={`suit-pick${armed === suit ? ' suit-pick--armed' : ''}`}
+                  className={`suit-pick sous-bock-choix${armed === suit ? ' suit-pick--armed' : ''}`}
                   style={{ color: suitColor(suit, theme) }}
+                  // Les trois sous-bocks sont lancés sur la carte, l'un après
+                  // l'autre, chacun de travers.
+                  initial={{ y: -16, rotate: (index - 1) * 14, opacity: 0 }}
+                  animate={{
+                    y: 0,
+                    rotate: armed === suit ? 0 : (index - 1) * 5,
+                    rotateY: armed === suit ? 360 : 0,
+                    opacity: 1,
+                  }}
+                  transition={{ ...SPRING.badge, delay: 0.06 * index }}
                 >
                   <span className="suit-pick-glyph" aria-hidden="true">
                     {suitSymbol(suit)}
@@ -247,15 +256,14 @@ export function BiddingPanel({
                       ? `Confirmer : prendre à ${suitLabel(suit)}`
                       : `Prendre à ${suitLabel(suit)}`}
                   </span>
-                </button>
+                </motion.button>
               ))}
             </div>
             <button
               type="button"
               disabled={busy}
               onClick={() => onBid('pass')}
-              className="rounded-2xl px-7 py-2.5 text-base font-semibold transition hover:brightness-125 disabled:opacity-50"
-              style={{ background: 'var(--color-surface-3)' }}
+              className="bouton-encre"
             >
               Passer
             </button>
