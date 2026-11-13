@@ -4,31 +4,35 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { TRICK_PHASES, type Seat } from '@belotom/engine';
 
 import { CRY, Z } from '../anim/tokens.js';
-import { placeBox, type BeloteBeat, type Box, type Point, type Sticker } from '../lib/cries.js';
+import { placeBox, type Box, type Point, type Sticker } from '../lib/cries.js';
 import { useStore } from '../lib/store.js';
-import { Card } from './Card.js';
+import { BeloteAnnonce } from './BeloteAnnonce.js';
 import '../styles/cries.css';
 
 /**
- * Les cris de la table, posés sur le tapis : le coup de tampon de la belote,
- * les autocollants « Coupé ! », « Dix de der », « Capot ! ».
+ * Les cris de la table : l'annonce de la belote, en plein écran, et les
+ * autocollants « Coupé ! », « Dix de der », « Capot ! », posés sur le tapis.
  *
- * La couche couvre la table mais ne capte rien (`pointer-events: none`) : on
- * peut jouer à travers. Chaque cri part du siège qui parle, se pose là où il
- * ne cache ni le pli ni un joueur, vit sa seconde et s'efface seul. Rien
- * n'attend qu'on le ferme : la partie, elle, n'attend jamais.
+ * Rien ici ne capte de clic (`pointer-events: none`) : on peut jouer à
+ * travers. Chaque autocollant part du siège qui parle, se pose là où il ne
+ * cache ni le pli ni un joueur, vit sa seconde et s'efface seul. La belote,
+ * elle, couvre l'écran, et c'est la partie qui l'attend (`BELOTE_PHASES`).
  */
 export function TableCries() {
   const beats = useStore((state) => state.beloteBeats);
   const stickers = useStore((state) => state.stickers);
   const dismissBeat = useStore((state) => state.dismissBeloteBeat);
   const dismissSticker = useStore((state) => state.dismissSticker);
+  const mySeat = useStore((state) => state.game?.seat ?? null);
   const reduced = useReducedMotion() ?? false;
   const layer = useRef<HTMLDivElement>(null);
+  // Une seule annonce à la fois : la première de la file. La suivante attend
+  // qu'elle ait fini — jamais deux « Belote ! » l'un sur l'autre.
+  const beat = beats[0];
 
   // Le dernier cri est celui qu'on lit : un seul texte à la fois, le plus
   // récent, pour que le lecteur d'écran ne bégaie pas.
-  const latest = [...beats, ...stickers].sort((a, b) => a.id - b.id).at(-1);
+  const latest = [...(beat ? [beat] : []), ...stickers].sort((a, b) => a.id - b.id).at(-1);
 
   return (
     <div
@@ -40,9 +44,15 @@ export function TableCries() {
       <p className="sr-only" role="status" aria-live="polite">
         {latest?.speech ?? ''}
       </p>
-      {beats.map((beat) => (
-        <BeloteStamp key={beat.id} beat={beat} reduced={reduced} layer={layer} onDone={dismissBeat} />
-      ))}
+      {beat && (
+        <BeloteAnnonce
+          key={beat.id}
+          beat={beat}
+          moi={beat.seat === mySeat}
+          reduced={reduced}
+          onDone={dismissBeat}
+        />
+      )}
       {stickers.map((sticker) => (
         <TableSticker
           key={sticker.id}
@@ -208,114 +218,6 @@ function Splats({ scale = 1 }: { scale?: number }) {
   );
 }
 
-/** L'empreinte d'un tampon encreur : cadre double, encre grenue, double frappe. */
-function Ink({ text, tone, className = '' }: { text: string; tone: 'rouge' | 'noire'; className?: string }) {
-  return (
-    <span className={`cry-ink cry-ink--${tone} ${className}`}>
-      <span className="cry-ink__text" data-text={text}>
-        {text}
-      </span>
-    </span>
-  );
-}
-
-// ── Belote, rebelote ────────────────────────────────────────────────────────
-
-const BELOTE_SIZE = { w: 66, h: 30 };
-const REBELOTE_SIZE = { w: 80, h: 42 };
-
-/**
- * Le coup de tampon de la belote.
- *
- * Belote : le roi d'atout claque sur le tapis, venu du siège de celui qui
- * annonce, et « Belote ! » est tamponné à l'encre rouge sur un ticket du
- * bistrot. Rebelote : le roi est déjà là, la dame claque de l'autre côté,
- * les deux figures se rejoignent en V, « Rebelote ! » est tamponné à l'encre
- * noire par-dessus, et le jeton « +20 » rebondit — les points ne sont acquis
- * qu'à ce moment-là.
- */
-export function BeloteStamp({
-  beat,
-  reduced,
-  layer,
-  onDone,
-}: {
-  beat: BeloteBeat;
-  reduced: boolean;
-  layer: RefObject<HTMLDivElement | null>;
-  onDone: (id: number) => void;
-}) {
-  const rebelote = beat.step === 'rebelote';
-  const total = CRY.delay + (rebelote ? CRY.rebelote : CRY.belote);
-  const placement = usePlacement(layer, beat.seat, rebelote ? REBELOTE_SIZE : BELOTE_SIZE, 0.5);
-  useLifetime(beat.id, total, onDone);
-  if (!placement) return null;
-
-  const reach = 42;
-  const { dir } = placement;
-  // La dame vient « de l'autre côté » : de la droite, en gardant un peu de
-  // la direction du siège pour qu'on sente encore d'où vient l'annonce.
-  const qx = 0.9 + dir.x * 0.5;
-  const qy = -0.5 + dir.y * 0.5;
-  const ql = Math.hypot(qx, qy) || 1;
-  const style = frame(placement, CRY.delay, total, {
-    // Calé sur le verre de la belote, que la file d'affichage fait sonner.
-    '--impact': `${CRY.delay + CRY.impact[beat.step]}ms`,
-    '--from-x': `calc(var(--u) * ${(dir.x * reach).toFixed(1)})`,
-    '--from-y': `calc(var(--u) * ${(dir.y * reach).toFixed(1)})`,
-    '--from-r': `${dir.x >= 0 ? 38 : -38}deg`,
-    '--qfrom-x': `calc(var(--u) * ${((qx / ql) * reach).toFixed(1)})`,
-    '--qfrom-y': `calc(var(--u) * ${((qy / ql) * reach).toFixed(1)})`,
-  } as CSSProperties);
-
-  return (
-    <div
-      className={`cry cry--belote ${rebelote ? 'cry--rebelote' : ''}`}
-      data-cry={beat.step}
-      data-seat={beat.seat}
-      data-reduced={reduced ? 'true' : undefined}
-      style={style}
-      aria-hidden
-    >
-      <div className="cry__life">
-        <div className="cry-ticket">
-          <span className="cry-ticket__shadow" />
-          <span className="cry-ticket__paper">
-            {rebelote ? (
-              <>
-                <Ink text="Belote !" tone="rouge" className="cry-ink--said" />
-                <span className="cry-stamp">
-                  <Ink text="Rebelote !" tone="noire" />
-                </span>
-              </>
-            ) : (
-              <span className="cry-stamp">
-                <Ink text="Belote !" tone="rouge" />
-              </span>
-            )}
-            <Splats />
-          </span>
-        </div>
-        <div className="cry-figures">
-          <div className="cry-figure cry-figure--king">
-            <div className="cry-figure__slam">
-              <Card card={`K${beat.trump}`} width={placement.u * 15} />
-            </div>
-          </div>
-          {rebelote && (
-            <div className="cry-figure cry-figure--queen">
-              <div className="cry-figure__slam">
-                <Card card={`Q${beat.trump}`} width={placement.u * 15} />
-              </div>
-            </div>
-          )}
-        </div>
-        {rebelote && <span className="cry-coin">+20</span>}
-      </div>
-    </div>
-  );
-}
-
 // ── Autocollants ────────────────────────────────────────────────────────────
 
 const STICKER_TIMING: Record<Sticker['kind'], { start: number; life: number }> = {
@@ -349,7 +251,9 @@ export function TableSticker({
   layer: RefObject<HTMLDivElement | null>;
   onDone: (id: number) => void;
 }) {
-  const timing = STICKER_TIMING[sticker.kind];
+  // Derrière l'annonce de la belote du même envoi, quand il y en a une.
+  const base = STICKER_TIMING[sticker.kind];
+  const timing = { start: base.start + (sticker.delay ?? 0), life: base.life };
   const total = timing.start + timing.life;
   const capot = sticker.kind === 'capot';
   // Le capot se pose au milieu du tapis, par-dessus tout : c'est le plus fort
@@ -377,10 +281,10 @@ export function TableSticker({
         { transform: 'translate(2px, 1px)' },
         { transform: 'none' },
       ],
-      { duration: 380, delay: CRY.capotDelay + 260, easing: 'linear' },
+      { duration: 380, delay: timing.start + 260, easing: 'linear' },
     );
     return () => shake.cancel();
-  }, [capot, reduced, layer]);
+  }, [capot, reduced, layer, timing.start]);
 
   if (!placement) return null;
   const style = frame(placement, timing.start, total, {

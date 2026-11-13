@@ -1,20 +1,35 @@
-import { act, render } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { GameView, RoomView, SyncPayload } from '@belotom/engine';
+import { BELOTE_PHASES, type GameView, type RoomView, type SyncPayload } from '@belotom/engine';
 
-import { CRY } from '../anim/tokens.js';
 import { useStore } from '../lib/store.js';
 import { FIXTURE_GAME, FIXTURE_ROOM } from '../test/fixtures.js';
+import { BeloteAnnonce } from './BeloteAnnonce.js';
 import { Spotlights } from './Overlays.js';
-import { BeloteStamp, TableCries, TableSticker } from './TableCries.js';
+import { TableCries, TableSticker } from './TableCries.js';
 
 const game = { ...FIXTURE_GAME, deal: { ...FIXTURE_GAME.deal, trump: 'H', trick: [] } } as GameView;
 const room = FIXTURE_ROOM as RoomView;
 
-const envoi = (events: SyncPayload['events']): SyncPayload => ({ room, game, events }) as SyncPayload;
+// Vitest ne charge pas les feuilles de style : on lit celle de l'annonce.
+const annonceCss = readFileSync(join(process.cwd(), 'src/styles/belote-annonce.css'), 'utf8');
 
-describe('<TableCries> — le coup de tampon de la belote', () => {
+const envoi = (events: SyncPayload['events']): SyncPayload => ({ room, game, events }) as SyncPayload;
+const roi = (): SyncPayload['events'] => [
+  { type: 'card-played', seat: 1, card: 'KH' },
+  { type: 'belote', seat: 1, step: 'belote' },
+];
+const dame = (): SyncPayload['events'] => [
+  { type: 'card-played', seat: 1, card: 'QH' },
+  { type: 'belote', seat: 1, step: 'rebelote' },
+];
+const annonces = (root: ParentNode) => root.querySelectorAll('[data-annonce-belote]');
+
+describe('<TableCries> — la belote en plein écran', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     useStore.getState().reset();
@@ -22,105 +37,159 @@ describe('<TableCries> — le coup de tampon de la belote', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
-    document.body.innerHTML = '';
   });
 
-  it('se déclenche à la belote, au siège qui annonce, et dit qui annonce', () => {
+  it('se déclenche quand le roi s’est posé, montre le roi d’atout et dit qui annonce', () => {
+    const { container } = render(<TableCries />);
+    act(() => useStore.getState().applyStep(envoi(roi())));
+    // Le lecteur d'écran l'apprend tout de suite ; l'écran, une fois la carte posée.
+    expect(container.querySelector('[role="status"]')).toHaveTextContent('Denis : belote.');
+    expect(annonces(document)).toHaveLength(0);
+    act(() => vi.advanceTimersByTime(BELOTE_PHASES.lead));
+    const annonce = document.querySelector('[data-annonce-belote="belote"]');
+    expect(annonce).not.toBeNull();
+    expect(annonce).toHaveAttribute('data-seat', '1');
+    expect(annonce).toHaveTextContent('Belote !');
+    expect(annonce).toHaveTextContent('Denis annonce');
+    expect(annonce).toHaveTextContent('Roi de cœur');
+    expect(annonce).not.toHaveTextContent('Dame');
+    // Pas de « +20 » à la belote : les points ne sont acquis qu'à la rebelote.
+    expect(annonce).not.toHaveTextContent('+20');
+    expect(container.querySelector('[role="status"]')).not.toHaveTextContent('20 points');
+  });
+
+  it('dit « Tu annonces » quand c’est moi', () => {
     const { container } = render(<TableCries />);
     act(() =>
       useStore.getState().applyStep(
         envoi([
-          { type: 'card-played', seat: 1, card: 'KH' },
-          { type: 'belote', seat: 1, step: 'belote' },
+          { type: 'card-played', seat: 0, card: 'KH' },
+          { type: 'belote', seat: 0, step: 'belote' },
         ]),
       ),
     );
-    const stamp = container.querySelector('[data-cry="belote"]');
-    expect(stamp).not.toBeNull();
-    expect(stamp).toHaveAttribute('data-seat', '1');
-    expect(stamp).toHaveTextContent('Belote !');
-    // Pas de « +20 » à la belote : les points ne sont acquis qu'à la rebelote.
-    expect(container.querySelector('.cry-coin')).toBeNull();
-    expect(container.querySelector('[role="status"]')).toHaveTextContent('Denis : belote.');
+    act(() => vi.advanceTimersByTime(BELOTE_PHASES.lead));
+    expect(document.querySelector('[data-annonce-belote]')).toHaveTextContent('Tu annonces');
   });
 
-  it('ne capte aucun clic', () => {
+  it('la rebelote complète la belote : la dame, les deux mots, « +20 points »', () => {
     const { container } = render(<TableCries />);
-    expect(container.querySelector('[data-table-cries]')).toHaveClass('pointer-events-none');
+    act(() => useStore.getState().applyStep(envoi(dame())));
+    act(() => vi.advanceTimersByTime(BELOTE_PHASES.lead));
+    const annonce = document.querySelector('[data-annonce-belote="rebelote"]');
+    expect(annonce).toHaveTextContent('Belote !');
+    expect(annonce).toHaveTextContent('Rebelote !');
+    expect(annonce).toHaveTextContent('Roi de cœur');
+    expect(annonce).toHaveTextContent('Dame de cœur');
+    expect(annonce).toHaveTextContent('+20 points');
+    expect(container.querySelector('[role="status"]')).toHaveTextContent(
+      'Denis : rebelote. 20 points pour Denis et Bruno.',
+    );
   });
 
-  it('ne s’affiche qu’une fois : plus de pastille centrale « Belote ! »', () => {
+  it('file : la rebelote attend que la belote ait fini, jamais les deux à la fois', () => {
+    const { container } = render(<TableCries />);
+    act(() => useStore.getState().applyStep(envoi(roi())));
+    act(() => useStore.getState().applyStep(envoi(dame())));
+    act(() => vi.advanceTimersByTime(BELOTE_PHASES.lead));
+    expect(annonces(document)).toHaveLength(1);
+    expect(annonces(document)[0]).toHaveAttribute('data-annonce-belote', 'belote');
+    // Le lecteur d'écran lit l'annonce montrée, pas celle qui attend.
+    expect(container.querySelector('[role="status"]')).toHaveTextContent('Denis : belote.');
+
+    act(() => vi.advanceTimersByTime(BELOTE_PHASES.belote - 1));
+    expect(annonces(document)).toHaveLength(1);
+    act(() => vi.advanceTimersByTime(1));
+    expect(annonces(document)).toHaveLength(0);
+    act(() => vi.advanceTimersByTime(BELOTE_PHASES.lead));
+    expect(annonces(document)).toHaveLength(1);
+    expect(annonces(document)[0]).toHaveAttribute('data-annonce-belote', 'rebelote');
+    act(() => vi.advanceTimersByTime(BELOTE_PHASES.rebelote));
+    expect(annonces(document)).toHaveLength(0);
+    expect(useStore.getState().beloteBeats).toEqual([]);
+  });
+
+  it('ne s’affiche qu’une fois : ni pastille centrale, ni tampon au siège', () => {
     const { container } = render(
       <>
         <TableCries />
         <Spotlights />
       </>,
     );
-    act(() => useStore.getState().applyStep(envoi([{ type: 'belote', seat: 1, step: 'belote' }])));
+    act(() => useStore.getState().applyStep(envoi(roi())));
+    act(() => vi.advanceTimersByTime(BELOTE_PHASES.lead));
     expect(useStore.getState().announcements.filter((a) => a.kind === 'spotlight')).toEqual([]);
-    expect(container.querySelectorAll('[data-cry]')).toHaveLength(1);
+    expect(annonces(document)).toHaveLength(1);
+    expect(container.querySelectorAll('[data-cry]')).toHaveLength(0);
+    expect(container.querySelectorAll('.cry')).toHaveLength(0);
   });
 
-  it('la rebelote complète la belote encore à l’écran au lieu de s’y ajouter', () => {
-    const { container } = render(<TableCries />);
-    act(() => useStore.getState().applyStep(envoi([{ type: 'belote', seat: 1, step: 'belote' }])));
-    act(() => vi.advanceTimersByTime(900));
-    act(() => useStore.getState().applyStep(envoi([{ type: 'belote', seat: 1, step: 'rebelote' }])));
-    const cries = container.querySelectorAll('[data-cry]');
-    expect(cries).toHaveLength(1);
-    expect(cries[0]).toHaveAttribute('data-cry', 'rebelote');
-    expect(cries[0]).toHaveTextContent('Rebelote !');
-    expect(cries[0]).toHaveTextContent('+20');
-    expect(container.querySelector('[role="status"]')).toHaveTextContent(
-      'Denis : rebelote. 20 points pour Denis et Bruno.',
+  it('ne capte aucun clic et n’offre rien à passer', () => {
+    const clic = vi.fn();
+    const { container } = render(
+      <>
+        <button type="button" onClick={clic}>
+          Jouer le valet
+        </button>
+        <TableCries />
+      </>,
     );
-  });
-
-  it('s’efface seul, sans rien attendre du joueur', () => {
-    const { container } = render(<TableCries />);
-    act(() => useStore.getState().applyStep(envoi([{ type: 'belote', seat: 1, step: 'belote' }])));
-    act(() => vi.advanceTimersByTime(CRY.delay + CRY.belote - 1));
-    expect(container.querySelector('[data-cry]')).not.toBeNull();
-    act(() => vi.advanceTimersByTime(1));
-    expect(container.querySelector('[data-cry]')).toBeNull();
-    expect(useStore.getState().beloteBeats).toEqual([]);
+    act(() => useStore.getState().applyStep(envoi(dame())));
+    act(() => vi.advanceTimersByTime(BELOTE_PHASES.lead));
+    const annonce = document.querySelector('[data-annonce-belote]')!;
+    expect(annonce).toHaveAttribute('aria-hidden', 'true');
+    expect(annonce.querySelectorAll('button, a, input, [tabindex], [role="button"]')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: /passer|continuer/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Jouer le valet' }));
+    expect(clic).toHaveBeenCalledTimes(1);
+    // La feuille de style laisse passer les clics, sur l'annonce et dedans.
+    expect(annonceCss).toMatch(/\.annonce \{[^}]*pointer-events: none;/);
+    expect(annonceCss).toMatch(/\.annonce \* \{\s*pointer-events: none;/);
+    expect(container.querySelector('[data-table-cries]')).toHaveClass('pointer-events-none');
   });
 
   it('une nouvelle donne efface ce qui restait', () => {
-    act(() => useStore.getState().applyStep(envoi([{ type: 'belote', seat: 1, step: 'belote' }])));
+    act(() => useStore.getState().applyStep(envoi(roi())));
     act(() =>
-      useStore.getState().applyStep(envoi([{ type: 'deal-start', dealer: 0, turnedCard: '8C' }] as SyncPayload['events'])),
+      useStore
+        .getState()
+        .applyStep(envoi([{ type: 'deal-start', dealer: 0, turnedCard: '8C' }] as SyncPayload['events'])),
     );
     expect(useStore.getState().beloteBeats).toEqual([]);
   });
 });
 
-describe('<BeloteStamp> — mouvement réduit', () => {
+describe('<BeloteAnnonce> — mouvement réduit', () => {
   afterEach(() => {
     vi.useRealTimers();
-    document.body.innerHTML = '';
   });
 
-  it('pose l’état final directement, garde le même temps et ne bloque rien', () => {
+  it('pose l’état final tout de suite, sans rayons ni secousse, et garde la même durée', () => {
     vi.useFakeTimers();
     const onDone = vi.fn();
-    const layer = { current: document.createElement('div') };
     const { container } = render(
-      <BeloteStamp
-        beat={{ id: 7, seat: 2, step: 'rebelote', trump: 'S', speech: '' }}
+      <BeloteAnnonce
+        beat={{ id: 7, seat: 2, step: 'rebelote', trump: 'S', name: 'Bruno', speech: '' }}
+        moi={false}
         reduced
-        layer={layer}
         onDone={onDone}
       />,
     );
-    const stamp = container.querySelector('[data-cry="rebelote"]');
-    expect(stamp).toHaveAttribute('data-reduced', 'true');
+    act(() => vi.advanceTimersByTime(BELOTE_PHASES.lead));
+    const annonce = document.querySelector('[data-annonce-belote="rebelote"]');
+    expect(annonce).toHaveAttribute('data-reduced', 'true');
     // Tout est déjà là : le roi, la dame, les deux mots, le « +20 ».
-    expect(stamp?.querySelectorAll('.cry-figure')).toHaveLength(2);
-    expect(stamp).toHaveTextContent('Belote !');
-    expect(stamp).toHaveTextContent('Rebelote !');
-    expect(stamp).toHaveTextContent('+20');
-    act(() => vi.advanceTimersByTime(CRY.delay + CRY.rebelote));
+    expect(annonce).toHaveTextContent('Roi de pique');
+    expect(annonce).toHaveTextContent('Dame de pique');
+    expect(annonce).toHaveTextContent('Belote !');
+    expect(annonce).toHaveTextContent('Rebelote !');
+    expect(annonce).toHaveTextContent('+20 points');
+    // La feuille coupe rayons, gerbe, éclair et toute animation de la scène.
+    expect(annonceCss).toMatch(/\.annonce\[data-reduced\] \.annonce__rayons/);
+    expect(annonceCss).toMatch(/\.annonce\[data-reduced\] \.annonce__scene \*[^{]*\{\s*animation: none !important;/);
+    act(() => vi.advanceTimersByTime(BELOTE_PHASES.rebelote - 1));
+    expect(onDone).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
     expect(onDone).toHaveBeenCalledWith(7);
   });
 });
@@ -128,7 +197,6 @@ describe('<BeloteStamp> — mouvement réduit', () => {
 describe('<TableSticker> — les autres cris', () => {
   afterEach(() => {
     vi.useRealTimers();
-    document.body.innerHTML = '';
   });
 
   it.each([

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  BELOTE_PHASES,
   displayHold,
   DISPLAY_HOLD,
   TRICK_PHASES,
@@ -79,6 +80,61 @@ describe('file de synchronisation — pli complet', () => {
     vi.advanceTimersByTime(1);
     expect(useStore.getState().syncing).toBe(false);
     file.clear();
+  });
+});
+
+describe('file de synchronisation — belote sur la 4ᵉ carte', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    useStore.getState().reset();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const atout = { ...game, deal: { ...game.deal, trump: 'H', trick: [] } } as unknown as GameView;
+
+  it('l’annonce passe d’abord : le pli reste posé dessous, puis se lit et se ramasse', () => {
+    const file = createSyncQueue();
+    file.push({
+      room,
+      game: atout,
+      events: [
+        { type: 'card-played', seat: 0, card: 'QH' },
+        { type: 'belote', seat: 0, step: 'rebelote' },
+        { type: 'trick-end', trick },
+      ],
+    } as unknown as SyncPayload);
+    expect(useStore.getState().beloteBeats).toHaveLength(1);
+    expect(useStore.getState().trickPhase).toBe('land');
+    // Tant que l'annonce couvre la table, le pli ne bouge pas.
+    vi.advanceTimersByTime(TRICK_PHASES.land + BELOTE_PHASES.rebelote - 1);
+    expect(useStore.getState().trickPhase).toBe('land');
+    expect(useStore.getState().heldTrick).toBe(trick);
+    vi.advanceTimersByTime(1);
+    expect(useStore.getState().trickPhase).toBe('read');
+    vi.advanceTimersByTime(TRICK_PHASES.read);
+    expect(useStore.getState().trickPhase).toBe('gather');
+    vi.advanceTimersByTime(TRICK_PHASES.gather);
+    expect(useStore.getState().heldTrick).toBeNull();
+    vi.advanceTimersByTime(TRICK_PHASES.collect - 1);
+    expect(useStore.getState().syncing).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(useStore.getState().syncing).toBe(false);
+    file.clear();
+  });
+
+  it('le dix de der du même envoi attend la fin de l’annonce', () => {
+    useStore.getState().applyStep({
+      room,
+      game: atout,
+      events: [
+        { type: 'card-played', seat: 0, card: 'KH' },
+        { type: 'belote', seat: 0, step: 'belote' },
+        { type: 'trick-end', trick: der },
+      ],
+    } as unknown as SyncPayload);
+    const [dix] = useStore.getState().stickers;
+    expect(dix?.kind).toBe('dix-de-der');
+    expect(dix?.delay).toBe(BELOTE_PHASES.belote);
   });
 });
 

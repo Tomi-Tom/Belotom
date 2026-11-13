@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
 import { useFlights } from './anim/flight.js';
 import { applyZTokens } from './anim/tokens.js';
+import { useStore } from './lib/store.js';
 import { qualite } from './lib/qualite/index.js';
 import { armerPremierGeste } from './audio/bruitages.js';
 // Le cadre commun d'abord, la table ensuite : ses quatre variables sont
@@ -24,8 +25,15 @@ applyZTokens();
 qualite({
   estCalme: () =>
     useFlights.getState().flights.length === 0 &&
-    document.querySelector('[data-collecting="true"]') === null,
+    document.querySelector('[data-collecting="true"]') === null &&
+    useStore.getState().beloteBeats.length === 0,
 }).demarrer();
+// Build de mesure (`vite build --mode mesure`) : la page de mesure injecte une
+// belote dans la file pour la filmer et la chronométrer. Absent du vrai build.
+if (import.meta.env.MODE === 'mesure') {
+  (window as unknown as { __belotomStore?: typeof useStore }).__belotomStore = useStore;
+}
+
 // Aucun son n'est chargé à l'accueil : le premier appui ouvre la salle.
 armerPremierGeste();
 

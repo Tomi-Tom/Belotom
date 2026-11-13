@@ -98,22 +98,12 @@ export const DEAL_DURATION_MS = (dealDelay(3, 4) + 0.35) * 1000;
 export type TrickPhase = 'land' | 'read' | 'gather';
 
 /**
-/**
  * Les cris de table (`components/TableCries.tsx`), en millisecondes depuis
  * l'application de l'envoi qui les porte.
  */
 export const CRY = {
-  /** La carte annoncée finit de se poser avant que le tampon ne tombe. */
+  /** La carte qui coupe finit de se poser avant que l'autocollant ne claque. */
   delay: 380,
-  /**
-   * L'impact du tampon sur le ticket, compté depuis `delay` : c'est là que
-   * sonne le verre de la belote (`lib/store`, file d'affichage).
-   */
-  impact: { belote: 420, rebelote: 380 },
-  /** Durée d'un « Belote ! », de la chute du roi à l'effacement. */
-  belote: 1300,
-  /** Durée d'un « Rebelote ! » : la dame, le V, le « +20 ». */
-  rebelote: 1800,
   /** « Coupé ! », « Surcoupe ! » : un cri bref. */
   coupe: 950,
   /** « Dix de der » : il part avec la lecture du dernier pli. */
@@ -121,6 +111,21 @@ export const CRY = {
   /** « Capot ! » attend que le dernier pli soit lu. */
   capotDelay: 600,
   capot: 1700,
+} as const;
+
+/**
+ * L'annonce de la belote en plein écran (`components/BeloteAnnonce.tsx`).
+ * Ses durées viennent du moteur (`BELOTE_PHASES`) : la partie l'attend.
+ * Ici, seulement ses temps internes, comptés depuis son apparition.
+ */
+export const BELOTE_ANNONCE = {
+  /**
+   * Le tampon touche le papier : « Belote ! » finit de s'abattre (180 + 300),
+   * « Rebelote ! » plus tôt (100 + 260). C'est là que sonne le verre.
+   */
+  impact: { belote: 480, rebelote: 360 },
+  /** L'annonce s'efface sur la fin de sa durée, sans la dépasser. */
+  sortie: 240,
 } as const;
 
 /**
