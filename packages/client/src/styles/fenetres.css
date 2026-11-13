@@ -62,53 +62,87 @@
 
 /* ── Le salon : la table vue de dessus ───────────────────────────────────── */
 
+/*
+ * Le tapis est celui du décor, à sa place de partie : le salon reçoit son
+ * rectangle (`--tx`, `--ty`, `--tw`, `--th`, en px) et s'installe autour.
+ * Les chaises sont à la taille de la scène (`--chaise`, sans zoom) ; les
+ * objets des coins suivent `--k` comme ceux de la table en partie.
+ */
 .salon {
-  display: flex;
-  flex-direction: column;
+  overflow: hidden;
 }
 
-.salon__sortie {
+.salon__coin--droite {
   position: absolute;
   right: 20px;
-  top: 16px;
+  top: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  zoom: var(--k, 1);
 }
 
-.salon__cadre {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 21rem) minmax(0, 58rem);
-  justify-content: center;
-  align-items: center;
-  column-gap: clamp(1.5rem, 3vw, 3.5rem);
-  flex: 1;
-  padding: 1.5rem 2vw;
-}
-
-/* Le salon suit la taille de la scène, comme les objets de la table. */
-@media (min-width: 901px) {
-  .salon__cadre > * {
-    zoom: var(--k, 1);
-  }
+.salon__ardoise,
+.salon__reglages {
+  position: absolute;
+  left: 22px;
+  width: 19rem;
+  max-width: none;
+  margin: 0;
+  padding: 0.85rem 1.25rem 0.95rem;
+  zoom: var(--k, 1);
 }
 
 .salon__ardoise {
-  margin-top: 0;
-  max-width: none;
-  padding: 1.1rem 1.4rem 1.2rem;
+  top: 16px;
+}
+
+.salon__reglages {
+  bottom: 20px;
+}
+
+/* Les réglages à la craie, serrés pour la petite ardoise. */
+.salon__reglages .choix-craie {
+  font-size: 20px;
+}
+
+.salon__reglages .option-craie {
+  padding-block: 0.3rem 0;
+}
+
+.salon__equipes {
+  display: grid;
+  margin-top: 0.4rem;
+}
+
+/* Une équipe par ligne de l'ardoise : le jeton et « Nous », puis les deux
+   noms. Les partenaires se lisent ensemble, comme sur l'ardoise du score. */
+.salon__equipe {
+  display: grid;
+  grid-template-columns: 4.1rem minmax(0, 1fr);
+  align-items: baseline;
+  padding: 0.3rem 0 0.25rem;
+  border-bottom: 1px dashed rgb(237 230 214 / 0.3);
+}
+
+.salon__equipe-titre {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font: 400 18px/1.2 var(--font-chalk);
+  color: rgb(237 230 214 / 0.85);
 }
 
 .salon__inscrits {
-  margin: 0.6rem 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .salon__inscrits li {
-  display: block;
-  padding: 0.2rem 0;
-  font: 700 21px/1.25 var(--font-chalk);
+  padding: 0.02rem 0;
+  font: 700 20px/1.25 var(--font-chalk);
   color: #f3ecdc;
-  border-bottom: 1px dashed rgb(237 230 214 / 0.22);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -118,14 +152,15 @@
   font-weight: 400;
 }
 
+/* Le jeton d'équipe, la couleur de la plaque des sièges. */
 .salon__pastille {
   display: inline-block;
-  margin-right: 0.55rem;
-  width: 10px;
-  height: 10px;
+  flex: none;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--color-us);
-  transform: translateY(-1px);
+  box-shadow: 0 0 0 2px rgb(237 230 214 / 0.55);
 }
 
 .salon__pastille[data-equipe='eux'] {
@@ -138,52 +173,24 @@
 }
 
 .salon__compte {
-  margin-top: 0.45rem;
+  margin-top: 0.5rem;
   font-size: 17px;
   color: rgb(237 230 214 / 0.8);
 }
 
-.salon__reglages {
-  margin-top: 0.9rem;
-  padding-top: 0.7rem;
-  border-top: 2px solid rgb(237 230 214 / 0.4);
-}
-
-.salon__scene {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.1rem;
-}
-
-/* La table : le tapis au milieu, une chaise de chaque côté. */
-.salon__table {
-  --chaise-l: 11rem;
-  --chaise-h: 8.6rem;
-  position: relative;
-  width: min(100%, 52rem);
-  height: 34rem;
-}
-
-.salon__tapis {
-  position: absolute;
-  inset: calc(var(--chaise-h) - 1.2rem) calc(var(--chaise-l) - 0.6rem);
-  display: grid;
-  place-items: center;
-}
-
+/* Le carton de la table, en plus grand qu'en partie : c'est lui qu'on dicte. */
 .salon__carton {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0.6rem 1.4rem 0.2rem;
+  padding: 0.45rem 0.9rem 0.1rem;
   text-align: center;
 }
 
 .salon__code {
-  font-size: 30px;
-  letter-spacing: 0.22em;
-  margin-right: -0.22em;
+  font-size: 28px;
+  letter-spacing: 0.2em;
+  margin-right: -0.2em;
 }
 
 .salon__copier {
@@ -196,10 +203,42 @@
   cursor: pointer;
 }
 
-.salon__paquet {
+/* La table : le tapis du décor, et une bande de chaises tout autour. */
+.salon__table {
   position: absolute;
-  right: 9%;
-  bottom: 12%;
+  left: calc(var(--tx) - var(--ecart) - var(--chaise));
+  top: calc(var(--ty) - var(--ecart) - var(--chaise));
+  width: calc(var(--tw) + 2 * (var(--ecart) + var(--chaise)));
+  height: calc(var(--th) + 2 * (var(--ecart) + var(--chaise)));
+  pointer-events: none;
+}
+
+.salon__tapis {
+  position: absolute;
+  inset: calc(var(--ecart) + var(--chaise));
+}
+
+/* Au milieu du tapis : le paquet et le geste qui lance. */
+.salon__centre {
+  position: absolute;
+  left: calc(var(--tx) + var(--tw) / 2);
+  top: calc(var(--ty) + var(--th) / 2);
+  transform: translate(-50%, -50%);
+}
+
+.salon__centre > * {
+  zoom: var(--k, 1);
+}
+
+.salon__centre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.salon__paquet {
+  position: relative;
   width: 64px;
   height: 91px;
   pointer-events: none;
@@ -216,142 +255,224 @@
     0 6px 12px rgb(0 0 0 / 0.4);
 }
 
-/* Une chaise, vue de dessus : l'assise de chêne, le dossier du côté du mur. */
+.salon__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Le bouton de la table : l'ocre de « Prendre » et de « Créer la table », sur
+   une ligne. En attente, il n'est qu'un filet à la craie sur le tapis. */
+.salon__lancer {
+  width: auto;
+  margin: 0;
+  padding: 15px 30px 12px;
+  font-size: 26px;
+  white-space: nowrap;
+}
+
+.salon__lancer:disabled {
+  opacity: 1;
+  background: rgb(35 18 14 / 0.35);
+  color: #efe3c8;
+  font: italic 500 19px/1 var(--font-sans);
+  padding: 13px 22px 12px;
+  box-shadow: inset 0 0 0 2px rgb(239 227 200 / 0.55);
+  cursor: default;
+}
+
+.salon__melanger {
+  transform: rotate(1deg);
+}
+
+.salon__attente,
+.salon__spectateurs {
+  color: #efe3c8;
+  font: italic 500 18px/1.35 var(--font-sans);
+  text-align: center;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.85);
+  max-width: 24rem;
+}
+
+.salon__spectateurs {
+  font-size: 14px;
+}
+
+/* ── Une chaise vue de dessus ─────────────────────────────────────────────── */
+
+/* La chaise de bistrot, dessinée dossier en haut, tapis en bas, puis tournée
+   vers la table : vue de la lampe, on voit l'assise ronde cannée, son cercle
+   de bois courbé, l'arceau du dossier et l'ombre qu'ils portent sur le bois. */
 .chaise {
   position: absolute;
-  width: var(--chaise-l);
-  height: var(--chaise-h);
+  width: var(--chaise);
+  height: var(--chaise);
+  pointer-events: auto;
+}
+
+.chaise--haut,
+.chaise--bas {
+  left: calc(50% - var(--chaise) / 2);
 }
 
 .chaise--haut {
   top: 0;
-  left: calc(50% - var(--chaise-l) / 2);
 }
 
 .chaise--bas {
   bottom: 0;
-  left: calc(50% - var(--chaise-l) / 2);
+}
+
+.chaise--gauche,
+.chaise--droite {
+  top: calc(50% - var(--chaise) / 2);
 }
 
 .chaise--gauche {
   left: 0;
-  top: calc(50% - var(--chaise-h) / 2);
 }
 
 .chaise--droite {
   right: 0;
-  top: calc(50% - var(--chaise-h) / 2);
 }
 
 .chaise__bois {
   position: absolute;
   inset: 0;
+  transform: rotate(var(--angle, 0deg));
   pointer-events: none;
 }
 
+/* L'ombre tombe vers le mur : la lampe est au-dessus du tapis. */
+.chaise__ombre {
+  position: absolute;
+  inset: 6% 8% 4%;
+  border-radius: 50%;
+  background: rgb(8 4 2 / 0.62);
+  filter: blur(calc(var(--chaise) * 0.06));
+  transform: translateY(-7%);
+}
+
+/* L'assise : le cannage blond, son cercle de hêtre courbé teinté noyer. */
 .chaise__assise {
   position: absolute;
-  inset: 0.9rem 0.5rem 0.4rem;
-  border-radius: 22px 22px 16px 16px;
+  left: 13%;
+  right: 13%;
+  top: 19%;
+  bottom: 7%;
+  border-radius: 50%;
   background:
-    radial-gradient(120% 90% at 50% 40%, rgb(255 220 170 / 0.12), transparent 60%),
-    repeating-linear-gradient(91deg, #6b4628 0 3px, #5d3c21 3px 8px, #77522f 8px 11px, #62401f 11px 15px);
+    radial-gradient(circle at 46% 40%, rgb(255 236 196 / 0.32), transparent 58%),
+    radial-gradient(circle at 50% 50%, transparent 52%, rgb(60 34 12 / 0.45) 74%),
+    repeating-linear-gradient(45deg, rgb(92 60 26 / 0.55) 0 1.2px, transparent 1.2px 4.5px),
+    repeating-linear-gradient(-45deg, rgb(92 60 26 / 0.55) 0 1.2px, transparent 1.2px 4.5px),
+    repeating-linear-gradient(0deg, rgb(92 60 26 / 0.3) 0 1px, transparent 1px 4.5px),
+    #bf9558;
   box-shadow:
-    inset 0 0 0 2px rgb(30 16 8 / 0.45),
-    inset 0 -6px 10px rgb(20 10 4 / 0.35),
-    0 2px 3px rgb(0 0 0 / 0.5),
-    0 14px 22px rgb(0 0 0 / 0.4);
+    inset 0 0 0 calc(var(--chaise) * 0.06) #4a2b16,
+    inset 0 0 0 calc(var(--chaise) * 0.066) rgb(255 214 160 / 0.25),
+    inset 0 0 0 calc(var(--chaise) * 0.085) rgb(20 10 4 / 0.35),
+    0 1px 2px rgb(0 0 0 / 0.6),
+    0 3px 6px rgb(0 0 0 / 0.35);
 }
 
+/* Le dossier : un arceau de bois courbé, autour de l'arrière de l'assise,
+   dont les deux bouts rejoignent le cercle de l'assise sur les côtés. */
 .chaise__dossier {
   position: absolute;
-  height: 1rem;
-  left: 0;
-  right: 0;
-  top: 0;
-  border-radius: 8px;
-  background: repeating-linear-gradient(90deg, #4f321b 0 4px, #5d3c21 4px 9px, #462c17 9px 12px);
+  left: 4%;
+  right: 4%;
+  top: 10%;
+  bottom: -2%;
+  border-radius: 50%;
+  border: calc(var(--chaise) * 0.075) solid #4f2f18;
   box-shadow:
-    0 2px 2px rgb(0 0 0 / 0.55),
-    0 8px 12px rgb(0 0 0 / 0.35);
-}
-
-/* Le dossier est toujours du côté opposé à la table. */
-.chaise--bas .chaise__dossier {
-  top: auto;
-  bottom: 0;
-}
-
-.chaise--bas .chaise__assise {
-  inset: 0.4rem 0.5rem 0.9rem;
-}
-
-.chaise--gauche .chaise__dossier,
-.chaise--droite .chaise__dossier {
-  width: 1rem;
-  height: auto;
-  top: 0.4rem;
-  bottom: 0.4rem;
-}
-
-.chaise--gauche .chaise__dossier {
-  left: 0;
-  right: auto;
-}
-
-.chaise--droite .chaise__dossier {
-  right: 0;
-  left: auto;
-}
-
-.chaise--gauche .chaise__assise {
-  inset: 0.4rem 0.4rem 0.4rem 0.8rem;
-}
-
-.chaise--droite .chaise__assise {
-  inset: 0.4rem 0.8rem 0.4rem 0.4rem;
+    inset 0 calc(var(--chaise) * 0.012) 0 rgb(255 214 160 / 0.28),
+    0 calc(var(--chaise) * 0.02) calc(var(--chaise) * 0.03) rgb(0 0 0 / 0.65);
+  -webkit-mask-image: conic-gradient(from -112deg, #000 0 224deg, transparent 0);
+  mask-image: conic-gradient(from -112deg, #000 0 224deg, transparent 0);
 }
 
 /* Libre : la chaise attend dans la pénombre. */
 .chaise[data-libre] .chaise__bois {
-  filter: brightness(0.72) saturate(0.85);
+  filter: brightness(0.7) saturate(0.85);
 }
 
-.chaise__joueur,
-.chaise__libre {
+/* Ce qui est posé sur la chaise : la plaque (ou le carton d'une place libre)
+   sur l'assise, le nom à côté. */
+.chaise__contenu {
   position: absolute;
-  inset: 0.9rem 0.6rem 0.5rem;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
+  zoom: var(--k, 1);
+}
+
+.chaise__cote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+/* Le nom se pose à côté de la chaise, sur le bois, du côté du mur ou à
+   droite : la chaise reste visible et rien ne mord sur le tapis. */
+.chaise__cote {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.chaise--haut .chaise__cote,
+.chaise--bas .chaise__cote,
+.chaise--droite .chaise__cote {
+  left: calc(100% + 0.4rem);
+  align-items: flex-start;
+}
+
+.chaise--gauche .chaise__cote {
+  right: calc(100% + 0.4rem);
+  align-items: flex-end;
+}
+
+.chaise__asseoir {
+  white-space: nowrap;
+}
+
+.chaise__cote .carton-bouton {
+  white-space: nowrap;
 }
 
 .chaise__plaque {
-  width: 2.9rem;
-  height: 2.9rem;
-  font-size: 21px;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  font-size: 17px;
 }
 
 .chaise__nom {
-  max-width: 9rem;
+  max-width: 8rem;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font: 600 15px/1.15 var(--font-sans);
+  font: 600 14px/1.15 var(--font-sans);
 }
 
+/* De part et d'autre du tapis, le nom ne déborde pas sur lui. */
 .chaise__notes {
-  display: flex;
-  gap: 0.35rem;
-  font: italic 500 13px/1 var(--font-sans);
-  color: #f6e4bd;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+  min-height: 1em;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.85);
 }
 
 .chaise__alerte {
-  color: #ffb4a8;
+  color: #ffb4a8 !important;
 }
 
 .chaise[data-moi] .chaise__nom {
@@ -363,17 +484,17 @@
 /* Retirer un robot : une petite pastille, une cible de 44 px. */
 .chaise__retirer {
   position: absolute;
-  top: -0.6rem;
-  right: -0.4rem;
+  top: -0.9rem;
+  right: -1.1rem;
   display: grid;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
   border: 0;
   border-radius: 50%;
-  background: radial-gradient(circle, #efe3c8 0 0.8rem, transparent 0.85rem);
+  background: radial-gradient(circle, #efe3c8 0 0.72rem, rgb(110 35 40 / 0.6) 0.74rem 0.8rem, transparent 0.84rem);
   color: #6e2328;
-  font: 700 18px/1 var(--font-sans);
+  font: 700 17px/1 var(--font-sans);
   cursor: pointer;
 }
 
@@ -381,108 +502,110 @@
   filter: brightness(1.08);
 }
 
-.salon__actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.8rem;
-  width: min(26rem, 100%);
+/* En face, le haut de la chaise touche le bord de l'écran : la pastille
+   descend au coin bas. */
+.chaise--haut .chaise__retirer {
+  top: auto;
+  bottom: -0.9rem;
+  right: auto;
+  left: -1.1rem;
 }
 
-.salon__lancer {
-  margin-top: 0;
-  font-size: 24px;
-}
-
-.salon__attente,
-.salon__spectateurs {
-  color: #efe3c8;
-  font: italic 500 17px/1.35 var(--font-sans);
-  text-align: center;
-  text-shadow: 0 1px 3px rgb(0 0 0 / 0.85);
-  max-width: 34rem;
-}
-
-.salon__spectateurs {
-  font-size: 14px;
-}
+/* ── Le salon sur un écran étroit : il défile ────────────────────────────── */
 
 @media (max-width: 900px) {
-  .salon__sortie {
-    position: static;
+  .salon {
+    --k: 1;
     display: flex;
-    justify-content: flex-end;
-    padding: 0.75rem 1rem 0;
+    flex-direction: column;
+    gap: 1.1rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0.75rem 0.75rem 2rem;
   }
 
-  .salon__cadre {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 1.25rem;
-    padding: 0.5rem 0.75rem 2rem;
-  }
-
-  .salon__ardoise {
-    order: 2;
+  .salon__coin--droite {
+    position: static;
+    justify-content: space-between;
+    align-items: center;
+    order: 0;
   }
 
   .salon__table {
-    --chaise-l: 6rem;
-    --chaise-h: 6.4rem;
-    width: calc(100% - 1.5rem);
-    height: 24rem;
+    position: relative;
+    left: auto;
+    top: auto;
+    flex: none;
+    width: 100%;
+    order: 1;
   }
 
-  .salon__tapis {
-    inset: calc(var(--chaise-h) - 0.8rem) calc(var(--chaise-l) - 1.4rem);
-  }
-
-  .salon__carton {
-    padding: 0.4rem 0.6rem 0;
-  }
-
-  .salon__copier {
-    font-size: 12px;
-    padding-inline: 0.25rem;
-  }
-
-  .chaise--haut,
-  .chaise--bas {
-    --chaise-l: 7.4rem;
+  .salon__centre {
+    position: static;
+    transform: none;
+    order: 2;
   }
 
   .salon__paquet {
     display: none;
   }
 
-  .salon__code {
-    font-size: 19px;
-    letter-spacing: 0.14em;
-    margin-right: -0.14em;
+  .salon__ardoise,
+  .salon__reglages {
+    position: static;
+    width: auto;
+  }
+
+  .salon__ardoise {
+    order: 3;
+  }
+
+  .salon__reglages {
+    order: 4;
+  }
+
+  .salon__lancer {
+    font-size: 22px;
   }
 
   .chaise__plaque {
-    width: 2.3rem;
-    height: 2.3rem;
-    font-size: 17px;
+    width: 2.2rem;
+    height: 2.2rem;
+    font-size: 16px;
   }
 
   .chaise__nom {
-    max-width: 5.2rem;
+    max-width: 5.6rem;
     font-size: 12px;
   }
 
-  .chaise__joueur,
-  .chaise__libre {
-    inset: 0.6rem 0.3rem 0.4rem;
-  }
 
-  .chaise__notes {
-    font-size: 11px;
-  }
-
-  .chaise__libre .carton-bouton {
+  .chaise__contenu .carton-bouton {
     font-size: 13px;
     padding-inline: 0.5rem;
+  }
+
+  /* Sur un écran étroit, pas de bois à côté des chaises : le nom passe
+     sous la plaque, et ce qui déborde déborde vers le tapis, pas hors de
+     l'écran. */
+  .chaise .chaise__cote {
+    position: static;
+    transform: none;
+    align-items: center;
+  }
+
+  .chaise--gauche .chaise__contenu,
+  .chaise--gauche .chaise__cote {
+    align-items: flex-start;
+  }
+
+  .chaise--droite .chaise__contenu,
+  .chaise--droite .chaise__cote {
+    align-items: flex-end;
+  }
+
+  .salon__table {
+    height: 20rem;
   }
 }
 
