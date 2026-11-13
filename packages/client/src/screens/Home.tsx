@@ -1,15 +1,107 @@
 import { motion } from 'motion/react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { TARGET_SCORE_CHOICES, type GameOptions } from '@belotom/engine';
 import { LienArcade, Rideau } from '@tombp/arcade';
 
 import { Z } from '../anim/tokens.js';
 import { Signature } from '../components/Signature.js';
+import { estMobile, kScene } from '../decor/tapis.js';
 import { createRoom, joinRoom } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
 
 const DEFAULT_OPTIONS: GameOptions = { targetScore: 501, forcedJack: false };
+
+/** L'air laissé entre le bord de la plaque et le « BELOTOM » du tapis. */
+const AIR_LETTRAGE = 36;
+
+/**
+ * La largeur du « BELOTOM » imprimé en tête du tapis, mesurée comme le décor
+ * le peint (`decor/peinture.ts`) : Ultra, 22 px × k, approche de 4 px × k.
+ */
+function largeurLettrage(k: number): number {
+  const corps = 22 * k;
+  try {
+    const ctx = document.createElement('canvas').getContext('2d') as
+      | (CanvasRenderingContext2D & { letterSpacing?: string })
+      | null;
+    if (ctx) {
+      ctx.font = `${corps}px Ultra, Georgia, serif`;
+      ctx.letterSpacing = `${4 * k}px`;
+      const mesure = ctx.measureText('BELOTOM').width;
+      if (mesure > 0) return mesure;
+    }
+  } catch {
+    // jsdom, ou un navigateur sans canvas : l'estimation suffit.
+  }
+  return corps * 8.6;
+}
+
+/**
+ * Sur un écran d'ordinateur, la plaque et l'ardoise s'écartent vers la
+ * gauche juste assez pour laisser lire le « BELOTOM » imprimé sur le tapis.
+ * Le tapis, lui, ne bouge pas : il est commun à l'accueil, au salon et à la
+ * table (`decor/tapis.ts`) ; c'est la colonne qui se range à côté.
+ */
+function useDegageLettrage() {
+  const colonne = useRef<HTMLDivElement>(null);
+  // En px d'écran ; la colonne est réduite par `zoom` sur un petit écran, et
+  // un `translate` posé sur elle serait réduit d'autant : on le divise.
+  const [decalage, setDecalage] = useState(0);
+
+  useLayoutEffect(() => {
+    const racine = document.documentElement;
+    const calculer = () => {
+      const el = colonne.current;
+      const plaque = el?.querySelector('.plaque-emaillee');
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const css = getComputedStyle(racine);
+      const tapis = ['x', 'y', 'w', 'h'].map((cle) => parseFloat(css.getPropertyValue(`--tapis-${cle}`)));
+      if (!el || !plaque || W <= 900 || estMobile(W) || tapis.some((v) => !Number.isFinite(v))) {
+        setDecalage(0);
+        return;
+      }
+      const [tx, ty, tw] = tapis as [number, number, number, number];
+      const k = kScene(W, H);
+      const corps = 22 * k;
+      // La bande du lettrage, comme le décor la peint.
+      const haut = ty + 16 * k + 5;
+      const bas = haut + corps * 1.9;
+      const gauche = tx + tw / 2 - largeurLettrage(k) / 2;
+      // La place naturelle de la colonne, sans son décalage ni son glissement
+      // en cours : sinon on mesurerait une position de passage.
+      const avant = { translate: el.style.translate, transition: el.style.transition };
+      el.style.transition = 'none';
+      el.style.translate = 'none';
+      const b = plaque.getBoundingClientRect();
+      const colonneGauche = el.getBoundingClientRect().left;
+      el.style.translate = avant.translate;
+      el.style.transition = avant.transition;
+      const droite = b.right;
+      const chevauche = b.top < bas && b.bottom > haut;
+      // Jamais collée au bord gauche de l'écran.
+      const besoin = chevauche ? Math.max(0, droite - (gauche - AIR_LETTRAGE)) : 0;
+      const voulu = Math.round(Math.min(besoin, Math.max(0, colonneGauche - 24)));
+      const zoom = parseFloat(getComputedStyle(el).zoom) || 1;
+      const nouveau = Math.round((voulu / zoom) * 10) / 10;
+      setDecalage((ancien) => (Math.abs(ancien - nouveau) < 1 ? ancien : nouveau));
+    };
+    calculer();
+    // Le décor publie la place du tapis après son premier tracé, puis à
+    // chaque redimensionnement : on suit ses variables.
+    const observateur = new MutationObserver(calculer);
+    observateur.observe(racine, { attributes: true, attributeFilter: ['style'] });
+    window.addEventListener('resize', calculer);
+    void document.fonts?.ready.then(calculer);
+    return () => {
+      observateur.disconnect();
+      window.removeEventListener('resize', calculer);
+    };
+  }, []);
+
+  return { colonne, decalage };
+}
 
 export function Home({ initialCode }: { initialCode: string }) {
   const [name, setName] = useState(loadName());
@@ -21,6 +113,7 @@ export function Home({ initialCode }: { initialCode: string }) {
      et il reste en place — le démonter rallumerait la table pendant que le hub
      charge. */
   const [depart, setDepart] = useState(false);
+  const { colonne, decalage } = useDegageLettrage();
 
   /*
     Le code peut arriver après le montage : coller un lien d'invitation dans
@@ -68,7 +161,11 @@ export function Home({ initialCode }: { initialCode: string }) {
         className="accueil"
         style={{ zIndex: Z.hud }}
       >
-        <div>
+        <div
+          ref={colonne}
+          className="accueil__colonne"
+          style={{ translate: decalage ? `${-decalage}px 0` : undefined }}
+        >
           <div className="plaque-emaillee">
             <h1 className="plaque-emaillee__titre">Belotom</h1>
             <span className="plaque-emaillee__sous-titre">La belote à quatre, sur la table du fond.</span>
