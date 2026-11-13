@@ -47,4 +47,25 @@ describe('<Lobby>', () => {
     render(<Lobby room={seuls} />);
     expect(screen.getAllByRole('button', { name: /s’asseoir ici/i })).toHaveLength(4 - seuls.players.filter((p) => p.seat !== null).length);
   });
+
+  /*
+   * Le salon et la table partagent leurs places : on se voit en bas, son
+   * partenaire en face, les adversaires à gauche et à droite — sinon le
+   * premier geste de la partie est de chercher où l'on est passé.
+   */
+  it('place chacun comme à table : soi en bas, son partenaire en face', () => {
+    useStore.getState().setPlayerId('p1');
+    const { container } = render(<Lobby room={{ ...FIXTURE_ROOM, status: 'lobby' }} />);
+    const place = (nom: string) =>
+      [...container.querySelectorAll('.chaise')].find((chaise) => chaise.textContent?.includes(nom))?.className;
+    expect(place('Denis')).toContain('chaise--bas');
+    expect(place('Chloé')).toContain('chaise--droite');
+    expect(place('Alice')).toContain('chaise--gauche');
+  });
+
+  it('écrit les deux équipes sur l’ardoise, la sienne d’abord', () => {
+    renderLobby();
+    const ardoise = screen.getByRole('complementary', { name: /inscrits/i });
+    expect(ardoise.textContent).toMatch(/Nous.*Chloé.*Eux/s);
+  });
 });
