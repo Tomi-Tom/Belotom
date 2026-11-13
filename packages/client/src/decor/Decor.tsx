@@ -19,32 +19,25 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useQualite, type Palier } from '../lib/qualite/index.js';
 import { majOmbres } from './ombres.js';
 import { calque, cuireLumiere, LUMIERE, peindre, tuileGrain, type Geometrie } from './peinture.js';
-import { abonnerScene, lireScene, type Point, type Rect } from './scene.js';
+import { abonnerScene, lireScene, type Point, type Rect, type Scene } from './scene.js';
+import { estMobile, kScene, retenirPli, tapisAutourDuPli, tapisDeLaSalle } from './tapis.js';
 import type { TableGl } from './table-gl.js';
 
-/** Taille de la scène : la fenêtre entière. */
-function geometrie(pli: Rect | null): Geometrie {
+/** Taille de la scène : la fenêtre entière. Le tapis : voir `tapis.ts`. */
+function geometrie(scene: Scene): Geometrie {
   const W = window.innerWidth;
   const H = window.innerHeight;
-  const mob = W < 640;
-  const k = mob ? 1 : Math.max(0.8, Math.min(1.3, H / 900));
+  const mob = estMobile(W);
+  const k = kScene(W, H);
   let tapis: Rect;
-  if (pli && pli.w > 40 && pli.h > 40) {
-    // Le tapis déborde un peu de la case du pli, jamais jusqu'aux sièges.
-    const cx = pli.x + pli.w / 2;
-    const cy = pli.y + pli.h / 2;
-    // Le tapis couvre l'emprise du pli (un carré de la petite dimension de
-    // la case) avec de la marge, et s'étire en largeur comme un vrai tapis.
-    const h = mob ? Math.min(pli.h + 30, H * 0.5) : Math.min(H * 0.62, 560 * k, pli.h + 20 * k);
-    const w = mob ? W - 14 : Math.min(W * 0.6, 900 * k, Math.max(pli.w + 60 * k, h * 1.5));
-    tapis = { x: cx - w / 2, y: cy - h / 2, w, h };
+  if (scene.tapis && scene.tapis.w > 40 && scene.tapis.h > 40) {
+    tapis = scene.tapis;
+  } else if (scene.pli && scene.pli.w > 40 && scene.pli.h > 40) {
+    tapis = tapisAutourDuPli(scene.pli, W, H);
+    // La salle posera le tapis au même endroit la prochaine fois.
+    retenirPli(W, H, scene.pli);
   } else {
-    const w = mob ? W - 14 : Math.min(W * 0.6, 900 * k);
-    const h = mob ? H * 0.5 : Math.min(H * 0.6, 560 * k);
-    // Hors de la table (accueil, salon), le tapis se décale un peu vers la
-    // droite : l'ardoise mord sur son bord, le paquet repose dessus.
-    const cx = mob ? W / 2 : W / 2 + Math.min(W * 0.08, 150 * k);
-    tapis = { x: cx - w / 2, y: H * 0.5 - h / 2, w, h };
+    tapis = tapisDeLaSalle(W, H);
   }
   const lampe = { x: tapis.x + tapis.w / 2, y: tapis.y + tapis.h / 2 - (mob ? 30 : 60 * k) };
   return { W, H, mob, k, tapis, lampe };
@@ -79,10 +72,22 @@ export function Decor() {
   useEffect(() => {
     let annule = false;
     let minuterie: ReturnType<typeof setTimeout> | null = null;
+    /* Une cuisson est asynchrone (police, bruits) : si une seconde part
+       pendant que la première attend, seule la dernière a le droit de poser
+       sa table. Sans ce numéro, une cuisson lente finissait après la
+       suivante et remettait l'ancien tapis. */
+    let tour = 0;
     const cuire = async () => {
-      const G = geometrie(lireScene().pli);
-      // La taille des objets du HUD suit celle de la scène.
-      document.documentElement.style.setProperty('--k', G.k.toFixed(3));
+      const moi = ++tour;
+      const G = geometrie(lireScene());
+      // La taille des objets du HUD suit celle de la scène ; les objets posés
+      // sur le tapis (le paquet de l'accueil) lisent sa place.
+      const racine = document.documentElement.style;
+      racine.setProperty('--k', G.k.toFixed(3));
+      racine.setProperty('--tapis-x', `${Math.round(G.tapis.x)}px`);
+      racine.setProperty('--tapis-y', `${Math.round(G.tapis.y)}px`);
+      racine.setProperty('--tapis-w', `${Math.round(G.tapis.w)}px`);
+      racine.setProperty('--tapis-h', `${Math.round(G.tapis.h)}px`);
       const k = cle(G, palier);
       if (k === cuite.current) return;
       geo.current = G;
@@ -103,7 +108,7 @@ export function Decor() {
       // canvas l'écrit dans la police de secours, une fois pour toutes.
       await Promise.all([document.fonts?.load('22px Ultra'), document.fonts?.ready]).catch(() => undefined);
       await peindre({ a, h, s }, G);
-      if (annule) return;
+      if (annule || moi !== tour) return;
       cuite.current = k;
       const L = lumiere.current;
       if (L.lampe.x === 0 && L.lampe.y === 0) {
@@ -113,7 +118,7 @@ export function Decor() {
       if (palier === 'haut' && cartes) {
         if (!glRef.current && glCanvas.current) {
           const { creerTableGl } = await import('./table-gl.js');
-          if (annule) return;
+          if (annule || moi !== tour) return;
           glRef.current = creerTableGl(glCanvas.current);
         }
         if (glRef.current) {

@@ -304,6 +304,10 @@ export async function peindre({ a, h, s }: Calques, G: Geometrie): Promise<void>
 
   // L'impression, dans un calque à part pour pouvoir l'user.
   const [pc, p] = calque(W, H, echelle);
+  // Rien de l'impression ne sort du tapis : un lettrage plus long que le bord
+  // s'imprimait sur le bois, comme un second tapis fantôme autour du premier.
+  arrondi(p, m.x, m.y, m.w, m.h, R);
+  p.clip();
   const encre = '#e9d9b4';
   const marge = (mob ? 10 : 16) * k;
   p.strokeStyle = encre;
@@ -328,13 +332,21 @@ export async function peindre({ a, h, s }: Calques, G: Geometrie): Promise<void>
   p.fillText(mob || m.w < 620 ? 'GENTIANE DU PÈRE TOM' : 'GENTIANE DU PÈRE TOM · À L’EAU OU SEC', 0, 0);
   p.restore();
   if (!mob && m.h > 380) {
-    for (const cote of [-1, 1]) {
-      p.save();
-      p.translate(m.x + (cote < 0 ? ty : m.w - ty), m.y + m.h / 2);
-      p.rotate((cote * Math.PI) / 2);
-      p.font = `${corps * 0.62}px Ultra, Georgia, serif`;
-      p.fillText('BELOTE · REBELOTE · DIX DE DER', 0, 0);
-      p.restore();
+    // Le long des petits côtés, entre les deux coins : la ligne se resserre
+    // pour tenir, et disparaît plutôt que de déborder.
+    const place = m.h - 2 * (marge + 48 * k);
+    p.font = `${corps * 0.62}px Ultra, Georgia, serif`;
+    const long = p.measureText('BELOTE · REBELOTE · DIX DE DER').width;
+    const reduction = long > 0 ? Math.min(1, place / long) : 1;
+    if (reduction >= 0.72) {
+      for (const cote of [-1, 1]) {
+        p.save();
+        p.translate(m.x + (cote < 0 ? ty : m.w - ty), m.y + m.h / 2);
+        p.rotate((cote * Math.PI) / 2);
+        p.scale(reduction, reduction);
+        p.fillText('BELOTE · REBELOTE · DIX DE DER', 0, 0);
+        p.restore();
+      }
     }
   }
   const coins: Array<['S' | 'H' | 'D' | 'C', number, number]> = [
