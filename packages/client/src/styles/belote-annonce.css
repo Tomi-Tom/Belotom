@@ -32,6 +32,9 @@
   container: annonce / size;
   contain: strict;
   opacity: 0;
+  /* Sans calque à elle, l'apparition et l'effacement tournaient sur le fil
+     principal (trace : compositeFailed) ; avec, sur le compositeur. */
+  will-change: opacity;
   animation:
     annonce-entree 90ms ease-out forwards,
     annonce-sortie var(--sortie) calc(var(--vie) - var(--sortie)) ease-in forwards;
