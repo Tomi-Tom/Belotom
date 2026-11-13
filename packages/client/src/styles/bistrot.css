@@ -810,12 +810,24 @@
   opacity: 0.5;
 }
 
-/* Le paquet posé sur le tapis, à droite de l'ardoise. */
+/* Le paquet posé sur le tapis, à droite de l'ardoise. Le tapis est celui
+   de la partie (le décor publie sa place) : le paquet se pose dessus, aux
+   sept dixièmes de sa largeur, à mi-hauteur, à l'échelle de la scène. */
 .accueil__paquet {
   position: relative;
   justify-self: start;
   width: 170px;
   height: 242px;
+}
+
+@media (min-width: 901px) {
+  .accueil__paquet {
+    position: absolute;
+    left: calc(var(--tapis-x, 50vw) + var(--tapis-w, 0px) * 0.7 - 160px);
+    top: calc(var(--tapis-y, 50vh) + var(--tapis-h, 0px) / 2 - 116px);
+    transform: scale(min(1, var(--k, 1)));
+    transform-origin: 160px 116px;
+  }
 }
 
 .accueil__paquet img {
@@ -986,5 +998,11 @@
 @media (min-width: 901px) {
   .accueil > * {
     zoom: min(1, var(--k, 1));
+  }
+
+  /* Le paquet se place en px de fenêtre sur le tapis : il se réduit par
+     `transform`, pas par `zoom`, qui réduirait aussi sa place. */
+  .accueil > .accueil__paquet {
+    zoom: 1;
   }
 }
