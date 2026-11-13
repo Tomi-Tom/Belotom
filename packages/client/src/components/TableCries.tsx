@@ -23,7 +23,6 @@ export function TableCries() {
   const stickers = useStore((state) => state.stickers);
   const dismissBeat = useStore((state) => state.dismissBeloteBeat);
   const dismissSticker = useStore((state) => state.dismissSticker);
-  const mySeat = useStore((state) => state.game?.seat ?? null);
   const reduced = useReducedMotion() ?? false;
   const layer = useRef<HTMLDivElement>(null);
   // Une seule annonce à la fois : la première de la file. La suivante attend
@@ -48,7 +47,6 @@ export function TableCries() {
         <BeloteAnnonce
           key={beat.id}
           beat={beat}
-          moi={beat.seat === mySeat}
           reduced={reduced}
           onDone={dismissBeat}
         />

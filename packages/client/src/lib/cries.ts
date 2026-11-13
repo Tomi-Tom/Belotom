@@ -30,8 +30,6 @@ export interface BeloteBeat {
   step: 'belote' | 'rebelote';
   /** Atout de la donne : le roi et la dame peints sont de cette couleur. */
   trump: Suit;
-  /** Celui qui annonce, tel qu'on l'écrit sur l'annonce. */
-  name: string;
   /** Ce que lit le lecteur d'écran. */
   speech: string;
 }
@@ -130,7 +128,6 @@ export function criesOf(
           seat: event.seat,
           step: event.step,
           trump,
-          name: nameOf(room, event.seat),
           speech: beloteSpeech(room, event.seat, event.step),
         });
         break;

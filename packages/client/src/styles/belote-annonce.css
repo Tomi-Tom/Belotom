@@ -264,27 +264,6 @@
   50% { scale: 1.07; }
 }
 
-/* Qui annonce : à la craie, sous le mot, une fois le tampon posé. */
-.annonce__qui {
-  margin: 0.5cqh 0 0;
-  color: var(--annonce-creme);
-  font-family: var(--annonce-f-chalk);
-  font-weight: 700;
-  font-size: min(3.4cqw, 4.6cqh);
-  line-height: 1.2;
-  text-shadow: 0.06em 0.08em 0 var(--annonce-encre);
-  rotate: -2deg;
-  animation: annonce-craie 260ms 520ms ease-out both;
-}
-
-[data-beat='rebelote'] .annonce__qui {
-  animation-delay: 420ms;
-}
-
-@keyframes annonce-craie {
-  from { opacity: 0; transform: translateY(0.6em); }
-}
-
 /* « +20 points » : un jeton de laiton qui rebondit, une fois la rebelote lue. */
 .annonce__plus {
   position: absolute;

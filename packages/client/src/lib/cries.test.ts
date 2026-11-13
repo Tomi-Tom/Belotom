@@ -41,7 +41,7 @@ describe('criesOf — les cris d’un envoi du serveur', () => {
       'H',
       [],
     );
-    expect(beats).toEqual([{ seat: 1, step: 'belote', trump: 'H', name: 'Denis', speech: 'Denis : belote.' }]);
+    expect(beats).toEqual([{ seat: 1, step: 'belote', trump: 'H', speech: 'Denis : belote.' }]);
   });
 
   it('un roi d’atout qui coupe crie « Belote ! », pas « Coupé ! »', () => {
