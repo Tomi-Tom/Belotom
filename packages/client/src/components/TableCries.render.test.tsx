@@ -50,26 +50,13 @@ describe('<TableCries> — la belote en plein écran', () => {
     expect(annonce).not.toBeNull();
     expect(annonce).toHaveAttribute('data-seat', '1');
     expect(annonce).toHaveTextContent('Belote !');
-    expect(annonce).toHaveTextContent('Denis annonce');
+    // Qui annonce : le lecteur d'écran le dit, l'affiche n'écrit que le mot.
+    expect(annonce).not.toHaveTextContent('Denis');
     expect(annonce).toHaveTextContent('Roi de cœur');
     expect(annonce).not.toHaveTextContent('Dame');
     // Pas de « +20 » à la belote : les points ne sont acquis qu'à la rebelote.
     expect(annonce).not.toHaveTextContent('+20');
     expect(container.querySelector('[role="status"]')).not.toHaveTextContent('20 points');
-  });
-
-  it('dit « Tu annonces » quand c’est moi', () => {
-    const { container } = render(<TableCries />);
-    act(() =>
-      useStore.getState().applyStep(
-        envoi([
-          { type: 'card-played', seat: 0, card: 'KH' },
-          { type: 'belote', seat: 0, step: 'belote' },
-        ]),
-      ),
-    );
-    act(() => vi.advanceTimersByTime(BELOTE_PHASES.lead));
-    expect(document.querySelector('[data-annonce-belote]')).toHaveTextContent('Tu annonces');
   });
 
   it('la rebelote complète la belote : la dame, les deux mots, « +20 points »', () => {
@@ -169,8 +156,7 @@ describe('<BeloteAnnonce> — mouvement réduit', () => {
     const onDone = vi.fn();
     const { container } = render(
       <BeloteAnnonce
-        beat={{ id: 7, seat: 2, step: 'rebelote', trump: 'S', name: 'Bruno', speech: '' }}
-        moi={false}
+        beat={{ id: 7, seat: 2, step: 'rebelote', trump: 'S', speech: '' }}
         reduced
         onDone={onDone}
       />,

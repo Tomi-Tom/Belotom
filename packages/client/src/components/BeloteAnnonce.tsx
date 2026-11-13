@@ -27,13 +27,10 @@ import '../styles/belote-annonce.css';
  */
 export function BeloteAnnonce({
   beat,
-  moi,
   reduced,
   onDone,
 }: {
   beat: BeloteBeat;
-  /** C'est moi qui annonce : « Tu annonces ». */
-  moi: boolean;
   /** Mouvement réduit : l'état final tout de suite, pour la même durée. */
   reduced: boolean;
   onDone: (id: number) => void;
@@ -92,7 +89,6 @@ export function BeloteAnnonce({
               <span className="annonce__encre">Rebelote !</span>
             </p>
           )}
-          <p className="annonce__qui">{moi ? 'Tu annonces' : `${beat.name} annonce`}</p>
         </div>
         <div className="annonce__eclair" />
         {rebelote && (
