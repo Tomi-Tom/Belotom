@@ -2,14 +2,13 @@
  * Ce que crie la table : « Belote ! », « Rebelote ! », « Coupé ! », « Dix de
  * der », « Capot ! ».
  *
- * Ce ne sont pas des fenêtres : ce sont des coups de tampon et des
- * autocollants posés sur le tapis, à côté de celui qui parle. Ils ne captent
- * aucun clic et ne retiennent pas la partie — la file d'affichage avance
- * seule, ils vivent par-dessus.
+ * Ce ne sont pas des fenêtres. La belote est une annonce en plein écran, que
+ * la partie attend ; les autres sont des autocollants posés sur le tapis, à
+ * côté de celui qui parle, qui ne retiennent rien. Aucun ne capte de clic.
  *
  * Ce module ne fait que des calculs : quels cris tirer d'un envoi du serveur,
- * ce qu'on lit à voix haute, et où poser le tampon pour qu'il ne couvre ni
- * le pli ni un siège.
+ * ce qu'on lit à voix haute, et où poser un autocollant pour qu'il ne couvre
+ * ni le pli ni un siège.
  */
 
 import {
@@ -31,6 +30,8 @@ export interface BeloteBeat {
   step: 'belote' | 'rebelote';
   /** Atout de la donne : le roi et la dame peints sont de cette couleur. */
   trump: Suit;
+  /** Celui qui annonce, tel qu'on l'écrit sur l'annonce. */
+  name: string;
   /** Ce que lit le lecteur d'écran. */
   speech: string;
 }
@@ -44,6 +45,11 @@ export interface Sticker {
   /** Celui qui coupe, ou le gagnant du dernier pli ; `null` au capot. */
   seat: Seat | null;
   speech: string;
+  /**
+   * Retard supplémentaire, quand l'annonce de la belote du même envoi passe
+   * d'abord en plein écran.
+   */
+  delay?: number;
 }
 
 /**
@@ -124,6 +130,7 @@ export function criesOf(
           seat: event.seat,
           step: event.step,
           trump,
+          name: nameOf(room, event.seat),
           speech: beloteSpeech(room, event.seat, event.step),
         });
         break;
@@ -155,7 +162,7 @@ export function criesOf(
   return { beats, stickers };
 }
 
-// ── Où poser le tampon ──────────────────────────────────────────────────────
+// ── Où poser un autocollant ──────────────────────────────────────────────────────
 
 export interface Box {
   x: number;

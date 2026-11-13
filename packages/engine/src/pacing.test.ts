@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  beloteShift,
   displayHold,
+  BELOTE_PHASES,
   thinkingDelay,
   DEAL_SUMMARY_MS,
   DISPLAY_HOLD,
@@ -57,12 +59,40 @@ describe('pauses d’affichage', () => {
       { type: 'hands-completed' },
     ];
     expect(displayHold(take)).toBe(DISPLAY_HOLD.contract);
+  });
+
+  it('retient la belote et la rebelote le temps de leur annonce en plein écran', () => {
+    expect(BELOTE_PHASES).toEqual({ lead: 300, belote: 1750, rebelote: 2500 });
+    const roi: GameEvent[] = [
+      { type: 'card-played', seat: 1, card: 'KH' },
+      { type: 'belote', seat: 1, step: 'belote' },
+    ];
+    const dame: GameEvent[] = [
+      { type: 'card-played', seat: 1, card: 'QH' },
+      { type: 'belote', seat: 1, step: 'rebelote' },
+    ];
+    // La carte se pose (300 ms), puis l'annonce passe en entier.
+    expect(displayHold(roi)).toBe(300 + 1750);
+    expect(displayHold(dame)).toBe(300 + 2500);
+    expect(DISPLAY_HOLD.belote).toBe(2050);
+    expect(DISPLAY_HOLD.rebelote).toBe(2800);
+    expect(beloteShift(roi)).toBe(1750);
+    expect(beloteShift([{ type: 'card-played', seat: 1, card: 'KH' }])).toBe(0);
+  });
+
+  it('une belote sur la 4ᵉ carte passe avant le pli : le pli attend la fin de l’annonce', () => {
+    const fermeture: GameEvent[] = [
+      { type: 'card-played', seat: 1, card: 'QH' },
+      { type: 'belote', seat: 1, step: 'rebelote' },
+      { type: 'trick-end', trick: trick(3) },
+    ];
+    expect(displayHold(fermeture)).toBe(2500 + DISPLAY_HOLD.trick);
     expect(
       displayHold([
-        { type: 'belote', seat: 1, step: 'rebelote' },
-        { type: 'trick-end', trick: trick(3) },
+        { type: 'belote', seat: 1, step: 'belote' },
+        { type: 'trick-end', trick: trick(7) },
       ]),
-    ).toBe(DISPLAY_HOLD.trick);
+    ).toBe(1750 + DISPLAY_HOLD.trick + DISPLAY_HOLD.lastTrickBonus);
   });
 
   it('ne retient pas une simple parole, mais retient le second tour et la donne blanche', () => {

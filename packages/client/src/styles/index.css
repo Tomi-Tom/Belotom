@@ -85,7 +85,8 @@
 
   /*
    * Les jetons du Bistrot, sous les noms de la maquette : les cris de table
-   * (`cries.css` — tampon de la belote, autocollants) les lisent tels quels.
+   * (`cries.css`, autocollants ; `belote-annonce.css`, la belote en plein
+   * écran) les lisent tels quels.
    */
   --c-red: #b3302a;
   --c-ink: #231c17;

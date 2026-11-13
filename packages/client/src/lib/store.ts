@@ -11,7 +11,9 @@
 import { create } from 'zustand';
 
 import {
+  beloteShift,
   displayHold,
+  BELOTE_PHASES,
   DISPLAY_HOLD,
   TRICK_PHASES,
   SUIT_LABELS,
@@ -28,7 +30,7 @@ import {
 
 import type { DealRecord } from '../store/history.js';
 import { sonsDeLEtape, sonsDuPli } from '../audio/declencheurs.js';
-import { CRY, type TrickPhase } from '../anim/tokens.js';
+import { BELOTE_ANNONCE, type TrickPhase } from '../anim/tokens.js';
 import { criesOf, type BeloteBeat, type Sticker } from './cries.js';
 import { loadDeckTheme, saveDeckTheme, type DeckTheme } from './identity.js';
 
@@ -114,9 +116,9 @@ interface StoreState {
   notices: Notice[];
   announcements: Announcement[];
   /**
-   * Les temps de la belote, dans l'ordre : chacun devient un coup de tampon
-   * au siège de celui qui annonce. Une rebelote remplace la belote encore à
-   * l'écran : elle la complète, elle ne s'y ajoute pas.
+   * Les temps de la belote, dans l'ordre : chacun devient une annonce en
+   * plein écran. Une seule à la fois, la première de la file ; la suivante
+   * attend qu'elle soit finie (la file d'affichage les espace déjà d'autant).
    */
   beloteBeats: BeloteBeat[];
   /** « Coupé ! », « Dix de der », « Capot ! » : les autocollants de table. */
@@ -242,14 +244,20 @@ export const useStore = create<StoreState>((set) => ({
         payload.game?.deal.trump ?? state.game?.deal.trump ?? null,
         state.heldTrick ? [] : (state.game?.deal.trick ?? []),
       );
-      const kept = newDeal ? [] : state.beloteBeats;
-      const beloteBeats = cries.beats.reduce<BeloteBeat[]>(
-        (queue, beat) => [...queue.filter((b) => b.seat !== beat.seat), { ...beat, id: nextId() }],
-        kept,
-      );
+      const beloteBeats: BeloteBeat[] = [
+        ...(newDeal ? [] : state.beloteBeats),
+        ...cries.beats.map((beat) => ({ ...beat, id: nextId() })),
+      ];
+      // Un autocollant du même envoi (le dix de der, le capot) attend que
+      // l'annonce de la belote ait rendu la table.
+      const shift = cries.beats.length > 0 ? beloteShift(payload.events) : 0;
       const stickers = [
         ...(newDeal ? [] : state.stickers),
-        ...cries.stickers.map((sticker) => ({ ...sticker, id: nextId() })),
+        ...cries.stickers.map((sticker) => ({
+          ...sticker,
+          id: nextId(),
+          ...(shift > 0 ? { delay: shift } : {}),
+        })),
       ].slice(-3);
 
       return {
@@ -304,8 +312,13 @@ export const useStore = create<StoreState>((set) => ({
  * vol, et l'envoi suivant attend qu'il soit fini. Au huitième pli, la lecture
  * s'allonge du temps du badge « +10 de der ».
  */
-export function trickBeats(trick: CompletedTrick): { read: number; gather: number; release: number } {
-  const read = TRICK_PHASES.land;
+export function trickBeats(
+  trick: CompletedTrick,
+  shift = 0,
+): { read: number; gather: number; release: number } {
+  // Une belote posée sur la 4ᵉ carte passe d'abord, en plein écran : le pli
+  // attend dessous, posé, qu'elle ait fini (`beloteShift`).
+  const read = TRICK_PHASES.land + shift;
   const bonus = trick.index === 7 ? DISPLAY_HOLD.lastTrickBonus : 0;
   const gather = read + TRICK_PHASES.read + bonus;
   return { read, gather, release: gather + TRICK_PHASES.gather };
@@ -398,7 +411,8 @@ export function describe(events: readonly GameEvent[], room: RoomView): Announce
         });
         break;
       // Belote, rebelote et capot ne passent plus par la pastille centrale :
-      // ce sont des coups de tampon posés au siège (`criesOf`, `TableCries`).
+      // la belote a son annonce en plein écran, le capot son tampon sur le
+      // tapis (`criesOf`, `TableCries`).
       // Les dire deux fois, c'était les dire moins bien.
       // Un message court, le temps exact où le serveur retient la table avant
       // de redonner seul : pas de récapitulatif, il n'y a rien à compter.
@@ -454,8 +468,8 @@ export function createSyncQueue() {
     busy = true;
     useStore.getState().applyStep(payload);
     // Le verre de la belote sonne au coup de tampon, pas à l'arrivée de
-    // l'envoi : la carte se pose d'abord, puis le tampon s'abat — et le son
-    // avec lui. Un seul son, une seule fois.
+    // l'envoi : la carte se pose, l'annonce couvre la table, le mot s'abat —
+    // et le son avec lui. Un seul son, une seule fois.
     sonsDeLEtape(
       payload.events.filter((event) => event.type !== 'belote'),
       payload.game?.seat,
@@ -463,7 +477,10 @@ export function createSyncQueue() {
     for (const event of payload.events) {
       if (event.type !== 'belote') continue;
       stamps.push(
-        setTimeout(() => sonsDeLEtape([event], payload.game?.seat), CRY.delay + CRY.impact[event.step]),
+        setTimeout(
+          () => sonsDeLEtape([event], payload.game?.seat),
+          BELOTE_PHASES.lead + BELOTE_ANNONCE.impact[event.step],
+        ),
       );
     }
     // La même pause que celle que le serveur compte avant de faire jouer un
@@ -477,7 +494,7 @@ export function createSyncQueue() {
       // rejoue l'un après l'autre. La carte se pose, le pli se lit, il est
       // regroupé, puis il quitte le tapis ; l'envoi suivant attend que le
       // ramassage soit fini, à `hold`.
-      const at = trickBeats(trickEnd.trick);
+      const at = trickBeats(trickEnd.trick, beloteShift(payload.events));
       beats = [
         setTimeout(() => {
           useStore.getState().setTrickPhase('read');

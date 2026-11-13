@@ -1,0 +1,394 @@
+/*
+ * « Belote ! », « Rebelote ! » en plein écran (components/BeloteAnnonce.tsx).
+ *
+ * Le coup de tampon de la maquette de l'atelier (`belote.css:556-654`), temps
+ * pour temps, avec ses trois défauts corrigés (l'éclair ne masque plus
+ * l'arrivée du roi, les éclats ne restent plus en grappe avant leur départ,
+ * « Rebelote ! » ne déborde plus), à l'encre du Bistrot : le rouge et le noir
+ * des cartes, la crème du papier, l'ocre du laiton, Ultra et Kalam, un grain
+ * de papier imprimé.
+ *
+ * Tout est mesuré dans le repère de l'annonce (`container: annonce / size`) :
+ * elle se met à l'échelle de l'écran, du 720p au 1080p. Seuls `transform` et
+ * `opacity` sont animés ; le grain est un calque fixe, peint une fois. Pas de
+ * z-index : l'ordre du DOM fait l'empilement, celui de la maquette (rayons,
+ * papier, gerbe, cartes, mots, éclair, « +20 »).
+ */
+
+.annonce {
+  --annonce-rouge: var(--c-red, #b3302a);
+  --annonce-encre: var(--c-ink, #231c17);
+  --annonce-creme: var(--creme, #efe3c8);
+  --annonce-ocre: var(--ocre, #d9a441);
+  --annonce-vert: var(--color-suit-green, #3d6a3a);
+  --annonce-f-sign: var(--f-sign, 'Ultra', Georgia, serif);
+  --annonce-f-chalk: var(--f-chalk, 'Kalam', cursive);
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-bubbles, 80);
+  overflow: hidden;
+  pointer-events: none;
+  container: annonce / size;
+  contain: strict;
+  opacity: 0;
+  animation:
+    annonce-entree 90ms ease-out forwards,
+    annonce-sortie var(--sortie) calc(var(--vie) - var(--sortie)) ease-in forwards;
+}
+
+.annonce * {
+  pointer-events: none;
+}
+
+@keyframes annonce-entree {
+  to { opacity: 1; }
+}
+
+@keyframes annonce-sortie {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* ── La scène : le fond, la secousse ─────────────────────────────────────── */
+
+.annonce__scene {
+  position: absolute;
+  inset: -3cqmin;
+  background: var(--annonce-rouge);
+  animation: annonce-secousse 420ms 240ms linear both;
+}
+
+.annonce__scene[data-beat='rebelote'] {
+  background: var(--annonce-vert);
+  animation-delay: 160ms;
+}
+
+@keyframes annonce-secousse {
+  0%, 100% { transform: none; }
+  15% { transform: translate(-1.6cqmin, 1.2cqmin) rotate(-1.2deg); }
+  30% { transform: translate(1.8cqmin, -1cqmin) rotate(1deg); }
+  50% { transform: translate(-1.1cqmin, -1.2cqmin); }
+  70% { transform: translate(0.9cqmin, 0.8cqmin) rotate(0.4deg); }
+}
+
+/* Les rayons : un éventail de laiton qui tourne, centré sous le mot. Juste
+   assez grand pour couvrir les coins pendant la secousse. */
+.annonce__rayons {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 124cqmax;
+  height: 124cqmax;
+  margin: -62cqmax 0 0 -62cqmax;
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--annonce-ocre) 0 10deg, transparent 10deg 20deg);
+  will-change: transform;
+  animation: annonce-rayons 12s linear infinite;
+}
+
+[data-beat='rebelote'] > .annonce__rayons {
+  background: repeating-conic-gradient(var(--annonce-creme) 0 8deg, transparent 8deg 16deg);
+  opacity: 0.85;
+  animation-duration: 7s;
+}
+
+@keyframes annonce-rayons {
+  to { transform: rotate(360deg); }
+}
+
+/* Le papier : l'affiche est imprimée, pas peinte à l'écran. Un grain fixe et
+   des bords qui foncent, comme une affiche sous la lampe. */
+.annonce__papier {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 72% 70% at 50% 46%, transparent 52%, rgb(30 12 6 / 0.5) 100%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 .14 0 0 0 0 .08 0 0 0 0 .05 0 0 0 1.6 -.62'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>") 0 0 / 220px 220px;
+  opacity: 0.55;
+}
+
+/* L'éclair du coup : opacité de base nulle et `forwards`, pour ne pas cacher
+   l'arrivée du roi (défaut de la maquette, `both`). */
+.annonce__eclair {
+  position: absolute;
+  inset: 0;
+  background: var(--annonce-creme);
+  opacity: 0;
+  animation: annonce-eclair 340ms 220ms ease-out forwards;
+}
+
+[data-beat='rebelote'] > .annonce__eclair {
+  animation-delay: 140ms;
+}
+
+@keyframes annonce-eclair {
+  0% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+/* ── Les figures ─────────────────────────────────────────────────────────── */
+
+.annonce__cartes {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  width: 0;
+  height: 0;
+  --tw: min(40cqw, 25cqh);
+}
+
+.annonce__carte {
+  position: absolute;
+  width: var(--tw);
+  margin-left: calc(var(--tw) / -2);
+  margin-top: calc(var(--tw) * -0.71);
+}
+
+/* Une vraie carte du Bistrot, sous l'ombre franche de la maquette : posée à
+   plat sur l'affiche, sans la lampe de la table. */
+.annonce__figure {
+  border-radius: calc(var(--tw) * 0.079);
+  box-shadow: 0.6cqmin 0.8cqmin 0 var(--annonce-encre);
+}
+
+.annonce__figure .card {
+  display: block;
+}
+
+.annonce__figure .card__ombre {
+  display: none;
+}
+
+/* Le roi claque depuis le coin haut gauche : il accélère jusqu'à l'impact. */
+.annonce__carte--roi {
+  rotate: -5deg;
+  animation: annonce-claque-g 300ms 20ms cubic-bezier(0.5, 0, 1, 0.6) both;
+}
+
+/* Rebelote : le roi est déjà là, il glisse à gauche pour faire le V… */
+[data-beat='rebelote'] .annonce__carte--roi {
+  translate: -46% 0;
+  rotate: -13deg;
+  animation: annonce-glisse-g 220ms 120ms ease-out both;
+}
+
+/* …et la dame claque depuis l'autre coin, contre lui. */
+.annonce__carte--dame {
+  translate: 46% 0;
+  rotate: 13deg;
+  animation: annonce-claque-d 240ms cubic-bezier(0.5, 0, 1, 0.6) both;
+}
+
+@keyframes annonce-claque-g {
+  from { opacity: 0; transform: translate(-90cqw, -50cqh) scale(3.4) rotate(-50deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes annonce-claque-d {
+  from { opacity: 0; transform: translate(90cqw, -50cqh) scale(3.4) rotate(50deg); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Le glissement du roi : `translate` et `rotate` sont des transformations. */
+@keyframes annonce-glisse-g {
+  from { translate: 0 0; rotate: -5deg; }
+}
+
+/* ── Les mots ────────────────────────────────────────────────────────────── */
+
+.annonce__mots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46%;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.annonce__mot {
+  margin: 0;
+  font-family: var(--annonce-f-sign);
+  font-weight: 400;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+/* L'encre du tampon : lettres crème cernées de noir, ombre portée franche,
+   et le grain du papier qui ne prend pas partout. */
+.annonce__encre {
+  display: inline-block;
+  padding: 0 0.12em;
+  color: var(--annonce-creme);
+  -webkit-text-stroke: 0.1em var(--annonce-encre);
+  paint-order: stroke fill;
+  text-shadow: 0.05em 0.07em 0 var(--annonce-encre);
+}
+
+/* « Belote ! » s'abat : grand et penché, il tombe d'un coup. */
+.annonce__mot--belote {
+  font-size: min(12.5cqw, 22cqh);
+  rotate: -5deg;
+  animation: annonce-tampon 300ms 180ms cubic-bezier(0.4, 0, 0.8, 0.4) both;
+}
+
+/* Rebelote : la belote est déjà dite, son mot rapetisse (sans animation). */
+[data-beat='rebelote'] .annonce__mot--belote {
+  font-size: min(5.5cqw, 9cqh);
+  rotate: -3deg;
+  animation: none;
+}
+
+.annonce__mot--rebelote {
+  font-size: min(10.5cqw, 17cqh);
+  rotate: -4deg;
+  animation:
+    annonce-tampon 260ms 100ms cubic-bezier(0.4, 0, 0.8, 0.4) both,
+    annonce-bat 500ms 700ms ease-in-out 3;
+}
+
+.annonce__mot--rebelote .annonce__encre {
+  color: var(--annonce-ocre);
+}
+
+@keyframes annonce-tampon {
+  from { opacity: 0; transform: scale(4.2) rotate(9deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes annonce-bat {
+  50% { scale: 1.07; }
+}
+
+/* Qui annonce : à la craie, sous le mot, une fois le tampon posé. */
+.annonce__qui {
+  margin: 0.5cqh 0 0;
+  color: var(--annonce-creme);
+  font-family: var(--annonce-f-chalk);
+  font-weight: 700;
+  font-size: min(3.4cqw, 4.6cqh);
+  line-height: 1.2;
+  text-shadow: 0.06em 0.08em 0 var(--annonce-encre);
+  rotate: -2deg;
+  animation: annonce-craie 260ms 520ms ease-out both;
+}
+
+[data-beat='rebelote'] .annonce__qui {
+  animation-delay: 420ms;
+}
+
+@keyframes annonce-craie {
+  from { opacity: 0; transform: translateY(0.6em); }
+}
+
+/* « +20 points » : un jeton de laiton qui rebondit, une fois la rebelote lue. */
+.annonce__plus {
+  position: absolute;
+  left: 50%;
+  /* Sous les mots, au-dessus des messages du bas de l'écran (la scène
+     déborde de 3cqmin pour la secousse). */
+  bottom: calc(3cqmin + 10cqh);
+  translate: -50% 0;
+  padding: 0.14em 0.6em 0.08em;
+  border: 0.09em solid var(--annonce-encre);
+  border-radius: 0.5em;
+  background: var(--annonce-ocre);
+  color: var(--annonce-encre);
+  box-shadow: 0.1em 0.1em 0 var(--annonce-encre);
+  font-size: min(4cqw, 5.5cqh);
+  line-height: 1.1;
+  white-space: nowrap;
+  animation: annonce-plus 500ms 1150ms cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+
+.annonce__plus-chiffre {
+  font-family: var(--annonce-f-sign);
+}
+
+.annonce__plus-mot {
+  font-family: var(--annonce-f-chalk);
+  font-weight: 700;
+}
+
+@keyframes annonce-plus {
+  from { opacity: 0; transform: scale(0.2) rotate(-12deg); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ── La gerbe ────────────────────────────────────────────────────────────── */
+
+.annonce__gerbe {
+  position: absolute;
+  inset: 0;
+}
+
+/* `forwards` et non `both` : sans quoi les éclats restent groupés au centre
+   pendant leur délai (défaut de la maquette). */
+.annonce__eclat {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  display: block;
+  width: 4cqmax;
+  height: 4cqmax;
+  opacity: 0;
+  animation: annonce-eclat 1150ms cubic-bezier(0.12, 0.72, 0.3, 1) forwards;
+}
+
+.annonce__eclat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--annonce-encre);
+  stroke: var(--annonce-creme);
+  stroke-width: 1.3;
+  paint-order: stroke fill;
+}
+
+.annonce__eclat svg.annonce__enseigne--rouge {
+  fill: var(--annonce-rouge);
+  stroke: var(--annonce-encre);
+}
+
+.annonce__eclat--point {
+  width: 1.4cqmax;
+  height: 1.4cqmax;
+  border-radius: 50%;
+  background: var(--annonce-creme);
+  box-shadow: 0 0 0 2px var(--annonce-encre);
+}
+
+@keyframes annonce-eclat {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.2) rotate(0); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(var(--z)) rotate(var(--r)); }
+}
+
+/* ── Paliers de qualité ──────────────────────────────────────────────────── */
+
+/* Économie : ni rayons ni éclats, le papier sans grain. Le geste reste. */
+[data-palier='bas'] .annonce__rayons,
+[data-palier='bas'] .annonce__gerbe {
+  display: none;
+}
+
+[data-palier='bas'] .annonce__papier {
+  background: radial-gradient(ellipse 72% 70% at 50% 46%, transparent 52%, rgb(30 12 6 / 0.5) 100%);
+}
+
+/* ── Mouvement réduit ────────────────────────────────────────────────────── */
+
+/* L'état final tout de suite, pour la même durée : ni rayons, ni secousse,
+   ni éclair, ni gerbe. Seuls l'apparition et l'effacement restent. */
+.annonce[data-reduced] .annonce__rayons,
+.annonce[data-reduced] .annonce__gerbe,
+.annonce[data-reduced] .annonce__eclair {
+  display: none;
+}
+
+.annonce[data-reduced] .annonce__scene,
+.annonce[data-reduced] .annonce__scene * {
+  animation: none !important;
+}

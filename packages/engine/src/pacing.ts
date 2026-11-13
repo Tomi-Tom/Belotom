@@ -35,11 +35,29 @@ export const TRICK_HOLD_MS =
   TRICK_PHASES.land + TRICK_PHASES.read + TRICK_PHASES.gather + TRICK_PHASES.collect;
 
 /**
+ * L'annonce de la belote, en plein écran (le « coup de tampon » de la
+ * maquette) : la carte annoncée se pose, puis l'annonce couvre la table.
+ *
+ * Personne ne la passe : c'est la partie qui l'attend. Le serveur ne fait pas
+ * jouer de robot avant sa fin, et la file d'affichage du client retient la
+ * suite d'autant.
+ */
+export const BELOTE_PHASES = {
+  /** Le roi ou la dame se pose sur le tapis avant que l'annonce ne parte. */
+  lead: TRICK_PHASES.land,
+  /** « Belote ! » : le roi claque, le mot est tamponné, la gerbe part. */
+  belote: 1750,
+  /** « Rebelote ! » : la dame répond, le mot bat trois fois, « +20 points ». */
+  rebelote: 2500,
+} as const;
+
+/**
  * Pauses d'affichage, par événement.
  *
  * Quand un envoi en contient plusieurs, c'est la plus longue qui compte : elles
- * se jouent en même temps à l'écran (une belote posée sur la 4ᵉ carte se lit
- * pendant le pli, pas après).
+ * se jouent en même temps à l'écran. Une exception : la belote posée sur la
+ * 4ᵉ carte d'un pli. L'annonce couvre la table ; le pli attend donc qu'elle
+ * soit finie pour se lire et se ramasser (voir `beloteShift`).
  */
 export const DISPLAY_HOLD = {
   /** Les vingt cartes servies (~1 000 ms) et la retourne dévoilée (320 ms). */
@@ -54,10 +72,10 @@ export const DISPLAY_HOLD = {
   trick: TRICK_HOLD_MS,
   /** Badge « +10 de der » sur le huitième pli, en plus du pli lui-même. */
   lastTrickBonus: 600,
-  /** Phylactère « Belote ! » au siège. */
-  belote: 1200,
-  /** « Rebelote ! » : un peu plus ample, il répond à la belote. */
-  rebelote: 1400,
+  /** « Belote ! » en plein écran, après que le roi s'est posé. */
+  belote: BELOTE_PHASES.lead + BELOTE_PHASES.belote,
+  /** « Rebelote ! » : plus ample, il répond à la belote et apporte les 20 points. */
+  rebelote: BELOTE_PHASES.lead + BELOTE_PHASES.rebelote,
   /** Donne blanche : « Personne n'a pris — on redonne », puis on redonne. */
   noBid: 1800,
 } as const;
@@ -76,9 +94,21 @@ export const BID_BUBBLE_MS = 900;
  */
 export const DEAL_SUMMARY_MS = 8000;
 
+/**
+ * Le temps dont l'annonce de la belote d'un envoi décale le pli qui se ferme
+ * avec elle : la 4ᵉ carte se pose, l'annonce passe, puis le pli se lit et se
+ * ramasse. Zéro sans belote.
+ */
+export function beloteShift(events: readonly GameEvent[]): number {
+  const belote = events.find((event) => event.type === 'belote');
+  if (!belote) return 0;
+  return belote.step === 'belote' ? BELOTE_PHASES.belote : BELOTE_PHASES.rebelote;
+}
+
 /** Pause d'affichage d'un envoi du serveur. */
 export function displayHold(events: readonly GameEvent[]): number {
   let hold = 0;
+  const shift = beloteShift(events);
   const keep = (value: number): void => {
     hold = Math.max(hold, value);
   };
@@ -97,7 +127,10 @@ export function displayHold(events: readonly GameEvent[]): number {
         keep(DISPLAY_HOLD.handsCompleted);
         break;
       case 'trick-end':
-        keep(event.trick.index === 7 ? DISPLAY_HOLD.trick + DISPLAY_HOLD.lastTrickBonus : DISPLAY_HOLD.trick);
+        keep(
+          shift +
+            (event.trick.index === 7 ? DISPLAY_HOLD.trick + DISPLAY_HOLD.lastTrickBonus : DISPLAY_HOLD.trick),
+        );
         break;
       case 'belote':
         keep(event.step === 'belote' ? DISPLAY_HOLD.belote : DISPLAY_HOLD.rebelote);

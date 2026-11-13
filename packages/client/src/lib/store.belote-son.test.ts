@@ -8,7 +8,8 @@ vi.mock('../audio/bruitages.js', async (original) => ({
   belote: (...args: unknown[]) => belote(...args),
 }));
 
-const { CRY } = await import('../anim/tokens.js');
+const { BELOTE_ANNONCE } = await import('../anim/tokens.js');
+const { BELOTE_PHASES } = await import('@belotom/engine');
 const { createSyncQueue, useStore } = await import('./store.js');
 const { FIXTURE_GAME, FIXTURE_ROOM } = await import('../test/fixtures.js');
 
@@ -22,7 +23,7 @@ describe('file d’affichage — le verre de la belote', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it.each(['belote', 'rebelote'] as const)('%s : sonne une fois, à l’impact du tampon', (step) => {
+  it.each(['belote', 'rebelote'] as const)('%s : sonne une fois, quand le mot s’abat sur l’annonce', (step) => {
     const file = createSyncQueue();
     file.push({
       room: FIXTURE_ROOM as RoomView,
@@ -32,7 +33,7 @@ describe('file d’affichage — le verre de la belote', () => {
         { type: 'belote', seat: 1, step },
       ],
     } as SyncPayload);
-    vi.advanceTimersByTime(CRY.delay + CRY.impact[step] - 1);
+    vi.advanceTimersByTime(BELOTE_PHASES.lead + BELOTE_ANNONCE.impact[step] - 1);
     expect(belote).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(belote).toHaveBeenCalledTimes(1);

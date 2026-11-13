@@ -551,9 +551,9 @@ export function Table({ room }: { room: RoomView }) {
         </div>
       </div>
 
-      {/* Belote, rebelote, coupe, dix de der, capot : des coups de tampon
-          posés sur le tapis, au-dessus du pli, sous les fenêtres. Ils ne
-          captent aucun clic. */}
+      {/* Coupe, dix de der, capot : des autocollants posés sur le tapis,
+          au-dessus du pli, sous les fenêtres ; belote et rebelote, une
+          annonce en plein écran. Rien n'y capte de clic. */}
       <TableCries />
 
       <AnimatePresence>
