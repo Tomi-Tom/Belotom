@@ -1,11 +1,11 @@
 /**
- * Le même scénario de bout en bout, mais sur le canal natif.
+ * Une partie complète de bout en bout, sur le canal.
  *
  * Quatre clients créent une table, s'assoient, lancent la partie et la jouent
  * jusqu'à la victoire en ne s'appuyant que sur les vues reçues du serveur.
  * Aucun ne voit la main des autres : si la partie va au bout dans ces
- * conditions, c'est que le filtrage par siège traverse le nouveau transport
- * aussi fidèlement que l'ancien.
+ * conditions, c'est que la vue par siège suffit à jouer, et qu'elle traverse
+ * le transport sans fuite.
  *
  * Sans adresse, il monte le serveur Node local ; avec, il éprouve un serveur
  * déjà debout — un Durable Object local ou déployé :
@@ -13,36 +13,16 @@
  *     BELOTOM_CHANNEL_URL=wss://… npx tsx packages/server/src/smoke-ws.ts
  */
 
-import { WebSocket } from 'ws';
+import { CHANNEL_PATH, type Channel, type SyncPayload } from '@belotom/engine';
 
-import { Channel, CHANNEL_PATH, type SocketLike, type SyncPayload } from '@belotom/engine';
-
-import { createBelotomServer } from './app.js';
+import { openChannel } from './canal-node.js';
+import { createBelotomServer } from './ws-node.js';
 
 interface Seat {
   channel: Channel;
   name: string;
   playerId: string;
   last: SyncPayload | null;
-}
-
-function adapt(url: string): SocketLike {
-  const socket = new WebSocket(url);
-  const like: SocketLike = {
-    send: (data) => socket.send(data),
-    close: () => socket.close(),
-    onopen: null,
-    onclose: null,
-    onmessage: null,
-    onerror: null,
-  };
-  socket.onopen = () => like.onopen?.();
-  socket.onclose = () => like.onclose?.();
-  socket.onerror = () => like.onerror?.();
-  socket.onmessage = (event: { data: unknown }) => {
-    like.onmessage?.({ data: String(event.data) });
-  };
-  return like;
 }
 
 function wait(ms: number): Promise<void> {
@@ -61,7 +41,6 @@ async function main(): Promise<void> {
   if (external !== undefined && external.length > 0) {
     url = external;
   } else {
-    process.env.BELOTOM_NATIVE_CHANNEL = '1';
     server = createBelotomServer();
     await new Promise<void>((resolve) => server?.listen(0, resolve));
     const address = server.address();
@@ -75,7 +54,7 @@ async function main(): Promise<void> {
   let code = '';
 
   for (const [index, name] of names.entries()) {
-    const channel = new Channel(() => adapt(url));
+    const channel = openChannel(url);
     await opened(channel);
     const seat: Seat = { channel, name, playerId: '', last: null };
     channel.on('sync', (payload) => {

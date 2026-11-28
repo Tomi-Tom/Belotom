@@ -15,7 +15,6 @@
     "dev:server": "npm run dev -w @belotom/server",
     "dev:client": "npm run dev -w @belotom/client",
     "build": "npm run build -w @belotom/engine && npm run build -w @belotom/client",
-    "start": "npm run start -w @belotom/server",
     "test": "npm run test -w @belotom/engine && npm run test -w @belotom/server && npm run test -w @belotom/client && npm run test -w @belotom/worker",
     "typecheck": "npm run build -w @belotom/engine && npm run typecheck -w @belotom/engine && npm run typecheck -w @belotom/server && npm run typecheck -w @belotom/client && npm run typecheck -w @belotom/worker",
     "cards": "python3 scripts/build-cards.py"

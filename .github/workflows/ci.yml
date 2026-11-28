@@ -33,8 +33,8 @@ jobs:
       - name: Build du client
         run: npm run build -w @belotom/client
 
-  # Une partie complète, jouée par quatre clients Socket.IO sur un serveur
-  # réel : c'est le seul test qui traverse le protocole de bout en bout.
+  # Une partie complète, jouée par quatre clients sur le canal d'un vrai
+  # serveur : c'est le seul test qui traverse le protocole de bout en bout.
   end-to-end:
     runs-on: ubuntu-latest
     steps:
@@ -48,14 +48,6 @@ jobs:
       - run: npm ci
       - run: npm run build -w @belotom/engine
 
-      - name: Démarrer le serveur
-        run: |
-          npm start &
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:3001/health && exit 0
-            sleep 1
-          done
-          echo "Le serveur n'a pas démarré" && exit 1
-
+      # Le script monte lui-même le salon Node local, sur un port libre.
       - name: Jouer une partie de bout en bout
-        run: npm run smoke -w @belotom/server
+        run: npm run smoke:ws -w @belotom/server

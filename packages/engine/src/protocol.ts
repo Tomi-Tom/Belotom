@@ -70,12 +70,7 @@ export interface SyncPayload {
   events: GameEvent[];
 }
 
-/**
- * Chemin du canal WebSocket natif.
- *
- * Distinct de celui de Socket.IO pour que les deux transports cohabitent le
- * temps de la bascule.
- */
+/** Chemin du canal WebSocket, sur le Worker comme sur le serveur local. */
 export const CHANNEL_PATH = '/ws';
 
 export type Ack<T> =
@@ -120,17 +115,14 @@ export interface ClientToServerEvents {
     ack: (result: Ack<JoinResult>) => void,
   ) => void;
   /**
-   * Qui répond, et depuis quand.
+   * Qui répond.
    *
-   * Sert au diagnostic, pas au jeu. Un hébergement en fonctions peut démarrer
-   * plusieurs processus, chacun avec ses propres tables en mémoire : deux
-   * joueurs qui tombent sur deux processus ne se voient pas, et l'un des deux
-   * lit « aucune table avec ce code » pour une table qui existe. Sans ce
-   * renseignement, c'est indémontrable depuis l'extérieur.
+   * Sert au diagnostic, pas au jeu : derrière le Durable Object, la réponse
+   * doit toujours être la même — une seule instance, partagée par tous.
    */
   'debug:instance': (
     payload: Record<string, never>,
-    ack: (result: Ack<{ instance: string; uptimeSec: number; rooms: number; sockets: number }>) => void,
+    ack: (result: Ack<{ instance: string; rooms: number }>) => void,
   ) => void;
   'room:add-bot': (payload: { seat: Seat }, ack: (result: Ack<null>) => void) => void;
   /** Retire le robot assis à cette place. */
