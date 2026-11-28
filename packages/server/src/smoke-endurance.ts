@@ -13,9 +13,9 @@
  *     BELOTOM_CHANNEL_URL=wss://… npx tsx packages/server/src/smoke-endurance.ts
  */
 
-import { WebSocket } from 'ws';
+import type { JoinResult, SyncPayload } from '@belotom/engine';
 
-import { Channel, type JoinResult, type SocketLike, type SyncPayload } from '@belotom/engine';
+import { openChannel } from './canal-node.js';
 
 const HOLD_MS = Number(process.env.BELOTOM_HOLD_MS ?? 360_000);
 
@@ -24,24 +24,6 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-function adapt(url: string): SocketLike {
-  const socket = new WebSocket(url);
-  const like: SocketLike = {
-    send: (data) => socket.send(data),
-    close: () => socket.close(),
-    onopen: null,
-    onclose: null,
-    onmessage: null,
-    onerror: null,
-  };
-  socket.onopen = () => like.onopen?.();
-  socket.onclose = () => like.onclose?.();
-  socket.onerror = () => like.onerror?.();
-  socket.onmessage = (event: { data: unknown }) => {
-    like.onmessage?.({ data: String(event.data) });
-  };
-  return like;
-}
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -53,7 +35,7 @@ async function main(): Promise<void> {
 
   let drops = 0;
   let opens = 0;
-  const channel = new Channel(() => adapt(url));
+  const channel = openChannel(url);
   channel.on('disconnect', () => {
     drops += 1;
     console.log(`  … coupure ${String(drops)} à ${new Date().toISOString()}`);

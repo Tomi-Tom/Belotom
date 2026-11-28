@@ -1,15 +1,10 @@
 /**
- * Le concentrateur : identités de connexion et aiguillage, sans Socket.IO.
+ * Le concentrateur : identités de connexion et aiguillage.
  *
- * Belotom a mesuré en production ce que l'hébergement en fonctions lui coûte —
- * vingt-quatre connexions réparties sur seize processus, et des tables
- * invisibles d'un processus à l'autre — en plus de la coupure imposée à toute
- * connexion au bout de la durée maximale d'une invocation.
- *
- * Ce fichier est la moitié serveur de la sortie : il ne connaît que `send` et
- * `close`, donc il tourne aussi bien derrière un serveur Node que dans un
- * Durable Object, où toutes les tables vivent au même endroit et où aucune
- * connexion n'est bornée dans le temps.
+ * Il ne connaît que `send` et `close`, donc il tourne aussi bien derrière le
+ * serveur Node de développement que dans le Durable Object de production, où
+ * toutes les tables vivent au même endroit et où aucune connexion n'est bornée
+ * dans le temps.
  *
  * Rien ici ne connaît la belote : on route.
  */
@@ -43,7 +38,7 @@ type Handler = (context: {
  * La table d'aiguillage.
  *
  * Un nom absent d'ici est refusé : c'est la seule liste qui fait foi, et elle
- * reprend exactement les seize évènements que le serveur Socket.IO acceptait.
+ * reprend exactement les évènements de `ClientToServerEvents`.
  */
 const HANDLERS: Record<string, Handler> = {
   // `name` et `code` sont validés ici plutôt que castés : le gestionnaire les
