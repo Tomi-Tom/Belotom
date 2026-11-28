@@ -1,100 +1,55 @@
-# Où vit une table, et pourquoi plus dans une fonction
+# Où vit une table
 
-## Deux maux, une seule cause
+## Aujourd'hui
 
-Le client de ce jeu portait déjà le diagnostic, mesuré en production :
+- **La page** est servie par Vercel, rebâtie à chaque poussée sur `main`
+  (`vercel.json`). Son build pose `VITE_CHANNEL_URL`, l'adresse du salon.
+- **Les tables** vivent dans le Worker Cloudflare `belotom-salon`
+  (`packages/worker`), dans **un seul** Durable Object (`idFromName`, nom fixe).
+  Il importe le concentrateur et le gestionnaire de `@belotom/server` tels
+  quels : `Hub` aiguille, `RoomManager` tient les tables.
+- **Le canal** est un WebSocket nu sur `/ws` : des cadres `req` / `ack` / `ev`
+  (`packages/engine/src/transport.ts`), et côté client un `Channel` qui corrèle
+  les accusés et se reconnecte seul (`channel.ts`).
+- **En développement**, `npm run dev` lance le client Vite et un petit salon
+  Node sur `ws` (port 3001, `packages/server/src/ws-node.ts`) qui monte le même
+  `Hub` et le même `RoomManager` : le protocole est identique à celui du
+  Worker. Vite relaie `/ws` jusqu'à lui, le client n'a rien à configurer.
 
-> vingt-quatre connexions simultanées ont donné seize processus, et une table
-> créée sur l'un était introuvable depuis l'autre
+Le worker se déploie depuis `packages/worker` (`npx wrangler deploy`) ; sa
+santé se lit sur `https://belotom-salon.yamstom-worker.workers.dev/health`.
 
-Et le même hébergement coupe toute connexion au bout de la durée maximale d'une
-invocation — 300 s, le plafond du plan Hobby, déclaré dans `vercel.json`.
+## Pourquoi un Durable Object
 
-Les deux viennent du même choix : le serveur est une **fonction**. Une fonction
-se duplique à la demande, donc les tables s'éparpillent ; et elle a une durée de
-vie bornée, donc les connexions tombent.
+Le salon a d'abord tourné dans une fonction Vercel. Mesuré en production :
+vingt-quatre connexions simultanées réparties sur seize processus, donc des
+tables introuvables d'un processus à l'autre (« aucune table avec ce code »),
+et toutes les connexions coupées ensemble au plafond d'invocation (315 s).
 
-## La sortie
-
-Un **Durable Object** répond aux deux d'un coup, parce qu'il est exactement le
-contraire d'une fonction : **unique** et **durable**.
-
-- `idFromName('salon')` est déterministe : toutes les connexions du monde
-  atterrissent sur le même objet. Une table créée par l'un est visible par tous.
-- Un objet n'a pas d'invocation, donc aucune connexion n'est bornée dans le
-  temps.
-
-**Vérifié** : 360 secondes sans échanger un octet, zéro coupure, connexion
-jamais rouverte, table intacte au réveil (`npm run smoke:endurance`).
-
-## Ce qui a changé, et ce qui n'a pas changé
-
-**Le gestionnaire de tables n'a pas bougé.** Il garde ses tables en mémoire et
-travaille de façon synchrone. Dans un processus dupliqué, c'était le défaut ;
-dans un objet unique et monofilaire, c'est exactement ce qu'il faut. Toute la
-logique de belote est intacte, et ses 43 tests aussi.
-
-**Socket.IO a été remplacé** par un canal WebSocket nu, parce qu'il ne tourne pas
-sur un Worker. Trois pièces, dans le moteur avec le reste du contrat réseau :
-le cadrage des messages (`transport.ts`), le canal client (`channel.ts`), et le
-concentrateur serveur (`hub.ts`), qui ne connaît que `send` et `close` — c'est ce
-qui lui permet de tourner aussi bien derrière Node que dans un Worker.
-
-**Le client choisit son transport au build.** Sans `VITE_CHANNEL_URL`, rien ne
-change : Socket.IO, comme aujourd'hui. Avec, le canal natif vers le Durable
-Object. Le reste de l'application ne voit pas la différence.
-
-## Allumer
-
-```
-VITE_CHANNEL_URL=https://belotom-salon.<sous-domaine>.workers.dev
-```
-
-à poser dans le build Vercel. Le client reste servi par Vercel ; seul le socket
-déménage.
-
-Le worker se déploie depuis `packages/worker` :
-
-```sh
-npm run deploy -w @belotom/worker
-```
+Un Durable Object est le contraire d'une fonction : **unique** — toutes les
+tables au même endroit — et **sans invocation** — aucune connexion bornée dans
+le temps. Vérifié : 360 secondes sans échanger un octet, zéro coupure
+(`npm run smoke:endurance -w @belotom/server` avec `BELOTOM_CHANNEL_URL`).
 
 ## Éprouver
 
 ```sh
-# une partie complète à quatre, sur le serveur Node local
+# une partie complète à quatre, sur un salon Node monté pour l'occasion
 npm run smoke:ws -w @belotom/server
 
-# la même contre le Durable Object déployé
-BELOTOM_CHANNEL_URL=wss://…/ws npm run smoke:ws -w @belotom/server
-
-# six minutes sans rien envoyer : le plafond existe-t-il encore ?
-BELOTOM_CHANNEL_URL=wss://…/ws npx tsx packages/server/src/smoke-endurance.ts
+# la même contre le Worker déployé
+BELOTOM_CHANNEL_URL=wss://belotom-salon.yamstom-worker.workers.dev/ws npm run smoke:ws -w @belotom/server
 ```
-
-Le canal natif est **éteint par défaut** sur le serveur Node
-(`BELOTOM_NATIVE_CHANNEL=1` pour l'allumer) : les deux transports ont chacun leur
-gestionnaire, donc leurs tables, et une table ouverte sur l'un est invisible
-depuis l'autre. Tant que la bascule n'est pas faite, mieux vaut qu'ils ne se
-croisent pas.
 
 ## Ce qui reste
 
 **La durabilité entre deux déploiements.** Les tables vivent dans la mémoire de
-l'objet : déployer le worker les perd, comme aujourd'hui sur Vercel. Le stockage
-de l'objet est fait pour ça, et Yamstom montre le chemin — son gestionnaire passe
-par une interface de magasin dont le stockage d'un Durable Object n'est qu'une
-implémentation. C'est le prochain pas, et il ne touchera ni le protocole ni le
-client.
+l'objet : déployer le worker les perd. Le stockage de l'objet est fait pour ça,
+et Yamstom montre le chemin — son gestionnaire passe par une interface de
+magasin dont le stockage d'un Durable Object n'est qu'une implémentation.
 
 **L'hibernation.** Sans elle, l'objet reste éveillé tant qu'une connexion est
-ouverte, et sa durée est comptée. Le palier gratuit offre environ 28 heures
-d'objet éveillé par jour — très largement de quoi couvrir le trafic actuel, mais
-pas un onglet oublié ouvert des semaines. L'activer demande de reconstruire le
+ouverte. Le palier gratuit couvre très largement le trafic actuel, mais pas un
+onglet oublié ouvert des semaines. L'activer demande de reconstruire le
 concentrateur après chaque éviction et de sortir toutes les échéances dans
 l'état.
-
-**Le contournement devenu inutile.** `App.tsx` force une reconnexion après trois
-échecs de reprise, pour « refaire le tirage du processus ». Derrière un objet
-unique il n'y a plus de tirage : ce code peut disparaître une fois la bascule
-confirmée.

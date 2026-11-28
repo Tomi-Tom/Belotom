@@ -39,7 +39,7 @@ Tout le reste est figé. En particulier, le choix des équipes se fait par les s
 | Joueur inactif mais connecté | Au bout de **45 secondes**, le serveur passe pour lui ou joue sa première carte jouable | Le remplacement ne couvre que les déconnexions ; un joueur qui laisse son onglet ouvert sans jouer reste traité par la minuterie. |
 | Enchaînement des donnes | Récapitulatif affiché **8 secondes** après le ramassage du dernier pli (`DEAL_SUMMARY_MS`), ou moins si les quatre joueurs valident. Donne blanche : pas de récapitulatif, « Personne n'a pris — on redonne » 1,8 s, puis le serveur redonne seul | Laisse le temps de lire le décompte sans imposer d'attendre ; une donne blanche n'a rien à compter. |
 | Persistance | **Aucune** : tout est en mémoire | Les parties sont courtes et se jouent d'une traite. Une base de données serait de l'infrastructure sans usage. Conséquence assumée : un redémarrage du serveur ferme les tables en cours. |
-| Hébergement | **Vercel**, canal temps réel sous `/api/socket` | La plateforme gère désormais les WebSockets ; le même dépôt tourne aussi sur un port classique (`npm start`), ce qui couvre le réseau local. Voir les limites ci-dessous. |
+| Hébergement | Page sur **Vercel**, tables dans un **Durable Object** Cloudflare | Un objet unique : toutes les tables au même endroit, aucune connexion bornée dans le temps. Voir `docs/HEBERGEMENT.md`. |
 | Absence déclarée | La table s'arrête, **trois minutes au plus** | Sans cela, s'éloigner deux minutes revenait à se faire jouer ses cartes. Seul l'absent peut reprendre ; la limite protège les trois autres. |
 | Robots | Places libres complétables depuis le salon, **tenus par le serveur** | Il est rare d'être exactement quatre. Le robot ne décide qu'à partir de la vue d'un joueur assis à sa place : il ne peut pas voir les mains adverses, donc pas tricher. |
 | Tables vides | Recyclées au bout de **15 minutes** sans aucun joueur connecté | Évite l'accumulation en mémoire tout en laissant le temps de revenir. |
@@ -72,15 +72,9 @@ Tout le reste est figé. En particulier, le choix des équipes se fait par les s
 | Coups pendant une animation | **Cartes neutralisées** tant que l'affichage n'a pas rattrapé | Proposer un coup qui sera refusé est pire que de faire patienter une seconde. |
 | Mouvement réduit | `prefers-reduced-motion` respecté | Les animations de déplacement sont neutralisées, la durée de lecture d'un pli reste. |
 
-## Limites connues de l'hébergement en fonctions
+## Limite connue de l'hébergement
 
-L'état des tables vit dans la mémoire du processus. Trois conséquences, assumées pour un jeu entre amis :
-
-- **un redéploiement ferme les tables en cours** ;
-- **une montée en charge pourrait scinder une table** entre deux instances, chaque moitié ne voyant plus l'autre. À l'échelle de quelques tables simultanées, une seule instance sert tout le monde ;
-- **une connexion est recyclée au bout de cinq minutes**. Le client se réinscrit tout seul à la reprise et retrouve son siège, sa main et le score : la coupure est invisible.
-
-Le jour où ces limites gênent, la réponse n'est pas une base de données mais un hébergement à processus persistant (`npm start` sur Fly, Railway ou Render) : le code est déjà écrit pour les deux.
+L'état des tables vit dans la mémoire du Durable Object : **redéployer le worker ferme les tables en cours**. Assumé pour un jeu entre amis ; le stockage de l'objet est là le jour où ça gêne (voir `docs/HEBERGEMENT.md`).
 
 ## Ce qui n'est volontairement pas fait
 
