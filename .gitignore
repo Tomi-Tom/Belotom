@@ -13,3 +13,6 @@ playing_cards.zip
 .env*
 packages/engine/dist/
 .vercel/
+
+# État local de wrangler dev
+.wrangler/
