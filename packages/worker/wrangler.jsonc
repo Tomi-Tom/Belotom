@@ -2,6 +2,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "belotom-salon",
   "main": "src/index.ts",
+  // Les pages admises à ouvrir le canal (voir src/porte.ts). Une demande sans
+  // en-tête Origin passe toujours : ce filtre écarte les pages tierces.
+  "vars": { "ORIGINES": "https://belotom.tombp.fr,https://belotom.vercel.app,http://localhost:5173" },
   "compatibility_date": "2026-08-01",
   // `node:crypto` est utilisé par le gestionnaire de tables.
   "compatibility_flags": ["nodejs_compat"],
