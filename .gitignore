@@ -16,3 +16,4 @@ packages/engine/dist/
 
 # État local de wrangler dev
 .wrangler/
+docs/refonte/*.md
