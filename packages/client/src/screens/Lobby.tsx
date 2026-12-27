@@ -20,6 +20,8 @@ import { kScene, tapisDeLaSalle } from '../decor/tapis.js';
 import { HelpButton } from '../components/HelpPanel.js';
 import { IconEchange, IconOeil, IconSortie } from '../components/Icons.js';
 import { useStore } from '../lib/store.js';
+import { useTelephone } from '../lib/telephone.js';
+import { SalonPoche } from '../components/poche/SalonPoche.js';
 import { OptionsEditor } from './Home.js';
 
 /** Sous cette largeur, le salon défile : la table, puis l'ardoise dessous. */
@@ -93,6 +95,10 @@ function useSalle(): Salle {
  * gauche. Au milieu du tapis, le paquet et le geste qui lance la partie.
  */
 export function Lobby({ room }: { room: RoomView }) {
+  return useTelephone() ? <SalonPoche room={room} /> : <SalonBureau room={room} />;
+}
+
+function SalonBureau({ room }: { room: RoomView }) {
   const playerId = useStore((state) => state.playerId);
   const pushNotice = useStore((state) => state.pushNotice);
   const me = room.players.find((player) => player.id === playerId);

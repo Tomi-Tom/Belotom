@@ -9,6 +9,8 @@ import { Signature } from '../components/Signature.js';
 import { estMobile, kScene } from '../decor/tapis.js';
 import { createRoom, joinRoom } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
+import { useTelephone } from '../lib/telephone.js';
+import { AccueilPoche } from '../components/poche/AccueilPoche.js';
 
 const DEFAULT_OPTIONS: GameOptions = { targetScore: 501, forcedJack: false };
 
@@ -103,7 +105,8 @@ function useDegageLettrage() {
   return { colonne, decalage };
 }
 
-export function Home({ initialCode }: { initialCode: string }) {
+/** Ce que fait l'accueil, quelle que soit la façon de le montrer. */
+export function useAccueil(initialCode: string) {
   const [name, setName] = useState(loadName());
   const [code, setCode] = useState(initialCode);
   const [options, setOptions] = useState<GameOptions>(DEFAULT_OPTIONS);
@@ -113,7 +116,6 @@ export function Home({ initialCode }: { initialCode: string }) {
      et il reste en place — le démonter rallumerait la table pendant que le hub
      charge. */
   const [depart, setDepart] = useState(false);
-  const { colonne, decalage } = useDegageLettrage();
 
   /*
     Le code peut arriver après le montage : coller un lien d'invitation dans
@@ -133,7 +135,7 @@ export function Home({ initialCode }: { initialCode: string }) {
   const trimmed = name.trim();
   const canSubmit = trimmed.length > 0 && (mode === 'create' || code.trim().length === 4) && !busy;
 
-  const submit = async (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
     if (!canSubmit) return;
     setBusy(true);
@@ -142,6 +144,27 @@ export function Home({ initialCode }: { initialCode: string }) {
     else await joinRoom(code, trimmed);
     setBusy(false);
   };
+
+  return {
+    name, setName, code, setCode, options, setOptions, mode, setMode, busy, depart, setDepart, canSubmit, submit,
+  };
+}
+
+export type Accueil = ReturnType<typeof useAccueil>;
+
+export function Home({ initialCode }: { initialCode: string }) {
+  const accueil = useAccueil(initialCode);
+  return useTelephone() ? (
+    <AccueilPoche accueil={accueil} invite={initialCode !== ''} />
+  ) : (
+    <AccueilBureau accueil={accueil} />
+  );
+}
+
+function AccueilBureau({ accueil }: { accueil: Accueil }) {
+  const { name, setName, code, setCode, options, setOptions, mode, setMode, depart, setDepart, canSubmit, submit } =
+    accueil;
+  const { colonne, decalage } = useDegageLettrage();
 
   return (
     <div className="felt relative h-full overflow-auto">
