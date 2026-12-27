@@ -86,6 +86,9 @@ disparaît après 15 min.
 
 ## L'univers et le téléphone
 
+**Le téléphone a ses propres écrans**, dans `packages/client/src/components/poche/`.
+L'ordinateur et la tablette gardent les leurs.
+
 « Le Bistrot » : un café de village à 18 h, chêne ciré, tapis bordeaux, score à la craie. Polices
 Ultra, Kalam et Zilla Slab. Le décor est dans `packages/client/src/decor/`. Trois jeux de cartes au
 choix : bistrot (par défaut), classique, quatre couleurs.
