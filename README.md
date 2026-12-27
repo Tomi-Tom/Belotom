@@ -1,70 +1,128 @@
 # Belotom
 
-La belote classique en ligne : on crée une table, on partage le code, et on joue à quatre en deux équipes de deux.
+**TBP-001** · La belote en ligne, à quatre joueurs en deux équipes de deux. On crée une table, on
+partage le code, on joue ; les places vides peuvent être tenues par des robots.
 
-## Stack
+- En ligne : https://belotom.tombp.fr
+- Statut : jouable, affiché dans l'arcade (https://arcade.tombp.fr)
+- Dépôt : https://github.com/Tomi-Tom/Belotom
 
-| Brique | Choix | Pourquoi |
-| --- | --- | --- |
-| Moteur de règles | TypeScript pur, sans dépendance | testable seul, partagé entre serveur et client |
-| Temps réel | WebSocket natif, salon dans un Durable Object Cloudflare | une seule instance pour toutes les tables, aucune connexion bornée dans le temps |
-| Client | React 19 + Vite + Tailwind CSS 4 + Motion | itération rapide, animations fluides |
-| Tests | Vitest | les règles de belote sont un terrain à pièges, elles sont couvertes ligne à ligne |
+## Reprendre en 2 minutes
 
-Le serveur est **l'unique autorité** : il ne transmet à chaque joueur que ce qu'il a le droit de voir (sa main, le dos des cartes des autres) et revalide chaque action avec le moteur. Le client rejoue les mêmes règles uniquement pour l'affichage (griser les cartes injouables).
-
-## Organisation
-
-```
-packages/
-  engine/   moteur de belote (cartes, obligations de jeu, enchères, décompte)
-  server/   le salon : tables, robots, concentrateur — partagé avec le Worker, + serveur Node local
-  worker/   le salon en production (Cloudflare Worker + Durable Object)
-  client/   interface de jeu React
-scripts/
-  build-cards.py   recolorisation et optimisation des cartes vers WebP
-docs/
-  RULES.md      contrat d'implémentation des règles, tiré du règlement FFB
-  UX.md         direction artistique et spécification des animations
-  DECISIONS.md  choix faits là où la demande laissait une zone d'ombre
-  HEBERGEMENT.md  où vivent la page et les tables
-playing_cards/     PNG sources fournis (non servis en production)
-```
-
-## Démarrage
+Il faut **Node 24** (celui des contrôles automatiques). `package.json` annonce « 20 ou plus », mais
+Vitest, jsdom et Wrangler, dans les versions verrouillées, demandent au moins 22.22.
 
 ```bash
 npm install
-npm run dev          # salon local sur :3001 + client sur :5173 (Vite relaie /ws)
+npm run dev          # salon local sur le port 3001 + page sur http://localhost:5173
 ```
 
-Puis ouvrir http://localhost:5173. Pour jouer à moins de quatre, le salon propose **« + Robot »** sur chaque place libre : les robots sont tenus par le serveur, ils ne voient que leur propre main et jouent tout seuls. Un robot prend aussi la main d'un joueur déconnecté au bout de quinze secondes, et la lui rend dès son retour.
+`npm run dev` compile le moteur, puis lance les deux ensemble. Séparément : `npm run dev:server`
+et `npm run dev:client`. Pour jouer seul, « + Robot » remplit les places libres du salon.
 
-## En ligne
+Avant de livrer, dans cet ordre (le premier compile le moteur dont les tests ont besoin) :
 
-**https://belotom.tombp.fr** — la page est servie par Vercel (à chaque poussée sur `main`), les tables vivent dans le Worker Cloudflare `belotom-salon` ; le build vise son canal par `VITE_CHANNEL_URL`, posée dans `vercel.json`. Voir `docs/HEBERGEMENT.md`.
+```bash
+npm run typecheck                        # les quatre paquets
+npm test                                 # moteur, serveur, client, worker
+npm run build                            # la page de production
+npm run smoke:ws -w @belotom/server      # quatre clients jouent une partie entière sur un salon local
+```
 
-Les parties vivent en mémoire de l'objet : redéployer le worker ferme les tables en cours (voir `docs/DECISIONS.md`).
+`.github/workflows/ci.yml` rejoue ces contrôles à chaque push sur `main` et sur chaque pull request.
 
-## Commandes
+Autres outils :
 
 | Commande | Effet |
-| --- | --- |
-| `npm run dev` | serveur et client en parallèle, avec rechargement à chaud |
-| `npm test` | tests du moteur de règles |
-| `npm run typecheck` | vérification TypeScript des quatre paquets |
-| `npm run build` | build de production du client |
-| `npm run cards` | régénère les assets de cartes depuis `playing_cards/` (nécessite Pillow + numpy) |
-| `npm run bots -w @belotom/server -- CODE` | connecte des robots depuis l'extérieur, pour éprouver le chemin réseau |
-| `npm run smoke:ws -w @belotom/server` | fait jouer quatre clients jusqu'à la victoire, sur un salon local monté pour l'occasion |
+|---|---|
+| `npm run smoke:endurance -w @belotom/server` | garde une connexion ouverte six minutes ; exige `BELOTOM_CHANNEL_URL`, l'adresse du salon à éprouver |
+| `npm run bots -w @belotom/server -- CODE` | fait entrer des robots par le réseau dans la table CODE |
+| `node scripts/jouer-partie.mjs http://localhost:5173` | quatre vrais navigateurs jouent une partie (Playwright) |
+| `npm run cards` | refabrique les images de cartes (Python 3, Pillow et numpy) |
 
-Pour viser le Worker plutôt que le salon local : `BOTS_URL=wss://belotom-salon.yamstom-worker.workers.dev/ws`, ou `BELOTOM_CHANNEL_URL=…` pour `smoke:ws` et `smoke:endurance`.
+## Où est quoi
 
-## Assets de cartes
+```
+packages/
+  engine/   les règles, en TypeScript pur : ni réseau, ni horloge
+  server/   le salon : tables, robots, délais. Partagé avec le worker, + un salon Node local
+  worker/   le salon en production (Cloudflare Worker + Durable Object)
+  client/   la page (React, Vite, Tailwind)
+playing_cards/   images de cartes d'origine, non servies en ligne
+scripts/         fabrication et vérification des cartes, partie jouée au navigateur
+docs/            règles, interface, décisions, hébergement
+vendor/          copie figée du paquet commun @tombp/arcade
+```
 
-Les PNG fournis utilisent une encre unique corail pour les quatre couleurs, ce qui rend un coeur et un pique indistinguables en jeu. `scripts/build-cards.py` recolorise chaque couleur en préservant l'anti-aliasing et produit deux jeux en WebP :
+À ouvrir en premier :
 
-- `classic` — pique et trèfle noirs, coeur et carreau rouges ;
-- `four` — quatre couleurs distinctes, plus lisible en jeu rapide.
+- **Règles** : `packages/engine/src/game.ts` (déroulé), `rules.ts` (cartes jouables), `scoring.ts` (décompte)
+- **Ce que chacun a le droit de voir** : `packages/engine/src/views.ts`
+- **Réseau** : `packages/engine/src/protocol.ts` (messages), `transport.ts` et `channel.ts` (connexion)
+- **Serveur** : `packages/server/src/rooms.ts` (tables), `hub.ts` (aiguillage des messages)
+- **Production** : `packages/worker/src/index.ts`, `porte.ts` (sites admis, limite de débit)
+- **Page** : `packages/client/src/main.tsx`, `App.tsx`, puis `screens/Home.tsx`, `Lobby.tsx`, `Table.tsx`
+- **État côté page** : `packages/client/src/lib/store.ts` ; **styles** : `packages/client/src/styles/`
 
-Le jeu est sélectionnable depuis les réglages du client.
+## Comment ça marche
+
+1. Le joueur clique une carte : `packages/client/src/lib/actions.ts` envoie `game:play` par WebSocket
+   (une connexion qui reste ouverte) sur `/ws`.
+2. Le serveur rejoue l'action dans le moteur. **Il est seul à décider** ; la page applique les mêmes
+   règles uniquement pour griser les cartes injouables.
+3. Il renvoie à chacun un `sync` filtré : sa main, et le dos des cartes des autres.
+4. La page met les `sync` en file et les affiche au rythme des animations. Elle est donc
+   volontairement un peu en retard sur le serveur.
+
+**État.** Les tables vivent en mémoire dans un seul Durable Object (un petit serveur à exemplaire
+unique chez Cloudflare). Rien n'est enregistré.
+
+**Coupure.** Le navigateur garde un jeton secret (`belotom.tokens`) qui rend la place au retour. En
+partie, un robot joue pour l'absent après 15 s et rend la main dès qu'il revient. Au salon, la place
+est gardée 45 s. Un joueur présent mais inactif est joué d'office après 45 s. Une table sans personne
+disparaît après 15 min.
+
+**Robots.** Tenus par le serveur, ils ne reçoivent que la vue de leur siège (`packages/engine/src/bot.ts`).
+
+## L'univers et le téléphone
+
+« Le Bistrot » : un café de village à 18 h, chêne ciré, tapis bordeaux, score à la craie. Polices
+Ultra, Kalam et Zilla Slab. Le décor est dans `packages/client/src/decor/`. Trois jeux de cartes au
+choix : bistrot (par défaut), classique, quatre couleurs.
+
+Sur téléphone, `packages/client/src/lib/layout.ts` calcule la taille et la place des cartes ;
+`styles/table.css` gère les encoches et le format couché, `styles/index.css` la hauteur d'écran.
+
+## Mise en ligne
+
+- **La page part toute seule** : chaque push sur `main` est reconstruit par Vercel (`vercel.json`).
+- **Le serveur se déploie à la main**, après `npx wrangler login` une fois :
+
+```bash
+npm run build -w @belotom/engine && npm run deploy -w @belotom/worker
+```
+
+Santé du serveur : https://belotom-salon.yamstom-worker.workers.dev/health
+
+Variables (noms seulement) : `VITE_CHANNEL_URL` (adresse du serveur, posée dans `vercel.json`),
+`ORIGINES` (sites admis, dans `packages/worker/wrangler.jsonc`), `PORT` (salon local) ; pour les
+essais, `BOTS_URL`, `BELOTOM_CHANNEL_URL`, `BELOTOM_HOLD_MS`.
+
+## Pièges connus
+
+- **Redéployer le worker ferme toutes les tables en cours.**
+- Si le protocole change, page et worker doivent partir ensemble : Vercel ne déploie pas le worker.
+- Les dessins d'origine ne portent pas la valeur de la carte (l'as et le 10 sont identiques). Elle est
+  effacée à la fabrication puis redessinée en CSS : ne pas la retirer.
+- `scripts/jouer-partie.mjs` laisse une table à chaque passage ; le serveur en refuse après huit en un quart d'heure.
+- Changer une fiche au hub ne change rien ici tant que l'archive de `vendor/` n'est pas remplacée.
+
+## Documentation, crédits
+
+- [docs/RULES.md](docs/RULES.md) : les règles, tirées du règlement de la Fédération française de belote
+- [docs/DECISIONS.md](docs/DECISIONS.md) : les choix et leurs raisons
+- [docs/HEBERGEMENT.md](docs/HEBERGEMENT.md) : où vivent la page et les tables
+- [docs/UX.md](docs/UX.md) : interface et animations (certains fichiers cités n'existent plus)
+- [Licences des sons](packages/client/public/sounds/LICENCES.md) : tout est en CC0 (domaine public).
+  Sons : Kenney.nl et contributeurs Freesound (dazza007, HowardV, ailett, florian_reinke, Breviceps,
+  Matias44)
