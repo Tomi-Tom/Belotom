@@ -350,7 +350,7 @@ export function SeatPanel({
  * vole depuis le paquet du donneur. Une carte ne devient jamais transparente
  * — elle arrive de quelque part.
  */
-function DealtBack({
+export function DealtBack({
   flightKey,
   dealFrom,
   delay,

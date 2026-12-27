@@ -340,7 +340,7 @@ type HandCardProps = React.ComponentProps<typeof Card> & {
  * (distribuée, complétée), elle reste cachée pendant que sa copie vole depuis
  * le paquet du donneur en se retournant, et se montre à l'atterrissage.
  */
-function HandCard({ flightKey, dealFrom, flightDelay, onTouched, card, trump, ...rest }: HandCardProps) {
+export function HandCard({ flightKey, dealFrom, flightDelay, onTouched, card, trump, ...rest }: HandCardProps) {
   const ref = useRef<HTMLDivElement>(null);
   useFlightSource(ref, flightKey);
   useFlightLanding(ref, flightKey, {

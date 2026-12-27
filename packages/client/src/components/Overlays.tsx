@@ -629,7 +629,7 @@ export function Announcements() {
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-[30%] flex flex-col items-center gap-2"
+      className="annonces pointer-events-none absolute inset-x-0 top-[30%] flex flex-col items-center gap-2"
       style={{ zIndex: Z.bubbles }}
       role="status"
       aria-live="polite"
@@ -694,7 +694,7 @@ export function Notices() {
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 bottom-4 flex flex-col items-center gap-2"
+      className="notices pointer-events-none absolute inset-x-0 bottom-4 flex flex-col items-center gap-2"
       style={{ zIndex: Z.system }}
       role="status"
       aria-live="polite"

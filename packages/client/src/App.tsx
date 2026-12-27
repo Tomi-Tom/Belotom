@@ -13,6 +13,7 @@ import { preloadDeck } from './lib/cards.js';
 import { loadName, loadToken } from './lib/identity.js';
 import { socket } from './lib/socket.js';
 import { createSyncQueue, useStore } from './lib/store.js';
+import { useMarqueTelephone } from './lib/telephone.js';
 import { Home } from './screens/Home.js';
 import { Lobby } from './screens/Lobby.js';
 import { Table } from './screens/Table.js';
@@ -27,6 +28,7 @@ function readCode(): string {
 }
 
 export function App() {
+  useMarqueTelephone();
   const room = useStore((state) => state.room);
   const deckTheme = useStore((state) => state.deckTheme);
   const setConnected = useStore((state) => state.setConnected);
@@ -184,7 +186,7 @@ export function App() {
       {!connected && (
         <div
           role="status"
-          className="safe-top absolute inset-x-0 top-0 pb-1.5 text-center text-xs font-semibold"
+          className="coupure safe-top absolute inset-x-0 top-0 pb-1.5 text-center text-xs font-semibold"
           style={{ background: 'var(--color-error)', color: '#fff', zIndex: Z.system }}
         >
           Connexion perdue — tentative de reconnexion…

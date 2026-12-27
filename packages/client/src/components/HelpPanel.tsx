@@ -31,7 +31,9 @@ import {
   type Rank,
 } from '@belotom/engine';
 
+import { useRetour } from '../lib/retour.js';
 import { useStore } from '../lib/store.js';
+import { useTelephone } from '../lib/telephone.js';
 import { NOMS, PALIERS, qualite, useQualite, type Choix } from '../lib/qualite/index.js';
 import { IconFermer } from './Icons.js';
 
@@ -271,6 +273,8 @@ export function RenduPicker(): JSX.Element {
 
 export function HelpPanel({ onClose }: { onClose: () => void }): JSX.Element {
   const [tab, setTab] = useState<'cartes' | 'regles'>('cartes');
+  // Au téléphone, le bouton « retour » referme l'aide au lieu de quitter le jeu.
+  useRetour(useTelephone(), onClose);
 
   // Échap ferme, comme partout : une aide dont on ne sort pas est une gêne.
   useEffect(() => {

@@ -13,6 +13,7 @@
 @import './table.css';
 @import './bistrot.css';
 @import './fenetres.css';
+@import './poche.css';
 
 @theme {
   --font-sans: 'Zilla Slab', Georgia, 'Times New Roman', serif;

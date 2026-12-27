@@ -1,0 +1,1539 @@
+/**
+ * Le Bistrot, tenu en main.
+ *
+ * Les écrans du téléphone (`components/poche/`). Ce ne sont pas ceux du bureau
+ * en plus étroit : une ardoise en haut qui dit l'essentiel, le tapis qui prend
+ * tout le milieu, l'action et la main sous le pouce. Les matières sont celles
+ * de `bistrot.css`. Les retouches aux fenêtres communes ne vivent que sous
+ * `[data-telephone]` (voir `lib/telephone.ts`).
+ */
+
+/* ── La table : trois étages ─────────────────────────────────────────────── */
+
+.table-poche {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  /* `clip`, pas `hidden` : la main dépasse sous l'écran, et une zone masquée
+     se laisse encore défiler par un bouton qui prend le focus. */
+  overflow: clip;
+  -webkit-touch-callout: none;
+}
+
+/* ── Le bandeau d'ardoise ────────────────────────────────────────────────── */
+
+.bandeau-poche {
+  --safe-pad-top: 6px;
+  --safe-pad-x: 6px;
+}
+
+.bandeau-poche__ardoise {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 0 clamp(0.5rem, 3vw, 0.95rem);
+  width: 100%;
+  min-height: 56px;
+  padding: 3px 10px 3px 7px;
+  text-align: left;
+  color: #ede6d6;
+  background: var(--color-slate);
+  border: 5px solid #6b4628;
+  border-image: repeating-linear-gradient(91deg, #6b4628 0 3px, #5d3c21 3px 7px, #77522f 7px 9px) 5;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.45);
+}
+
+.bandeau-poche__ardoise:active {
+  filter: brightness(1.12);
+}
+
+.bandeau-poche__contrat {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.bandeau-poche__atout {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #f6eedb;
+  color: #6e2328;
+  font: 400 29px/1 var(--font-sans);
+  box-shadow:
+    inset 0 0 0 2px #f6eedb,
+    inset 0 0 0 3.5px #b3302a;
+}
+
+.bandeau-poche__preneur {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font: 700 16px/1.15 var(--font-chalk);
+}
+
+.bandeau-poche__preneur > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bandeau-poche small {
+  font: 400 14px/1.15 var(--font-chalk);
+  color: rgb(237 230 214 / 0.86);
+}
+
+.bandeau-poche__score {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.bandeau-poche__score small {
+  padding-left: 1px;
+}
+
+.bandeau-poche__score[data-equipe='nous'] small {
+  color: #f0c56a;
+}
+
+.bandeau-poche__score[data-equipe='eux'] small {
+  color: #f0a08f;
+}
+
+.bandeau-poche__score > span {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+.bandeau-poche__score strong {
+  display: inline-block;
+  font: 700 25px/1 var(--font-chalk);
+  font-variant-numeric: tabular-nums;
+}
+
+.bandeau-poche__score em {
+  min-width: 1.9em;
+  font: 400 15px/1 var(--font-chalk);
+  color: rgb(237 230 214 / 0.8);
+  font-variant-numeric: tabular-nums;
+}
+
+.bandeau-poche__suite {
+  font-size: 15px;
+  opacity: 0.7;
+}
+
+@media (max-width: 345px) {
+  .bandeau-poche__ardoise {
+    gap: 0 0.4rem;
+    padding-inline: 5px 6px;
+  }
+
+  .bandeau-poche__atout {
+    width: 34px;
+    height: 34px;
+    font-size: 25px;
+  }
+
+  .bandeau-poche__score strong {
+    font-size: 22px;
+  }
+}
+
+/* ── Le tapis ────────────────────────────────────────────────────────────── */
+
+.tapis-poche {
+  position: relative;
+  min-height: 0;
+  /* La rangée des noms, au bord du tapis. */
+  padding-top: 40px;
+}
+
+.tapis-poche__case {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  /* Seuls les sous-bocks se touchent ; le tas, dessous, doit rester libre. */
+  pointer-events: none;
+}
+
+/* Le bord du tapis s'éclaire quand la carte approche, franchement quand elle
+   peut être lâchée. */
+.tapis-poche::before {
+  content: '';
+  position: absolute;
+  inset: 5px 7px;
+  z-index: calc(var(--z-table) + 1);
+  border: 2px dashed rgb(243 220 164 / 0.75);
+  border-radius: 14px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+
+.tapis-poche[data-pose]::before {
+  opacity: 0.55;
+}
+
+.tapis-poche[data-pose='prete']::before {
+  opacity: 1;
+  border-style: solid;
+  border-width: 3px;
+  background: radial-gradient(ellipse at 50% 60%, rgb(255 214 150 / 0.2), transparent 70%);
+}
+
+.tapis-poche__lacher {
+  position: absolute;
+  left: 50%;
+  top: 48px;
+  z-index: var(--z-hovered);
+  padding: 0.3rem 0.9rem 0.2rem;
+  transform: translateX(-50%) rotate(-1deg);
+  background: #f3dca4;
+  color: #231c17;
+  font: 700 16px/1.2 var(--font-sans);
+  opacity: 0;
+  transition: opacity 100ms ease;
+  pointer-events: none;
+}
+
+.tapis-poche[data-pose='prete'] .tapis-poche__lacher {
+  opacity: 1;
+}
+
+/* ── Les joueurs, au bord du tapis ───────────────────────────────────────── */
+
+.siege-poche {
+  position: absolute;
+  z-index: var(--z-opponentHands);
+  display: grid;
+  grid-template-columns: auto minmax(0, auto);
+  grid-template-areas:
+    'plaque nom'
+    'plaque jetons';
+  align-content: start;
+  column-gap: 0.3rem;
+  max-width: 32%;
+}
+
+.siege-poche__plaque {
+  grid-area: plaque;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  font-size: 17px;
+}
+
+.siege-poche__plaque[data-tour] {
+  transform: scale(1.1);
+}
+
+.siege-poche .siege-poche__nom {
+  grid-area: nom;
+  justify-self: start;
+  align-self: center;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 2px 6px 1px;
+  font: 600 14px/1.2 var(--font-sans);
+}
+
+.siege-poche[data-tour] .siege-poche__nom {
+  background: #f8e9c0;
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 4px 8px rgb(0 0 0 / 0.3);
+}
+
+.siege-poche__jetons {
+  grid-area: jetons;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 3px;
+  white-space: nowrap;
+}
+
+.siege-poche__jetons:empty {
+  display: none;
+}
+
+.siege-poche__jetons .seat-jeton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 1px;
+  border-radius: 999px;
+  font: 700 14px/1.2 var(--font-sans);
+}
+
+.siege-poche__enseigne {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: -4px;
+  border-radius: 50%;
+  background: #f6eedb;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.siege-poche__alerte {
+  padding: 1px 6px;
+  background: #efe3c8;
+  color: #a3241c;
+  font: 700 14px/1.2 var(--font-sans);
+}
+
+/* Le jeu tenu derrière la plaque. */
+.siege-poche__jeu {
+  position: absolute;
+  z-index: -1;
+  display: flex;
+  height: 31px;
+  pointer-events: none;
+}
+
+.siege-poche--left {
+  left: 10px;
+  top: 12px;
+}
+
+.siege-poche--left .siege-poche__jeu {
+  left: 4px;
+  top: 32px;
+}
+
+/* À droite, tout se lit en miroir : la plaque reste contre le bord. */
+.siege-poche--right {
+  right: 10px;
+  top: 12px;
+  grid-template-columns: minmax(0, auto) auto;
+  grid-template-areas:
+    'nom plaque'
+    'jetons plaque';
+}
+
+.siege-poche--right .siege-poche__nom {
+  justify-self: end;
+}
+
+.siege-poche--right .siege-poche__jetons {
+  justify-content: flex-end;
+}
+
+.siege-poche--right .siege-poche__jeu {
+  right: 4px;
+  top: 32px;
+}
+
+.siege-poche--top {
+  left: 50%;
+  top: 2px;
+  transform: translateX(-50%);
+}
+
+/* Le jeu d'en face est posé devant lui, sous la carte qu'il joue. */
+.siege-poche--top {
+  z-index: var(--z-trickPile);
+}
+
+.siege-poche--top .siege-poche__jeu {
+  left: -4px;
+  top: 30px;
+}
+
+/* Ma place : le coin du tapis, à droite. Je sais où je suis ; elle ne porte
+   que ce que je suis dans la donne. */
+.siege-poche--bottom {
+  right: 10px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 28%;
+}
+
+.siege-poche--bottom .siege-poche__plaque {
+  width: 34px;
+  height: 34px;
+  font-size: 15px;
+}
+
+.siege-poche--bottom .siege-poche__nom {
+  margin-top: -3px;
+}
+
+.siege-poche--bottom .siege-poche__jetons {
+  justify-content: center;
+}
+
+.siege-poche__prendre {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 6.4rem;
+  font-size: 14px;
+}
+
+.siege-poche--right .siege-poche__prendre {
+  left: auto;
+  right: 0;
+}
+
+.siege-poche--bottom .siege-poche__prendre {
+  top: auto;
+  bottom: calc(100% + 4px);
+  left: auto;
+  right: 0;
+}
+
+/* ── Le dernier pli, en tas ──────────────────────────────────────────────── */
+
+.tas-poche {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  z-index: var(--z-trickPile);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 60px;
+  min-height: 62px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #f0dcb4;
+}
+
+.tas-poche:disabled {
+  opacity: 0;
+}
+
+.tas-poche[data-recu] .tas-poche__cartes {
+  animation: tas-recoit 0.26s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes tas-recoit {
+  from {
+    transform: scale(1.22);
+  }
+}
+
+.tas-poche__cartes {
+  position: relative;
+  width: 28px;
+  height: 40px;
+  border-radius: 3px;
+  background: var(--dos-bistrot, url('/cards/bistrot/back.svg')) center / 100% 100%;
+  box-shadow:
+    -3px 2px 0 -1px #cdbb95,
+    -6px 4px 0 -2px #b9a681,
+    0 5px 9px rgb(0 0 0 / 0.45);
+}
+
+.tas-poche__mot {
+  font: italic 500 14px/1 var(--font-sans);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.85);
+  white-space: nowrap;
+}
+
+.pli-montre {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-held);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: rgb(18 10 6 / 0.5);
+  text-align: left;
+  animation: pli-montre 0.16s ease-out;
+}
+
+@keyframes pli-montre {
+  from {
+    opacity: 0;
+  }
+}
+
+.pli-montre .ticket,
+.pli-montre .ticket__entete h2 {
+  font-size: 16px;
+}
+
+/* ── La ligne d'action ───────────────────────────────────────────────────── */
+
+.pied-poche {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Le bas des cartes passe sous la barre de gestes ; leurs index, non. */
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.action-poche {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: min(100%, 32rem);
+  height: 68px;
+  padding: 0 12px 4px;
+}
+
+.action-poche__choix {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 14px;
+}
+
+.action-poche .bouton-ocre,
+.action-poche .carton-bouton {
+  min-height: 52px;
+  margin: 0;
+}
+
+.action-poche__principal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.8rem 0.2rem;
+  font-size: clamp(17px, 5.2vw, 22px);
+}
+
+.action-poche__principal:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 #8d6420;
+}
+
+.action-poche__principal:disabled {
+  opacity: 1;
+  background: rgb(35 18 14 / 0.55);
+  color: #efe3c8;
+  font: italic 500 17px/1 var(--font-sans);
+  box-shadow: inset 0 0 0 2px rgb(239 227 200 / 0.5);
+}
+
+.action-poche__passer {
+  font-size: 19px;
+}
+
+.action-poche__enseigne {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #f6eedb;
+  font: 400 26px/1 var(--font-sans);
+}
+
+.action-poche__dit {
+  text-align: center;
+  font: 500 17px/1.2 var(--font-sans);
+  color: #efe3c8;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
+}
+
+.action-poche__dit--moi strong {
+  font: 400 21px/1.15 var(--font-serif);
+  color: #f3cf7a;
+}
+
+.action-poche__dit small {
+  display: block;
+  font: italic 500 15px/1.2 var(--font-sans);
+}
+
+/* ── Ma main ─────────────────────────────────────────────────────────────── */
+
+.main-poche {
+  position: relative;
+  /* Tout geste qui commence sur une carte lui appartient. */
+  touch-action: none;
+}
+
+.main-poche__place {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transition: transform 190ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.main-poche__porte {
+  transition: transform 170ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.main-poche__porte[data-touchee] {
+  transform: translateY(-7px);
+  transition-duration: 60ms;
+}
+
+/* Tenue, elle colle au doigt : aucune inertie. */
+.main-poche__porte[data-tenue] {
+  transition: none;
+  will-change: transform;
+}
+
+.main-poche__place:has([data-touchee]),
+.main-poche__place:has([data-tenue]),
+.main-poche__place:has([data-partie]) {
+  z-index: var(--z-held) !important;
+}
+
+/* Le corps d'une carte interdite s'assombrit sans devenir transparent : sur
+   deux rangs, on verrait celle de derrière au travers. */
+.main-poche .card--muted {
+  opacity: 1;
+  filter: saturate(0.45) brightness(0.52);
+}
+
+/* Le bandeau d'atout mordait sur l'index des cartes du Bistrot. */
+.main-poche .card--trump::before {
+  height: calc(var(--card-w) * 0.03);
+}
+
+.main-poche .card__confirm {
+  display: none;
+}
+
+.main-poche .card {
+  cursor: default;
+}
+
+/* ── Les enchères, sur le tapis ──────────────────────────────────────────── */
+
+.encheres-poche {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+
+.encheres-poche > * {
+  grid-area: 1 / 1;
+}
+
+/* Refusée par tous, la retourne reste là pour mémoire, en retrait. */
+.encheres-poche[data-refusee] {
+  opacity: 0.55;
+}
+
+.encheres-poche__bocks {
+  display: flex;
+  justify-content: center;
+  gap: clamp(0.5rem, 3vw, 1rem);
+}
+
+.bock-poche {
+  pointer-events: auto;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  width: clamp(88px, 27vw, 112px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f6eedb;
+  box-shadow:
+    inset 0 0 0 5px #f6eedb,
+    inset 0 0 0 7px #b3302a,
+    inset 0 0 0 9px #f6eedb,
+    inset 0 0 0 10px #b3302a,
+    0 2px 2px rgb(0 0 0 / 0.5),
+    0 10px 16px rgb(0 0 0 / 0.4);
+}
+
+.bock-poche span {
+  font-size: clamp(38px, 13vw, 52px);
+  line-height: 0.85;
+}
+
+.bock-poche small {
+  color: #3b2a20;
+  font: 700 14px/1 var(--font-sans);
+}
+
+.bock-poche[aria-pressed='true'] {
+  background: #f3cf7a;
+  box-shadow:
+    inset 0 0 0 4px #6e2328,
+    0 0 0 4px #f3cf7a,
+    0 18px 24px rgb(0 0 0 / 0.5);
+}
+
+/* ── Les feuilles : ce qui se consulte ───────────────────────────────────── */
+
+.feuille-poche {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-help);
+  display: flex;
+  flex-direction: column;
+  background: rgb(10 6 4 / 0.62);
+}
+
+.feuille-poche[data-cote='bas'] {
+  justify-content: flex-end;
+}
+
+.feuille-poche__voile {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+}
+
+.feuille-poche__corps.menu-ardoise {
+  position: relative;
+  width: min(100%, 34rem);
+  max-width: none;
+  max-height: 100%;
+  margin: 0 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.4rem 1rem 1rem;
+  transform: none;
+}
+
+.feuille-poche[data-cote='haut'] .feuille-poche__corps {
+  padding-top: max(0.4rem, env(safe-area-inset-top));
+}
+
+.feuille-poche[data-cote='bas'] .feuille-poche__corps {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.feuille-poche__tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.feuille-poche__tete h2 {
+  font: 700 25px/1.1 var(--font-chalk);
+}
+
+.feuille-poche__croix {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-right: -0.6rem;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.feuille-poche__croix:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.ardoise-poche__marque {
+  width: 100%;
+  border-collapse: collapse;
+  font: 700 24px/1.2 var(--font-chalk);
+}
+
+.ardoise-poche__marque th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.ardoise-poche__marque td,
+.ardoise-poche__marque thead th + th {
+  font-family: var(--font-chalk);
+  text-align: right;
+}
+
+.ardoise-poche__marque thead th {
+  font-size: 16px;
+  opacity: 0.8;
+}
+
+.ardoise-poche__marque tbody tr > * {
+  padding: 3px 0;
+  border-top: 1px solid rgb(237 230 214 / 0.4);
+}
+
+.ardoise-poche__ligne,
+.ardoise-poche__ordre {
+  margin-top: 0.45rem;
+  font: 400 16px/1.35 var(--font-chalk) !important;
+  color: rgb(237 230 214 / 0.9);
+}
+
+.ardoise-poche__ordre {
+  padding-top: 0.45rem;
+  border-top: 1px dashed rgb(237 230 214 / 0.4);
+}
+
+.ardoise-poche__commandes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+.commande-poche {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 76px;
+  padding: 4px 2px;
+  border: 1.5px solid rgb(237 230 214 / 0.42);
+  border-radius: 6px;
+  background: none;
+  color: #ede6d6;
+  font: 400 16px/1 var(--font-chalk);
+}
+
+.commande-poche:active {
+  background: rgb(237 230 214 / 0.12);
+}
+
+.commande-poche__code {
+  font: 700 19px/36px var(--font-sans);
+  letter-spacing: 0.08em;
+}
+
+.commande-poche__signe {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #efe3c8;
+  color: #6e2328;
+  font: 20px/1 var(--font-serif);
+}
+
+.commande-poche--sortie {
+  flex-direction: row;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 0.9rem;
+  border-color: rgb(240 160 143 / 0.6);
+  color: #f6b9ab;
+}
+
+/* ── Couché ──────────────────────────────────────────────────────────────── */
+
+/* Le téléphone couché : l'ardoise au coin, le tapis au milieu, la main sur un
+   rang, et l'action sous le pouce droit. */
+.table-poche[data-couche] {
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-couche] .bandeau-poche {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-hud);
+  width: 176px;
+  padding-right: 0;
+}
+
+[data-couche] .bandeau-poche__ardoise {
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 8px;
+  padding: 6px 8px;
+}
+
+[data-couche] .bandeau-poche__contrat {
+  grid-column: 1 / -1;
+}
+
+[data-couche] .bandeau-poche__suite {
+  display: none;
+}
+
+[data-couche] .tapis-poche {
+  margin-left: calc(176px + env(safe-area-inset-left));
+  margin-right: calc(168px + env(safe-area-inset-right));
+  padding-top: 4px;
+}
+
+[data-couche] .siege-poche--top {
+  left: calc(50% + 46px);
+  top: 6px;
+  transform: none;
+}
+
+[data-couche] .siege-poche--left,
+[data-couche] .siege-poche--right {
+  top: calc(50% - 26px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 24%;
+}
+
+[data-couche] .siege-poche--left .siege-poche__jeu,
+[data-couche] .siege-poche--right .siege-poche__jeu {
+  left: 0;
+  right: auto;
+  top: -12px;
+}
+
+[data-couche] .pied-poche {
+  flex-direction: row;
+  align-items: flex-end;
+  padding-left: calc(8px + env(safe-area-inset-left));
+  padding-right: env(safe-area-inset-right);
+}
+
+[data-couche] .action-poche {
+  position: absolute;
+  right: env(safe-area-inset-right);
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  width: 164px;
+  height: auto;
+  min-height: 60px;
+  padding: 0 10px;
+}
+
+[data-couche] .action-poche__choix {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+[data-couche] .action-poche__principal {
+  font-size: 18px;
+}
+
+/* ── Les fenêtres communes, au téléphone ─────────────────────────────────── */
+
+/* Un message système se pose au-dessus de la main, jamais sur les cartes ; la
+   coupure du réseau passe sous le bandeau, qui porte la sortie. */
+[data-telephone] .notices {
+  bottom: calc(var(--pied-poche, 12px) + 8px);
+}
+
+[data-telephone] .notices > * {
+  max-width: 92vw;
+  font-size: 15px;
+  text-align: center;
+}
+
+[data-telephone] .coupure {
+  inset-inline: 0;
+  top: max(72px, calc(66px + env(safe-area-inset-top)));
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  font-size: 15px;
+  box-shadow: 0 8px 18px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+
+/* La note, l'addition et la pause : l'objet se lit, son bouton est en bas. */
+[data-telephone] .note-comptoir {
+  padding: 20px 18px 14px;
+  font-size: 17px;
+}
+
+[data-telephone] .note-comptoir__entete,
+[data-telephone] .note-comptoir__lignes thead th,
+[data-telephone] .note-comptoir__contrat,
+[data-telephone] .addition__entete {
+  font-size: 14px;
+}
+
+[data-telephone] .note-comptoir__suite {
+  min-height: 60px;
+  font-size: clamp(18px, 5.6vw, 23px);
+}
+
+[data-telephone] .note-comptoir__titre {
+  font-size: clamp(25px, 7.6vw, 32px);
+}
+
+[data-telephone] .salle-baisse {
+  align-items: end;
+  padding: 0.75rem 0.75rem max(1.1rem, env(safe-area-inset-bottom));
+}
+
+/* `end` couperait le haut d'un objet plus grand que l'écran : c'est la marge
+   qui le pousse en bas, et il défile entier s'il déborde. */
+[data-telephone] .salle-baisse {
+  align-items: start;
+}
+
+[data-telephone] .salle-baisse > * {
+  margin-top: auto;
+}
+
+/* Couché, la note s'ouvre en deux pages : le verdict et son bouton à gauche,
+   les chiffres à droite. */
+@media (max-height: 500px) {
+  [data-telephone] .salle-baisse {
+    padding-block: 0.4rem;
+  }
+
+  [data-telephone] .ticket-ombre {
+    width: min(44rem, 94vw);
+    margin-block: auto;
+  }
+
+  [data-telephone] .note-comptoir {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    grid-auto-rows: min-content;
+    column-gap: 1.6rem;
+  }
+
+  [data-telephone] .note-comptoir > * {
+    grid-column: 1;
+  }
+
+  [data-telephone] .note-comptoir__entete {
+    grid-column: 1 / -1;
+  }
+
+  [data-telephone] .note-comptoir__lignes {
+    grid-column: 2;
+    grid-row: 2 / span 6;
+  }
+
+  [data-telephone] .note-comptoir__capot {
+    display: none;
+  }
+
+  /* Le titre le dit déjà, et le tampon tomberait sur les chiffres. */
+  [data-telephone] .note-comptoir__tampon {
+    display: none;
+  }
+}
+
+/* ── L'accueil ───────────────────────────────────────────────────────────── */
+
+.accueil-poche {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  overflow: hidden auto;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+.accueil-poche__barre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+.accueil-poche__barre .arcade-lien {
+  font-size: 14px;
+  letter-spacing: 0.12em;
+}
+
+.accueil-poche__barre p,
+.accueil-poche__barre .signature-name {
+  font-size: 14px !important;
+}
+
+.accueil-poche .signature-name::after {
+  inset: -15px -4px;
+}
+
+.accueil-poche__table {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  min-height: 150px;
+}
+
+.accueil-poche .plaque-emaillee {
+  flex: none;
+  padding: 0.95rem 1.5rem 0.75rem;
+  text-align: center;
+}
+
+.accueil-poche .plaque-emaillee__titre {
+  font-size: clamp(44px, 14.5vw, 64px);
+}
+
+.accueil-poche .plaque-emaillee__sous-titre {
+  font-size: 15px;
+}
+
+/* L'éventail prend la hauteur qui reste ; il s'efface s'il n'y en a plus. */
+.accueil-poche__cartes {
+  display: flex;
+  flex: 0 1 200px;
+  align-self: stretch;
+  justify-content: center;
+  min-height: 0;
+  margin: 10px 0 26px;
+  container-type: size;
+}
+
+.accueil-poche__cartes img {
+  height: min(100cqh, 44cqw);
+  width: auto;
+  aspect-ratio: 1 / 1.42;
+  margin-inline: max(-15cqh, -6.6cqw);
+  border-radius: 7px;
+  box-shadow: 0 8px 16px rgb(0 0 0 / 0.45);
+}
+
+@container (max-height: 84px) {
+  .accueil-poche__cartes img {
+    display: none;
+  }
+}
+
+.accueil-poche__comptoir.menu-ardoise {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-width: 30rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0.55rem 0.8rem 0.4rem;
+  border-width: 8px;
+  transform: none;
+}
+
+.menu-ardoise label.accueil-poche__champ {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.accueil-poche__champ > span:first-child {
+  max-width: 9.2rem;
+  line-height: 1.1;
+}
+
+.accueil-poche__champ input {
+  width: 100%;
+  min-height: 48px;
+  outline: none;
+}
+
+.menu-ardoise .accueil-poche__champ input.accueil-poche__code {
+  font-size: 28px;
+  letter-spacing: 0.18em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.accueil-poche__reglages,
+.accueil-poche__autre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(237 230 214 / 0.88);
+  font: 400 19px/1.1 var(--font-chalk);
+}
+
+.accueil-poche__reglages b {
+  font-size: 23px;
+  color: #fff7e6;
+}
+
+.accueil-poche__changer {
+  font-size: 17px;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+.accueil-poche__autre {
+  justify-content: center;
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 6px;
+}
+
+.accueil-poche .bouton-ocre,
+.salon-poche .bouton-ocre,
+.feuille-poche .bouton-ocre {
+  min-height: 58px;
+  margin: 0;
+  padding-inline: 4px;
+  font-size: clamp(18px, 6.1vw, 26px);
+  white-space: nowrap;
+}
+
+.feuille-poche .bouton-ocre {
+  margin-top: 1rem;
+}
+
+.feuille-poche .choix-craie,
+.feuille-poche .option-craie {
+  min-height: 48px;
+}
+
+.feuille-poche .option-craie input {
+  width: 24px;
+  height: 24px;
+}
+
+@media (max-height: 500px) {
+  .accueil-poche {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+
+  .accueil-poche__comptoir.menu-ardoise {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: center;
+  }
+}
+
+/* ── Le salon ────────────────────────────────────────────────────────────── */
+
+.salon-poche {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  height: 100%;
+  overflow: hidden auto;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+.salon-poche__barre {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+}
+
+.salon-poche__outils {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.salon-poche__carton {
+  min-height: 52px;
+  justify-self: center;
+  padding-inline: 1rem;
+  border: 0;
+  text-align: center;
+}
+
+.salon-poche__carton .carton-table__titre {
+  font-size: 14px;
+}
+
+.salon-poche__carton .carton-table__code {
+  margin-right: -0.16em;
+  font-size: 25px;
+}
+
+.salon-poche__table {
+  position: relative;
+  width: min(100%, 30rem);
+  min-height: 260px;
+  max-height: 30rem;
+  height: 100%;
+  margin: auto;
+}
+
+.place-poche {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 104px;
+  min-height: 92px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #efe3c8;
+}
+
+.place-poche--top {
+  left: calc(50% - 52px);
+  top: 0;
+}
+
+.place-poche--bottom {
+  left: calc(50% - 52px);
+  bottom: 0;
+}
+
+.place-poche--left {
+  left: -6px;
+  top: calc(50% - 46px);
+}
+
+.place-poche--right {
+  right: -6px;
+  top: calc(50% - 46px);
+}
+
+.place-poche__plaque {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  font-size: 23px;
+}
+
+.place-poche__plaque--libre {
+  border: 2.5px dashed var(--color-us);
+  border-radius: 50%;
+  background: rgb(18 10 6 / 0.72);
+  font: 400 30px/1 var(--font-sans);
+}
+
+.place-poche__plaque--libre[data-equipe='eux'] {
+  border-color: #e57e6b;
+}
+
+.place-poche:active .place-poche__plaque {
+  transform: scale(0.94);
+}
+
+.place-poche__nom {
+  max-width: 100%;
+  margin-top: -5px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 600 15px/1.2 var(--font-sans);
+}
+
+.place-poche small {
+  margin-top: 3px;
+  font: italic 500 14px/1.1 var(--font-sans);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.95);
+}
+
+.salon-poche__reglages {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 104px;
+  padding: 6px 12px;
+  transform: translate(-50%, -50%) rotate(-2deg);
+  border: 5px solid #6b4628;
+  background: var(--color-slate);
+  color: #ede6d6;
+  box-shadow: 0 8px 14px rgb(0 0 0 / 0.45);
+}
+
+.salon-poche__reglages small {
+  font: 400 15px/1.2 var(--font-chalk);
+}
+
+.salon-poche__reglages strong {
+  font: 700 29px/1 var(--font-chalk);
+}
+
+.salon-poche__pied,
+.salon-poche__choix {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 30rem);
+  margin-inline: auto;
+}
+
+.salon-poche__pied .carton-bouton,
+.salon-poche__choix .carton-bouton {
+  gap: 0.5rem;
+  min-height: 50px;
+  font-size: 18px;
+}
+
+.salon-poche__dit {
+  text-align: center;
+  font: italic 500 17px/1.3 var(--font-sans);
+  color: #efe3c8;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.95);
+}
+
+@media (max-height: 500px) {
+  .salon-poche {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+
+  .salon-poche__barre {
+    grid-column: 1 / -1;
+  }
+
+  .salon-poche__pied {
+    align-self: center;
+  }
+}
+
+/* ── L'addition ──────────────────────────────────────────────────────────── */
+
+/* Rejouer sous le pouce, en grand ; le reste sur une ligne dessous. Une partie
+   en 2000 fait une longue feuille : elle défile, les boutons restent. */
+[data-telephone] .addition .arcade-fin-actions {
+  position: sticky;
+  bottom: -14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  padding-block: 8px;
+  background: #f6eedc;
+}
+
+[data-telephone] .addition .arcade-fin-actions > * {
+  justify-content: center;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding-inline: 2px;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+[data-telephone] .addition .arcade-fin-actions > .est-premiere {
+  grid-column: 1 / -1;
+  min-height: 58px;
+  font-size: 20px;
+  letter-spacing: 0.08em;
+}
+
+[data-telephone] .addition .arcade-fin-pied {
+  font-size: 14px;
+}
+
+[data-telephone] .addition .arcade-fin-pied a {
+  position: relative;
+}
+
+[data-telephone] .addition .arcade-fin-pied a::after {
+  content: '';
+  position: absolute;
+  inset: -14px -8px;
+}
+
+[data-telephone] .addition__feuille thead th {
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+/* Quand un papier est sur la table, les messages passent au-dessus. */
+[data-telephone]:has(.salle-baisse) .notices {
+  top: max(10px, env(safe-area-inset-top));
+  bottom: auto;
+}
+
+/* ── La carte du café (l'aide) ───────────────────────────────────────────── */
+
+[data-telephone] .help-panel {
+  width: min(34rem, 96vw);
+}
+
+[data-telephone] .help-tab,
+[data-telephone] .rendu-pick,
+[data-telephone] .help-deck-pick {
+  min-height: 46px;
+  font-size: 15px;
+}
+
+[data-telephone] .help-close {
+  min-width: 46px;
+  min-height: 46px;
+}
+
+[data-telephone] .help-deck {
+  flex-wrap: wrap;
+}
+
+[data-telephone] .help-deck-label,
+[data-telephone] .help-ladder-title,
+[data-telephone] .help-rules h4 {
+  width: 100%;
+  font-size: 14px;
+}
+
+[data-telephone] .help-deck-picks,
+[data-telephone] .rendu-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+[data-telephone] .help-deck-pick,
+[data-telephone] .rendu-pick {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+[data-telephone] .help-ladders {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+[data-telephone] .help-ladder-hint,
+[data-telephone] .help-points-unit,
+[data-telephone] .help-rank-index,
+[data-telephone] .help-foot {
+  font-size: 14px;
+}
+
+[data-telephone] .help-rank-index,
+[data-telephone] .help-points-unit {
+  display: none;
+}
+
+[data-telephone] .help-row,
+[data-telephone] .help-rules p {
+  font-size: 16px;
+}
+
+[data-telephone] .salle-baisse .arcade-lien {
+  font-size: 14px;
+}
+
+/* Les annonces de tour se lisent d'un coup d'œil, au-dessus des sous-bocks. */
+[data-telephone] .annonces {
+  top: 22%;
+}
+
+[data-telephone] .annonces .text-xs {
+  display: block;
+  margin: 0;
+  font-size: 14px;
+}
